@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ForgeX">
+  <rect width="64" height="64" rx="14" fill="#15181d" />
+  <path d="M17 41.5 32 12l15 29.5-15 10L17 41.5Z" fill="none" stroke="#f4f2ed" stroke-width="3.2" stroke-linejoin="round" />
+  <path d="M24 38h16l-3.5 7h-9L24 38Z" fill="#e8590c" />
+  <path d="M45 15l2.2 5.2L52.5 22l-5.3 2.1L45 29.5l-2.2-5.4L37.5 22l5.3-2.8L45 15Z" fill="#f59f00" />
+</svg>

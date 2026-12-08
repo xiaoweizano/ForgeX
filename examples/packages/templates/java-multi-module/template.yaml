@@ -1,0 +1,80 @@
+schemaVersion: "1"
+id: org.forgex.template.java-multi-module
+name: Java Multi-Module
+version: 1.0.0
+description: >-
+  Multi-module Maven project: an aggregator parent with shared dependencyManagement plus a core
+  library module and an executable app module that depends on it. Plain Java 21 and JUnit 5, no
+  framework dependencies.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/java-multi-module
+projectKind: java-multi-module
+buildSystems:
+  - maven
+providesCapabilities: []
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+dependencies:
+  - groupId: org.junit.jupiter
+    artifactId: junit-jupiter
+    versionRef: junit-jupiter
+    scope: test
+    reason: JUnit 5 engine for the generated core-module test.
+files:
+  - source: files/pom.xml.ftl
+    target: pom.xml
+    strategy: create
+  - source: files/.gitignore
+    target: .gitignore
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/core/pom-core.xml.ftl
+    target: core/pom.xml
+    strategy: create
+  - source: files/core/Core.java.ftl
+    target: core/src/main/java/${packagePath}/core/Core.java
+    strategy: create
+  - source: files/core/CoreTest.java.ftl
+    target: core/src/test/java/${packagePath}/core/CoreTest.java
+    strategy: create
+  - source: files/app/pom-app.xml.ftl
+    target: app/pom.xml
+    strategy: create
+  - source: files/app/Main.java.ftl
+    target: app/src/main/java/${packagePath}/app/Main.java
+    strategy: create
+slots:
+  - id: dependencies
+    kind: maven-dependencies
+    target: pom.xml
+    merge: structured-merge
+    description: Maven dependency entries resolved by the plan.
+  - id: source
+    kind: files
+    targetRoot: core/src/main/java
+    merge: create
+    description: Java sources contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the README.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

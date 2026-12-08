@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:schema:capability-catalog:1",
+  "title": "ForgeX Capability Catalog (schemaVersion 1)",
+  "description": "Official capability taxonomy. Capabilities describe outcomes; providers and templates satisfy them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "catalogVersion", "capabilities"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "catalogVersion": {
+      "type": "string",
+      "pattern": "^[0-9]{4}\\.[0-9]{2}\\.[0-9]+$"
+    },
+    "updatedAt": { "type": "string", "format": "date" },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/capability" }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "description", "domain", "status", "satisfaction", "selection", "release"],
+      "properties": {
+        "id": { "$ref": "#/$defs/capabilityId" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "domain": {
+          "type": "string",
+          "enum": [
+            "identity",
+            "authorization",
+            "data-access",
+            "database",
+            "cache",
+            "system-foundation",
+            "observability",
+            "integration",
+            "developer-productivity",
+            "deployment"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "planned", "deprecated"]
+        },
+        "satisfaction": {
+          "type": "string",
+          "enum": ["provider-or-template", "provider-only", "template-only"],
+          "description": "provider-or-template allows a template to provide a structural baseline capability such as web."
+        },
+        "selection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["singlePrimary", "allowSupporting"],
+          "properties": {
+            "singlePrimary": {
+              "type": "boolean",
+              "description": "At most one provider may be the primary implementation."
+            },
+            "allowSupporting": {
+              "type": "boolean",
+              "description": "Other providers may register supporting implementations alongside the primary."
+            }
+          }
+        },
+        "standardFeatures": {
+          "type": "array",
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/featureId" }
+        },
+        "baselineFeatures": {
+          "type": "array",
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/featureId" },
+          "description": "Features expected for a complete V1 implementation. A provider that lacks them receives a warning unless the template hard-requires them."
+        },
+        "release": {
+          "type": "string",
+          "enum": ["V1", "V1.1", "V1.2", "V2.0", "later"]
+        },
+        "relatedCapabilities": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/capabilityId" }
+        },
+        "notes": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "capabilityId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "featureId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    }
+  }
+}

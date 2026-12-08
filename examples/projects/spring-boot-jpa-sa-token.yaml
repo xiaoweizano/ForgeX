@@ -1,0 +1,32 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: secure-service
+  name: Secure Service
+  description: Enterprise-style Spring Boot service with full Sa-Token authentication.
+  packageName: com.acme.secure
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+template:
+  id: org.forgex.template.spring-boot-jpa
+  versionRange: 1.0.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities:
+  - capability: authentication
+    selection: primary
+    provider:
+      id: org.forgex.auth.sa-token
+      versionRange: "2.0.1"
+    configuration:
+      tokenName: forge-token
+      timeoutSeconds: 86400
+      maxLoginAttempts: 5
+      lockSeconds: 900
+      minPasswordLength: 10
+parameters:
+  serverPort: 8080
+output:
+  fileName: secure-service
+  includeGenerationReport: true

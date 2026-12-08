@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:schema:compatibility-catalog:1",
+  "title": "ForgeX Compatibility Catalog (schemaVersion 1)",
+  "description": "The single source of truth for platform and generated-project dependency versions and verified toolchain combinations. Catalog versions are immutable once published.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "catalogVersion", "updatedAt", "platform", "artifacts", "projectFamilies"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "catalogVersion": {
+      "type": "string",
+      "pattern": "^[0-9]{4}\\.[0-9]{2}\\.[0-9]+$"
+    },
+    "updatedAt": { "type": "string", "format": "date" },
+    "platform": { "$ref": "#/$defs/platform" },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/artifact" }
+    },
+    "projectFamilies": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/projectFamily" }
+    }
+  },
+  "$defs": {
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["forgeXVersion", "manifestSchemaVersion", "java", "build", "node"],
+      "properties": {
+        "forgeXVersion": { "$ref": "#/$defs/exactVersion" },
+        "manifestSchemaVersion": { "const": "1" },
+        "java": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["required", "tested"],
+          "properties": {
+            "required": { "type": "string", "enum": ["21"] },
+            "tested": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": { "$ref": "#/$defs/exactVersion" }
+            }
+          }
+        },
+        "build": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maven"],
+          "properties": {
+            "maven": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["supported", "tested"],
+              "properties": {
+                "supported": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "#/$defs/versionRange" }
+                },
+                "tested": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "#/$defs/exactVersion" }
+                }
+              }
+            }
+          }
+        },
+        "node": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["supported", "tested"],
+          "properties": {
+            "supported": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/versionRange" }
+            },
+            "tested": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/exactVersion" }
+            }
+          }
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "groupId", "artifactId", "version", "kind", "usage", "license", "source"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z][a-z0-9.-]*$"
+        },
+        "groupId": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "artifactId": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "version": { "$ref": "#/$defs/exactVersion" },
+        "kind": {
+          "type": "string",
+          "enum": ["dependency", "plugin", "bom", "tool", "engine"]
+        },
+        "usage": {
+          "type": "string",
+          "enum": ["platform", "generated-project", "both"]
+        },
+        "license": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "source": {
+          "type": "string",
+          "enum": ["maven-central", "maven-wrapper", "npm", "nodejs", "local"]
+        },
+        "homepage": { "type": "string", "maxLength": 500, "format": "uri" },
+        "verifiedWith": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "notes": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "projectFamily": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "template", "buildSystem", "javaVersion", "status"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "template": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "version"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 160,
+              "pattern": "^(?!.*\\.\\.)[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$"
+            },
+            "version": { "$ref": "#/$defs/semver" }
+          }
+        },
+        "buildSystem": { "type": "string", "enum": ["maven", "gradle"] },
+        "javaVersion": { "type": "string", "enum": ["21"] },
+        "springBootVersion": { "$ref": "#/$defs/exactVersion" },
+        "providers": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "version"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 160,
+                "pattern": "^(?!.*\\.\\.)[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$"
+              },
+              "version": { "$ref": "#/$defs/semver" }
+            }
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["declared", "verified", "blocked"]
+        },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "semver": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "exactVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "versionRange": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^(?! )[0-9A-Za-z.*+^~<>=|-](?:[0-9A-Za-z.*+^~<>=| -]{0,78}[0-9A-Za-z.*+^~<>=|-])?$"
+    }
+  }
+}

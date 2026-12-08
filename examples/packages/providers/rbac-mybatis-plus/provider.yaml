@@ -1,0 +1,109 @@
+schemaVersion: "1"
+id: org.forgex.authorization.rbac
+name: Role-Based Access Control
+version: 1.2.0
+description: >-
+  Practical RBAC baseline: users mapped to roles, roles mapped to permissions, a Sa-Token
+  StpInterface implementation that resolves roles/permissions per account, and an administration API
+  protected by permission checks. Requires the Sa-Token authentication provider.
+category: authorization
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/rbac
+license: Apache-2.0
+capabilities:
+  - id: rbac
+    level: implementation
+    selection: primary
+    features:
+      - users
+      - roles
+      - permissions
+      - user-role-management
+      - role-permission-management
+      - permission-cache-invalidation
+requires:
+  - capability: authentication
+    providers:
+      - org.forgex.auth.sa-token
+    reason: RBAC resolves the current account from the Sa-Token login id.
+  - capability: orm
+    reason: Roles and permissions are persisted through MyBatis-Plus mappers.
+dependencies:
+  - groupId: com.baomidou
+    artifactId: mybatis-plus-spring-boot3-starter
+    versionRef: mybatis-plus
+    reason: MyBatis-Plus persistence for RBAC entities.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - application-config
+    - source
+    - resources
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/rbac.yml.ftl
+      strategy: structured-merge
+    - slot: resources
+      source: templates/resources/schema-rbac.sql
+      target: schema-rbac.sql
+      strategy: create
+    - slot: source
+      source: templates/source/RbacRole.java.ftl
+      target: "${packagePath}/rbac/RbacRole.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacPermission.java.ftl
+      target: "${packagePath}/rbac/RbacPermission.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacAccountRole.java.ftl
+      target: "${packagePath}/rbac/RbacAccountRole.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacRolePermission.java.ftl
+      target: "${packagePath}/rbac/RbacRolePermission.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacRepositories.java.ftl
+      target: "${packagePath}/rbac/RbacRepositories.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacService.java.ftl
+      target: "${packagePath}/rbac/RbacService.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacStpInterface.java.ftl
+      target: "${packagePath}/rbac/RbacStpInterface.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacAdminController.java.ftl
+      target: "${packagePath}/rbac/RbacAdminController.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacBootstrap.java.ftl
+      target: "${packagePath}/rbac/RbacBootstrap.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

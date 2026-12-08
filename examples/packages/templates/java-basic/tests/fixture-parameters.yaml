@@ -1,0 +1,12 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: basic-app
+  name: Basic App
+  packageName: com.acme.basic
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+parameters: {}
+build:
+  system: maven
+javaVersion: "21"

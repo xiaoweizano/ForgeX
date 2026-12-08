@@ -1,0 +1,75 @@
+schemaVersion: "1"
+id: org.forgex.cache.caffeine
+name: Caffeine Local Cache
+version: 1.0.0
+description: >-
+  Process-local caching on the Spring cache abstraction with Caffeine: an
+  @EnableCaching configuration, a bounded cache manager with the configured TTL and eviction, and
+  sane defaults so @Cacheable works from the first run. Distributed caching (Redis) is a separate
+  provider; swap the cache manager there without touching call sites.
+category: cache
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/caffeine
+license: Apache-2.0
+capabilities:
+  - id: cache
+    level: implementation
+    selection: primary
+    configurationRequired: true
+    features:
+      - cache-abstraction
+      - ttl
+      - eviction
+dependencies:
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-cache
+    versionRef: spring-boot-starter-cache
+    reason: Spring cache abstraction (annotations and cache manager SPI).
+  - groupId: com.github.ben-manes.caffeine
+    artifactId: caffeine
+    versionRef: caffeine
+    reason: Bounded, TTL-aware local cache implementation.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - dependencies
+    - application-config
+    - source
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/caffeine.yml.ftl
+      strategy: structured-merge
+    - slot: source
+      source: templates/source/CaffeineCacheConfiguration.java.ftl
+      target: "${packagePath}/cache/CaffeineCacheConfiguration.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

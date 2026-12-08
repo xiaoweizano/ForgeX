@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: ${FORGEX_DB_URL:jdbc:postgresql://localhost:5432/forgex}
+    username: ${FORGEX_DB_USERNAME:forgex}
+    password: ${FORGEX_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 10000
+
+forgex:
+  runtime:
+    mode: server
+  build:
+    verification:
+      enabled: false
+
+server:
+  address: 0.0.0.0
+
+# Defense in depth: the server-mode guard already blocks these paths; do not generate them either.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

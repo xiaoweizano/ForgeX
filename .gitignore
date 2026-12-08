@@ -1,0 +1,46 @@
+# Java / Maven
+backend/**/target/
+*.class
+*.jar
+!backend/.mvn/wrapper/maven-wrapper.jar
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+frontend/test-results/
+frontend/playwright-report/
+
+# Runtime data
+data/
+logs/
+*.db
+*.db-wal
+*.db-shm
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Test and tool output
+**/target/
+coverage/
+playwright-report/
+test-results/
+frontend/test-results/
+frontend/playwright-report/
+hs_err_pid*.log
+replay_pid*.log

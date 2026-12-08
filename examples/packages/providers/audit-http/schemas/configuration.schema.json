@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:example:provider:audit-http:configuration:1",
+  "title": "HTTP audit trail configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "loginPath": {
+      "type": "string",
+      "pattern": "^/[a-z0-9/._-]{1,120}$",
+      "default": "/api/auth/login",
+      "description": "The authentication endpoint whose outcome is audited as a login event."
+    },
+    "retentionDays": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 3650,
+      "default": 180,
+      "description": "Documented retention window for audit records; enforcement is the operator's purge job."
+    },
+    "maskedParameters": {
+      "type": "string",
+      "default": "password,passwordHash,token,secret",
+      "description": "Comma-separated request parameter names that are masked before being recorded."
+    }
+  },
+  "required": []
+}

@@ -1,0 +1,822 @@
+# Changelog
+
+All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
+packages have independent versions.
+
+## Unreleased — Sprint 19: Compatibility Test Harness
+
+### Backend — fixture-driven compatibility harness
+
+- Added `CompatibilityHarnessTest`: a parameterized harness that automatically discovers every
+  project fixture in `examples/projects/*.yaml`, imports the templates and providers it needs
+  (provider id + version range → examples directory registry), re-enables the exact versions the
+  fixture selects (the registry keeps a single enabled version per id), resolves, generates, and
+  writes every artifact ZIP to `target/compatibility/` for optional Maven acceptance builds.
+- Adding a new family, template or provider combination now automatically joins the compatibility
+  suite by dropping a fixture file — no hand-written integration test required. All nine shipped
+  fixtures (java-basic through the full enterprise combination) pass through the harness.
+
+## Unreleased — Sprint 18: Template Inheritance (Limited and Deterministic)
+
+### Resolver / Generator — single-level template inheritance
+
+- Template manifests may declare `extends: {id, versionRange}` (schema v1, additive). Semantics
+  are deliberately limited:
+  - Exactly one parent; a parent that extends another template is blocked
+    (`TEMPLATE_INHERITANCE_TOO_DEEP`).
+  - The parent must be installed, enabled and its canonical manifest digest must match the plan
+    (`TEMPLATE_PARENT_MISSING` / `PACKAGE_INTEGRITY_FAILED` otherwise); the plan records
+    `parentTemplate` (id, version, digest, trust) so the generator verifies integrity at render
+    time.
+  - Effective manifest merge rules: files — the child wins per target, parent-only files are the
+    base; dependencies — merged by group/artifact with the child winning duplicates; slots — child
+    entries win by id, parent-only slots stay available to providers; `providesCapabilities` and
+    `optionalCapabilities` are unioned (child first).
+- The generator layers the parent's rendered files as the base and lets the child override the
+  same targets; source lookup falls back to the parent package for inherited entries, and slot
+  lookups use the merged effective manifest.
+- New example child template `org.forgex.template.spring-boot-web-plus` 1.0.0 (extends the Spring
+  Boot Web template, overrides the README, adds an operations runbook and a container image) with
+  `examples/projects/spring-boot-web-plus.yaml`.
+- `TemplateInheritanceIntegrationTest` covers the layered render (parent-only files inherited,
+  child override wins, untouched parent files intact), the plan's parent digest binding, and the
+  `TEMPLATE_INHERITANCE_TOO_DEEP` block for a grandchild template.
+
+## Unreleased — Sprint 16: Package Signature Groundwork
+
+### Backend — signing metadata (V1.1/V2.1 groundwork)
+
+- Added the optional manifest `signing` block (provider/template schema v1, additive): publisher
+  id, key id, JCA algorithm (`SHA256withRSA`, `SHA256withECDSA`, `SHA256withEd25519`) and a
+  Base64 signature over the canonical manifest with the signing block removed — so the signature
+  covers the package identity without being self-referential.
+- `PackageSignatureVerifier` (core) verifies the detached signature with the JDK
+  (`KeyFactory`/`Signature`; RSA, EC and Ed25519). Any malformed metadata, unusable key or failing
+  verification maps to `SIGNATURE_INVALID` and blocks the import.
+- `PackageImportService` verifies a declared signature against publisher public keys registered
+  under `forgex.publishers[0..].{id,public-key}` (Base64 X.509 SubjectPublicKeyInfo). Unsigned
+  packages keep importing normally; enforcement becomes mandatory in V2.1 per the roadmap.
+- Tests: `PackageSignatureVerifierTest` (valid signature, tampered archive hash, wrong key,
+  malformed metadata) and `PackageSignatureImportTest` (unsigned import, correctly signed import,
+  tampered signing block rejected, unregistered publisher rejected).
+
+## Unreleased — Sprint 15: E2E Coverage of Capability and Provider Selection
+
+### Frontend
+
+- Extended the Playwright suite with a second scenario: selecting the `authentication` capability,
+  assigning the built-in Sa-Token provider, confirming the provider's schema-driven configuration
+  form renders, acknowledging the resolver warning, and generating — with assertions that the
+  review lists the provider-backed capability and the preview contains the provider-contributed
+  `SaTokenAuthenticationConfig.java`. This closes the browser coverage gap for the capability and
+  provider steps that the first scenario deliberately skipped.
+
+### Verification (2026-12-08)
+
+- **Browser E2E: 2/2 passed** through `scripts/run-e2e.sh` against the packaged jar (7.5 s + 5.5 s
+  test bodies, 18.5 s total), headless Edge at 1440×900.
+
+## Unreleased — Sprint 14: Author Tooling (Offline Package Validation CLI)
+
+### Backend — `forge-cli`
+
+- Added a new `forge-cli` module with a dependency-light command-line tool for package authors:
+  `java -jar forge-cli.jar validate --type provider|template <zip|dir> [--json]`. It reuses the
+  server's exact validation pipeline (`ArchiveInspector` + `ManifestValidator` + SemVer check) with
+  no database, storage or Spring context, and installs/executes nothing from the package.
+- A directory argument is packed with the platform's deterministic ZIP builder, so validating a
+  source tree matches validating the published archive. Exit codes: 0 valid, 1 invalid, 2 usage/IO.
+  `--json` emits a machine-readable report for CI.
+- Packaging uses an executable jar with the runtime classpath and dependencies copied under
+  `lib/` (no shade plugin, whose manifest-transform configuration proved unreliable here).
+- `ForgeXCliTest` covers: validating shipped provider/template examples (valid), an invalid
+  manifest (exit 1), the JSON report, and usage errors (exit 2).
+
+### Documentation
+
+- Added `docs/PROVIDER_AUTHOR_GUIDE.md`: package layout, manifest essentials, slot/output safety
+  rules, offline validation with the CLI, import/enable/test workflow on a running platform,
+  compatibility/verification and an author security checklist. This is the V1.1 exit criterion —
+  "an external developer can author, validate and import a provider using public docs".
+
+### Verification (2026-12-08)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 175 tests, 0 failures, 0 errors, 2 skipped**
+  (the reactor now includes `forge-cli`).
+- **CLI smoke on the packaged jar**: validated `examples/packages/providers/spring-security` and
+  `examples/packages/templates/java-basic` → `Result: VALID`, exit 0; invalid input → exit 1;
+  usage errors → exit 2.
+
+## Unreleased — Sprint 13: Enterprise Template and ORM-Mismatch Acceptance
+
+### Templates
+
+- Added `org.forgex.template.spring-boot-enterprise` 1.0.0, previously only a declared placeholder:
+  web + Spring Data JPA with an explicitly configured HikariCP pool, graceful shutdown, Actuator
+  health probes, batched JDBC, a trace-id log pattern, and generated `Dockerfile` (multi-stage,
+  non-root) and GitHub Actions CI. The full V1 capability set (authentication, RBAC, audit,
+  caching, API documentation) composes onto it unchanged; the generated output is deterministic.
+  Project fixture: `examples/projects/spring-boot-enterprise.yaml`.
+- Registered the family in `catalog/compatibility.yaml` (already present, now backed by a real
+  template) and declared the new template in the JPA-variant providers (RBAC 1.0.0, and the JPA
+  authentication/audit/cache/documentation providers already listed it).
+
+### Acceptance — scenario 11 (data scope without its ORM)
+
+- `DataScopeOrmMismatchTest` now covers TESTING_ACCEPTANCE scenario 11 through the real API: a
+  data-scope provider selected on the JPA template is blocked (`PROVIDER_COMPATIBILITY_MISMATCH`),
+  because a template's structural `orm` capability never satisfies an implementation that names
+  specific providers. The provider's `requires` stays a capability requirement (a template that
+  structurally provides `orm` is valid on the matching family).
+
+### Verification (2026-12-08)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 170 tests, 0 failures, 0 errors, 2 skipped**
+  (new: `EnterpriseTemplateIntegrationTest`, `DataScopeOrmMismatchTest`).
+- The enterprise combination (five providers on one template) generates through the real resolver
+  and generator with a byte-identical second ZIP; its runtime Maven acceptance build shares the
+  corporate-proxy limitation noted for the other pending families.
+
+## Unreleased — Sprint 12: Web+JPA and Multi-Module Templates
+
+### Templates
+
+- Added `org.forgex.template.spring-boot-web-jpa` 1.0.0: web + Spring Data JPA + embedded H2 in
+  one family (the H2 form of the "Spring Boot with ORM" acceptance scenario). It reuses every
+  existing provider unchanged; the JPA template's datasource configuration survives the providers'
+  structured configuration merge. Project fixture: `examples/projects/spring-boot-web-jpa.yaml`.
+- Added `org.forgex.template.java-multi-module` 1.0.0: an aggregator parent with shared
+  `dependencyManagement`, a `core` library module and an executable `app` module depending on it.
+  This exercises and now guards a previously untested generator concern — files placed in nested
+  module directories, with byte-identical output for the same plan.
+- `projectKind` gained the additive `spring-boot-web-jpa` value in the template manifest schema
+  (schema version 1 compatibility kept; a JSON Schema `enum` is a validation contract, so the
+  addition is documented here and in the schema description). The runtime schema copy, the API
+  project-kind filter and the frontend filter list were updated together.
+
+### Catalog
+
+- Registered the new family `spring-boot-web-jpa` in `catalog/compatibility.yaml` and declared the
+  new template in the Spring Security provider's compatibility list. The catalog version is not
+  bumped yet because the family is `declared`, not build-verified.
+
+### Verification (2026-12-08)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 168 tests, 0 failures, 0 errors, 2 skipped**
+  (new: `WebJpaTemplateIntegrationTest`, `MultiModuleTemplateIntegrationTest`).
+- Both new templates were generated through the real resolver/generator from their example
+  fixtures; the multi-module test additionally asserts nested-layout determinism. Their runtime
+  Maven acceptance builds have the same corporate-proxy limitation as the other pending families.
+
+## Unreleased — Sprint 11: Rate Limits and Browser E2E
+
+### Backend — rate limits (SECURITY.md §3)
+
+- Added `SlidingWindowRateLimiter` (core): per-client sliding-window burst protection, keyed by the
+  forwarded/remote address, with window expiry and independent keys.
+- Added `RateLimitFilter` (api) over the expensive write endpoints — package imports and generation
+  creation — returning the standard `429 RATE_LIMITED` envelope with the request trace id.
+  Counters include requests that later fail validation, so malformed floods cannot bypass the cap.
+  Configurable through `forgex.rate-limit.{enabled,imports-per-hour,generations-per-hour}`
+  (defaults 30/h and 60/h).
+- This closes the last unimplemented mandatory control in `docs/SECURITY.md`; the remaining items
+  there (server-mode sandboxed build verification) are documented roadmap work.
+
+### Frontend — automated browser E2E (TESTING_ACCEPTANCE §1)
+
+- Added Playwright (`@playwright/test` 1.56.1, headless Edge channel — no browser download) with
+  `frontend/e2e/wizard.e2e.spec.ts`: the complete browser acceptance walk — template selection,
+  metadata, runtime pins, capabilities, resolver review with the unverified-family warning
+  acknowledgement, preview, generation, and the artifact download link — previously only run
+  manually is now a repeatable suite.
+- Added `scripts/run-e2e.sh`: starts the packaged jar against a fresh SQLite data directory, starts
+  the Vite dev server, runs Playwright and tears everything down (handles Windows/MSYS temp paths).
+- `frontend/package.json` gains `test:e2e`; the E2E directory is excluded from the Vitest glob.
+
+### Verification (2026-12-08)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 166 tests, 0 failures, 0 errors, 2 skipped**
+  (new: `SlidingWindowRateLimiterTest`, `RateLimitIntegrationTest`).
+- **Browser E2E: 1/1 passed** through `scripts/run-e2e.sh` against the packaged jar (10.5 s test
+  body, 17.5 s including stack startup), headless Edge at 1440×900.
+
+## Unreleased — Sprint 10: Spring Security Authentication
+
+### Examples — the second authentication implementation
+
+- Added the complete `org.forgex.auth.spring-security` 1.0.0 provider for JPA/enterprise templates:
+  JSON login storing an authenticated Spring Security context in the HTTP session (the
+  `FORGEX_SESSION` cookie is the token, `HttpOnly`/`SameSite=Lax` with the configured timeout),
+  logout with session invalidation, `GET /api/auth/me` session validation, BCrypt password hashing,
+  failed-attempt lockout, a password policy, a first-run administrator bootstrap
+  (`FORGEX_ADMIN_PASSWORD` or a one-time random password) and JSON 401/403 exception mapping.
+  Features cover the full authentication baseline (`login`, `logout`, `token-validation`,
+  `session-management`, `login-lockout`, `password-policy`).
+- Both authentication providers now declare the mutual-exclusion conflict: selecting Sa-Token and
+  Spring Security as primary authentication at the same time is blocked with
+  `CAPABILITY_MULTIPLE_PRIMARY` plus the providers' declared conflict message and remediation
+  (TESTING_ACCEPTANCE scenario 10). `sa-token-full` is bumped to 2.0.1 for the conflict declaration
+  and the JPA fixture pins the new version.
+- **Fixed a resolver bug uncovered while writing that test**: `ProjectSpec.parse` keyed capability
+  selections by `capability#kind`, so two primaries for the same capability silently overwrote each
+  other and the frozen single-primary conflict rule could never fire through the HTTP API (it only
+  worked in unit tests that construct the spec directly). Selections are now keyed by
+  capability + kind + provider id, which lets identical entries still deduplicate while competing
+  primaries reach the resolver and block as designed. This is the first correct end-to-end coverage
+  of the dual-primary authentication conflict through the real API path.
+
+### Examples — three more platform providers
+
+- **`org.forgex.documentation.springdoc` 1.0.0**: interactive API documentation on springdoc-openapi
+  (OpenAPI 3 JSON + Swagger UI, central `OpenApiDocumentationConfig` with project metadata, sort
+  and UI-path configuration). Compatible with every Spring MVC template.
+- **`org.forgex.audit.http` 1.0.0**: request-scoped audit trail on JPA templates — an interceptor
+  records every mutating API call and the login endpoint outcome into an `audit_record` table
+  (actor via the standard servlet remote user), `GET /api/audit/records` is the auditor-facing
+  masked query API, and credential-style fragments are masked before persistence. The provider is
+  authentication-agnostic: it works with Sa-Token and Spring Security through the standard servlet
+  contract instead of depending on either.
+- **`org.forgex.cache.caffeine` 1.0.0**: process-local caching on the Spring cache abstraction
+  (`@EnableCaching`, bounded Caffeine cache manager with configurable maximum size and TTL).
+  With these, every capability the V1 roadmap lists as an initial provider-backed capability —
+  authentication (×2), API documentation, audit trail and caching — has a real, generated-and-
+  tested implementation.
+
+### Verification (2026-12-08)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 161 tests, 0 failures, 0 errors, 2 skipped**
+  (PostgreSQL Testcontainers without local Docker and the opt-in real-build test). Includes the
+  new `SpringSecurityProviderIntegrationTest` (import, enable, JPA-template resolution with the
+  `spring-boot-starter-security` dependency, generation, and the dual-primary block), the
+  springdoc/audit/caffeine provider integration tests and the Sprint 9 suites. The runtime
+  acceptance build/behavior run for the generated Spring Security project remains blocked by the
+  corporate proxy (see the known gaps).
+
+## Unreleased — Sprint 9: Import UX, Docker and Security Suite
+
+### Templates — Java Basic and the MySQL database profile
+
+- Added the official `org.forgex.template.java-basic` 1.0.0 template: a plain Java 21 console
+  application with JUnit 5, no framework dependencies and no forced persistence. It is seeded as a
+  built-in OFFICIAL + ENABLED package (the second official template) and resolves to a `valid`
+  plan modulo the unverified-family warning. Ships with fixture, expected tree, generated test
+  sources and a project fixture (`examples/projects/java-basic.yaml`).
+- Added a MySQL database profile to the MyBatis-Plus template (1.2.0): the new `database` template
+  parameter (`h2` default, `mysql`) switches the datasource to MySQL with the production driver
+  (`mysql-connector-j` pinned to the compatibility catalog version) while generated test JVMs keep
+  running on an embedded H2 through the new `application-test.yml` profile file
+  (`@ActiveProfiles("test")`). Project fixture: `examples/projects/spring-boot-mybatis-mysql.yaml`.
+  The data-scope provider (1.2.0) activates the same profile in its generated strategy test.
+- `BuiltinPackageSeeder` now supports multiple built-in packages: per-package subdirectories
+  (`builtin-packages/<type>/<package>/...`) are seeded as separate archives; the original
+  single-package layout remains compatible. `FrozenAssetDriftTest` guards every built-in package
+  against its authoring source in `examples/packages`.
+
+### Frontend — package import UX
+
+- Added a typed package-management API client (`src/api/packages.ts`): import, validate, enable,
+  disable, rollback, version listing and tombstone deletion.
+- Added the shared `PackageImportPanel` and integrated it into the Providers and Templates catalog
+  pages, implementing the frozen wireframe flow: choose a ZIP → validation report (archive SHA-256,
+  file/entry counts, diagnostics with severity and remediation) → the package is shown as
+  `DISABLED` + `UNTRUSTED` → an explicit, audited `Enable` action → `ENABLED`/`USER_APPROVED`.
+  Identical re-imports are labelled as such; failed imports show the error code and message; the
+  panel states that V1 packages are declarative and ForgeX never executes package scripts.
+
+### Deployment — Docker
+
+- Added `Dockerfile` (multi-stage Maven build with a cached dependency layer, JRE 21 runtime with
+  Maven for local-mode build verification, non-root user, `HEALTHCHECK` on
+  `/api/v1/system/health`), `frontend.Dockerfile` (nginx serving the built SPA with history
+  fallback and proxying `/api/` to the backend, `deploy/nginx-frontend.conf`), `docker-compose.yml`
+  (default profile: local mode with SQLite on a persistent volume; `server` profile: PostgreSQL 16
+  plus the nginx frontend) and `.dockerignore`.
+- `docs/DEPLOYMENT_OPERATIONS.md` §4 now documents the deployment files, migration/backup notes and
+  container resource limits. The Docker images have **not** been built in the development
+  environment (no Docker daemon available); `docker compose build && up` must be validated in CI or
+  on the deployment host before a release is cut.
+
+### Security — test suite hardening
+
+- Added `GeneratorSecurityTest` (core): package-declared output targets that escape the generation
+  workspace (`../`, absolute, backslash) are rejected by manifest validation; YAML merge payloads
+  with global tags (`!!javax.script…`) are blocked before execution; multi-document fragments
+  cannot inject configuration keys (only the first document merges); hostile scalar values
+  (embedded newlines, quote escapes, YAML indicators) round-trip as values and never materialize as
+  sibling keys.
+- Coverage now spans every mandatory V1 control in `docs/SECURITY.md`: archive safety
+  (traversal/absolute/duplicate/bomb/limits — `ArchiveInspectorTest`), manifest injection
+  (`ManifestValidatorTest`), output containment and value escaping (new), log redaction
+  (`BuildLogSanitizerTest`), server-mode fail-closed (`ServerModeGuardIntegrationTest`), and the
+  declarative-only package model (no executable package code by construction).
+
+### Backend — artifact retention cleanup
+
+- Added the scheduled retention sweeper (Sprint 5 known gap): `ArtifactRetentionCleaner` (core)
+  deletes expired, unpinned artifacts in bounded batches (blob first, then the row; pinned
+  artifacts are never removed); the repository and storage ports gained `findExpiredBefore`,
+  `deleteById` and `delete`; a `@Scheduled` sweeper in `forge-app` runs hourly with a short
+  initial delay and never takes the application down on failure.
+
+### Verification (2026-12-08)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 156 tests, 0 failures, 0 errors, 2 skipped**
+  (PostgreSQL Testcontainers without local Docker and the opt-in real-build test). New: Java Basic
+  and MySQL-profile generation tests (`EnterpriseGenerationTest`), the multi-package seeder
+  integration, security tests and retention-cleaner unit/JDBC tests.
+- **Frontend**: lint, typecheck, Prettier, production build and **58 Vitest tests** pass
+  (`PackageImportPanel.spec.ts` covers import reporting, the explicit enable step and failure
+  rendering without an enable action).
+- **Generated-project builds pending**: the Java Basic and MySQL-profile projects generate
+  correctly through the API (both `COMPLETED`, file trees verified by the integration tests) and
+  their Maven builds were attempted end to end, but the corporate proxy currently terminates TLS
+  to Maven Central (and the enterprise firewall intercepts direct connections), so the final
+  `mvn verify` for these two families could not complete on this machine. Running
+  `mvn -B verify` inside the downloaded projects and then marking the families `verified` in the
+  compatibility catalog (new catalogVersion) is the remaining acceptance step.
+
+### Known gaps in Sprint 9
+
+- Docker image builds are unverified locally (no Docker daemon); the compose files and health
+  checks need one CI/deployment-host validation pass.
+- The Java Basic and MySQL families are `declared` in the compatibility catalog; they become
+  `verified` after the acceptance builds complete on a machine with working Central access.
+- Rate limits for imports and generation (SECURITY.md §3) are not implemented yet; size/count
+  limits are enforced instead.
+- Release-version promotion (0.8.0/1.0.0 tags, published checksums) is a release-management step
+  outside the repository work in this sprint.
+
+## Unreleased — Sprint 8: RBAC and Data Scope Delivery
+
+### Enterprise providers (examples) — now generated, built and behavior-verified
+
+- Delivered the full MyBatis-Plus enterprise stack for real generation: `org.forgex.auth.sa-token`
+  2.2.0 (MyBatis-Plus variant), `org.forgex.authorization.rbac` 1.2.0 (MyBatis-Plus mappers, admin
+  API, Sa-Token `StpInterface`, permission cache invalidation, bootstrap) and
+  `org.forgex.data-scope.mybatis-plus` 1.1.0 (all five row-level strategies through a MyBatis-Plus
+  data-permission interceptor). Fixes applied while verifying them with real builds and runtime
+  behavior:
+  - The MyBatis-Plus template no longer pins a `@MapperScan` package; mappers register through
+    MyBatis-Plus auto-configuration so providers can contribute `@Mapper` interfaces from any
+    sub-package. The previous fixed `**.mapper` scan silently missed the Sa-Token and RBAC mappers
+    and made generated projects fail on startup.
+  - Provider-bundled schemas now drive SQL initialization: the Sa-Token and RBAC providers
+    contribute `schema-sa-token.sql`/`schema-rbac.sql` and merge `spring.sql.init.schema-locations`
+    into the application configuration (structured list merge). Previously the generated project
+    had no tables for the seeded accounts, roles and permissions.
+  - The data-scope interceptor is now a per-table `MultiDataPermissionHandler`: identity
+    infrastructure tables (configured via the new `exemptTables` option, defaulting to the
+    authentication and RBAC tables) are never scope-filtered, `@DataScopeIgnore` endpoints set a
+    bypass flag so their queries run unscoped, and every other business query fails closed when no
+    scope is resolved. Previously the fail-closed rule also intercepted the application's own
+    authentication/RBAC queries (login itself returned 401) and `@DataScopeIgnore` had no effect.
+  - `@SaCheckPermission` on the RBAC admin API now uses the literal `rbac:admin` code: annotation
+    values are compile-time constants, so the previous `${...}` placeholder was checked verbatim
+    and denied every request.
+  - RBAC grants are idempotent (`grantRole`/`grantPermission` skip existing rows) instead of
+    failing with a duplicate-key 500 on repeated calls.
+  - `DataScopeConditionBuilder` is compatible with the JSqlParser shipped by
+    `mybatis-plus-jsqlparser` 3.5.19 (5.4 AST): `Parenthesis` uses the list API and `IN` predicates
+    render via `ParenthesedExpressionList`.
+  - `org.forgex.authorization.rbac` 1.0.0 (JPA entities) no longer declares compatibility with the
+    MyBatis-Plus template; it targets the JPA template only (authoring correction). The JPA
+    variant's admin controller and idempotent grants received the same fixes.
+- The data-scope provider now contributes a real behavior test into the generated project:
+  `DataScopeStrategiesTest` seeds a demo table and asserts all five strategies (`all-data`,
+  `current-department`, `department-and-descendants`, `explicit-department-set`, `own-records`),
+  fail-closed behavior when no scope is set, and the identity-table exemption, through the actual
+  MyBatis-Plus interceptor (`tests` slot contribution).
+- Example fixtures bumped to the new package versions
+  (`spring-boot-mybatis-sa-token-rbac.yaml`: template 1.1.0, sa-token 2.2.0, rbac 1.2.0,
+  data-scope 1.1.0).
+
+### Backend
+
+- `EnterpriseGenerationTest.generatesMybatisProjectWithRbacAndDataScope` now asserts the schema
+  resources, the merged `schema-locations` configuration, the auto-configured mapper entry point
+  and the generated data-scope strategy test, so the fixes above stay regression-guarded in CI.
+
+### Verification (2026-12-08)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS** (146 tests, 0 failures, 0 errors, 2 skipped,
+  including the hardened enterprise generation test).
+- **Enterprise project generated, built and verified end to end**: imported the MyBatis-Plus
+  template 1.1.0 plus the three updated providers into a clean local instance, resolved the frozen
+  fixture (`warning` with the acknowledged RBAC feature gap), generated `scoped-service` and built
+  it with Maven 3.9.16/JDK 21 — `mvn verify` compiled the project and ran the generated
+  `DataScopeStrategiesTest` (7/7: all five strategies, fail-closed, identity-table exemption)
+  together with the generated `ApplicationTests`.
+- **Generated-project runtime behavior verified over HTTP**: bootstrap created the `admin` account
+  from `FORGEX_ADMIN_PASSWORD` and seeded roles/permissions; login issued a Sa-Token session;
+  `GET /api/admin/rbac/roles` returned 200 for `admin` (granted `rbac:admin`); role and permission
+  grants returned 204 and repeated grants stayed idempotent; a registered `tester` account granted
+  `USER` + `user:read` could call the data-scope endpoint (200, `OWN_RECORDS` default) but was
+  correctly `403` on the RBAC admin API; logout returned 204 and the revoked token was rejected
+  with 401.
+
+### Known gaps in Sprint 8
+
+- The JPA + RBAC 1.0.0 combination resolves and renders (RBAC feature gap acknowledged); a real
+  runtime RBAC behavior run against the JPA variant is not re-verified this sprint.
+- The data-scope provider demonstrates strategies on a demo table contributed by its test;
+  business tables and department trees remain the generated project's responsibility.
+- The exempt-tables list defaults to the official identity tables; projects with custom identity
+  schemas must extend it through configuration.
+- Build verification, package import UX, Docker deployment and the V1 release candidate remain on
+  the roadmap (Sprint 8 in the release plan).
+
+## Unreleased — Sprint 7: Project Wizard
+
+### Backend — wizard support APIs
+
+- Added the project profile API (`GET/POST /api/v1/projects`, `GET/PUT/DELETE /api/v1/projects/{id}`):
+  saved, schema-validated `ProjectSpec` drafts for the wizard, persisted in the `project_profile`
+  table from the initial schema (`spec_json` + `spec_sha256`; `description`/`optimistic_version`
+  columns are reserved for V1.1). Names are unique (`CONFLICT` on duplicates), ids are ULID-validated
+  (`404` otherwise), and every write re-validates the spec against the frozen project-spec schema.
+- Added `GET /api/v1/providers/{id}/configuration-schema` and
+  `GET /api/v1/templates/{id}/parameters-schema`: the JSON Schema documents bundled inside installed
+  packages, served for wizard configuration forms. Only the active enabled version is exposed;
+  entries are read from the stored archive with strict path normalization (`..`/absolute/backslash
+  rejected) and a 512 KiB cap; packages without a declared schema return 404. Schemas are served as
+  data, never executed (ADR-013).
+- New `PackageSchemaService` (core) with the archive-entry reader, `ProjectProfileService` and
+  `JdbcProjectProfileRepository` (SQLite/PostgreSQL), wired in `forge-app`.
+
+### Frontend — project wizard (`/create`)
+
+- Replaced the placeholder with the live ten-step wizard in four visible phases (frozen
+  `UI_WIREFRAMES.md` §3): Project type → Metadata → Runtime & build → Infrastructure → Capabilities
+  → Providers → Configuration → Review → Preview → Generate.
+- Template selection from the live catalog with project-kind/trust badges; metadata forms with
+  schema-pattern hints (advisory only — backend validation stays authoritative); runtime step shows
+  the compatibility catalog pins (Java 21, Maven 3.9.x) and blocks nothing on its own.
+- Capability-first selection: infrastructure (database/cache/deployment) and other capabilities on
+  separate steps, template-provided capabilities shown and locked, "selecting authentication never
+  selects data scope" stated explicitly, single-primary rules shown per capability.
+- Provider step lists enabled providers per selected capability with trust badges and
+  primary/supporting selection; unassigned selections stay allowed and surface as resolver
+  diagnostics instead of client-side blocks.
+- Configuration step renders provider configuration and template parameter forms from the bundled
+  JSON Schemas (defaults applied recursively; secrets remain environment references at runtime).
+- Review step runs `POST /generations/resolve` and renders the resolver report with severity
+  badges, impact, remediation, related selections and explicit acknowledgement checkboxes for
+  warnings; blocked diagnostics disable generation. Preview step shows plan hash, template pins,
+  file/dependency counts and outstanding diagnostics.
+- Generate step creates the job (`clientRequestId` per attempt), polls to a terminal state and shows
+  the artifact with download link, plan hash, SHA-256, expiry, derived file-tree preview and build
+  command; failed/blocked jobs show their diagnostics with remediation.
+- Drafts: save/update/load/delete named profiles from the wizard at any point after template
+  selection; loading a profile restores the full draft including capability selections and
+  configuration.
+- Extracted the shared `GenerationPreviewPanel` component now used by both the generation history
+  and the wizard result; the footer no longer advertises a stale sprint name.
+
+### Verification (2026-12-08)
+
+- **Backend `./mvnw clean verify`: 146 tests, 0 failures, 0 errors, 2 skipped** (PostgreSQL
+  Testcontainers without local Docker and the opt-in real-build test). New: `JdbcProjectProfileRepositoryTest` (CRUD, ordering,
+  exact-name matching, delete) and `ProjectWizardApiIntegrationTest` (profile lifecycle with unique
+  names, duplicate-name `CONFLICT`, invalid-spec `VALIDATION_FAILED` on create and update, ULID
+  `404`s, and the schema endpoints serving the builtin Sa-Token configuration schema and
+  Spring Boot Web parameter schema).
+- **Frontend**: lint, typecheck, Prettier, production build and **55 Vitest tests** pass. New
+  `wizard-spec.spec.ts` (frozen step list, package-name derivation, spec assembly with sorted
+  configuration keys, schema-default application) and `ProjectWizardView.spec.ts` (catalog
+  rendering, full step walk to the resolver report, warning acknowledgement, blocked generation
+  disabled, completed artifact with preview, draft saving).
+- **Browser walkthrough (headless Edge, 1440 px)**: the ten steps were driven end to end against
+  the packaged jar — template selection, metadata, runtime pins, infrastructure/capabilities
+  pickers, Sa-Token provider assignment, schema-driven configuration, resolver review with two
+  acknowledged warnings, plan preview and a `COMPLETED` generation showing the download link, plan
+  hash, artifact SHA-256, nine-file preview (including the provider-contributed
+  `SaTokenAuthenticationConfig.java`) and `mvn -B verify`; no console errors.
+- **Wizard output builds for real**: the generated project ZIP was downloaded from the running
+  instance and built with Maven 3.9.16/JDK 21 — `mvn verify` compiled it, started the generated
+  `ApplicationTests` with the wizard-supplied Sa-Token configuration (`tokenName=forge-token`,
+  `timeout=86400`, `tokenStyle=uuid`) and exited 0.
+- HTTP smoke against the packaged jar: profile create/list with summary extraction, both schema
+  endpoints, resolver `warning` outcome and the `CONFIG_INVALID` rejection path for configuration
+  fields the provider schema does not declare.
+
+### Known gaps in Sprint 7
+
+- Generation jobs still complete synchronously inside the request; the wizard polls, so async
+  workers slot in without UI changes.
+- Build verification stays in the history detail panel; surfacing it inside the wizard result is
+  future polish.
+- The wizard offers the enabled catalog as-is; a curated "recommended stack" quick-start and the
+  package import UX (Sprint 8) are not included.
+- Profile names are unique by application rule (checked per write), not enforced by a database
+  constraint; concurrent duplicate saves in one local instance are the only realistic race.
+
+## Unreleased — Sprint 6: Build Verification and Enterprise Providers
+
+### Backend — build verification
+
+- Added the build verification domain (`BuildVerificationStatus`, records, policy), ports
+  (`BuildVerifier`, `BuildVerificationRepository`, `BuildLogStore`) and `BuildVerificationService`:
+  explicit action only, completed jobs only, artifacts never mutated, audit events per attempt.
+- Added `LocalProcessBuildVerifier`: extracts the artifact into a fresh temp workspace (entry-count
+  and path-escape checks), runs the configured build with a scrubbed environment (only
+  `JAVA_HOME`/proxy/`PATH` etc. forwarded), strict timeout, capped stdout/stderr capture,
+  process-tree termination and unconditional workspace cleanup. Maven is resolved from an explicit
+  path, `MAVEN_HOME`/`M2_HOME`, or `PATH`; an optional settings file is injected via `-s`.
+- Added `BuildLogSanitizer`: redacts credentials in URLs, bearer/authorization headers,
+  password/token/API-key pairs, common token formats, platform workspace paths, and truncates
+  oversized logs (head+tail).
+- Added `BuildVerificationController`: `POST /generations/{id}/verify-build` (202) and
+  `GET /generations/{id}/build-verification`; JDBC repository and filesystem log store.
+- Local mode now reports `buildVerification.enabled=true`, isolation `subprocess`; server mode still
+  rejects verification (`BUILD_VERIFICATION_UNAVAILABLE`) until a sandbox worker exists (ADR-016).
+
+### Examples — enterprise providers and templates
+
+- Added the complete `org.forgex.auth.sa-token` 2.0.0 provider: real login (BCrypt verification,
+  Sa-Token session), logout with revocation, registration/password change with policy, failed-login
+  lockout, exception→401/403 mapping and a first-run administrator bootstrap
+  (`FORGEX_ADMIN_PASSWORD` or one-time random password). Declared features cover the full
+  authentication baseline.
+- Added the `org.forgex.template.spring-boot-jpa` template: Spring Data JPA + embedded H2 as
+  template-provided `orm` and `database` capabilities, with slots for provider contributions.
+- Added `examples/projects/spring-boot-jpa-sa-token.yaml` and a provider conformance fixture.
+- Catalog: added `h2` (2.3.232, Boot-managed) and marked `orm`/`database` as satisfiable by a
+  template (they may be structurally provided, while data scope remains provider-only).
+- Documented the FreeMarker literal-`${...}` escaping rule (`${"$"}{...}` or `<#noparse>`) in the
+  template spec and example README.
+
+### Frontend
+
+- The generation history detail panel now shows and runs build verification: status badge,
+  command, exit code, duration and a collapsible sanitized log excerpt.
+
+### Verification (2026-12-07)
+
+- **Backend `./mvnw clean verify`: 137 tests, 0 failures, 0 errors, 2 skipped** (PostgreSQL
+  Testcontainers and the opt-in real-build test without Docker/network). New unit tests:
+  `BuildLogSanitizerTest`, `BuildVerificationServiceTest` (success, server-mode rejection, non-
+  completed and unknown jobs, verifier crash).
+- **Real build verification exercised end-to-end**: `BuildVerificationIntegrationTest` (opt-in via
+  `FORGEX_IT_BUILD_VERIFY=true`) generated a project, ran Maven in the sandboxed workspace and
+  recorded `PASSED`/exit 0 and `BUILD SUCCESS`; also verified live through the HTTP API against the
+  packaged jar (`PASSED`, 6.4 s).
+- **Enterprise project built and run for real**: imported the JPA template and full Sa-Token
+  provider, generated `secure-service`, then `mvn verify` compiled it, ran the generated
+  `ApplicationTests` (1/1) and produced a jar. Booting the jar demonstrated the full auth lifecycle:
+  unauthenticated `/api/**` → **401**, login returned a token, an authenticated request passed the
+  interceptor, logout → **204**, and the revoked token → **401**.
+- **Frontend**: lint, typecheck, Prettier, production build and **36 Vitest tests** pass.
+
+### Known gaps in Sprint 6
+
+- RBAC and MyBatis-Plus Data Scope providers are **not** delivered in this sprint. The architecture
+  keeps them as distinct capabilities/providers (ADR-004, ADR-009); the authentication provider
+  explicitly does not claim them. They remain on the roadmap.
+- The full provider targets the JPA templates; a MyBatis-Plus variant is a separate provider.
+- Build verification runs in-process in local mode; per-template CPU/memory limits rely on the OS
+  and a wall-clock timeout.
+- Server-mode build verification remains disabled pending a container sandbox worker.
+
+## Unreleased — Sprint 5: Web Workflow (Generation Jobs, Preview, Download)
+
+### Backend
+
+- Added generation job persistence: `V003` migration extends `generation_job` with
+  `diagnostics_json` and `report_storage_key`; job rows, immutable plan snapshots and generated
+  artifacts are stored with dialect-aware timestamps.
+- Added `GenerationJobService`: create (resolve → persist plan snapshot → render → package),
+  idempotent by `clientRequestId`, `BLOCKED`/`FAILED` persistence with diagnostics and audit
+  events, synchronous completion behind the frozen `202 Accepted` contract.
+- Added preview derived read-only from the immutable plan snapshot + artifact: file tree, bounded
+  content for the first 20 files, dependency/capability tables, diagnostics, configuration
+  checklist, environment requirements and build command.
+- Added download with `Content-Disposition` and `X-Artifact-SHA256`, expiration handling
+  (`ARTIFACT_EXPIRED`), and the generation report endpoint.
+- Added `POST /api/v1/generations`, `GET /api/v1/generations`, `GET /api/v1/generations/{id}`,
+  `…/preview`, `…/download`, `…/report`; ULID path validation returns 400 for malformed ids and 404
+  for unknown jobs.
+- Added `FileSystemGeneratedArtifactStore` with platform-generated keys and traversal-checked reads.
+- JDBC adapters: `JdbcGenerationJobRepository`, `JdbcPlanSnapshotRepository`,
+  `JdbcGeneratedArtifactRepository`.
+
+### Frontend
+
+- Replaced the Generation History placeholder with a live view: status filter, pagination, job
+  table (project, template version, status, created, artifact size), ZIP download links, and a
+  side panel with plan hash, artifact SHA-256, diagnostics/remediation and the plan preview
+  (expandable important files, build command). Blocked jobs show their error banner and request
+  no preview.
+
+### Verification (2026-12-07)
+
+- **Backend `./mvnw clean verify`: 127 tests, 0 failures, 0 errors, 1 skipped** (PostgreSQL
+  Testcontainers without local Docker). New `GenerationWorkflowTest` covers create→detail→preview
+  →download→report, idempotency by client request id, blocked-job persistence and conflict on
+  download/preview, list filtering/pagination, and 400/404 id handling.
+- **Frontend**: lint, typecheck, Prettier, production build and **35 Vitest tests** pass
+  (`GenerationHistoryView.spec.ts` covers list rendering, preview loading, blocked jobs, empty and
+  error states).
+- Live smoke on the packaged jar: created a COMPLETED job from the frozen fixture, fetched detail,
+  preview (9 files, `mvn -B verify`), download (ZIP 4.9 kB, SHA-256 header) and report; history page
+  in Edge at 1440 px showed the job with a working ZIP link and file preview, no overflow.
+
+### Known gaps in Sprint 5
+
+- Jobs run synchronously inside the request. The API shape is async-ready, but a worker queue and
+  long-running job polling are not implemented.
+- The wizard (Sprint 7 in the release train) is still a placeholder; project specs are supplied via
+  the API for now.
+- Build verification (`POST /generations/{id}/verify-build`) is Sprint 6 scope; server mode remains
+  fail-closed.
+- Artifact retention cleanup is recorded per artifact (`expires_at`) but no scheduled cleanup job
+  exists yet.
+
+## Unreleased — Sprint 4: Generator
+
+### Backend
+
+- Added the deterministic generation engine (`dev.forgex.core.generator`):
+  - restricted FreeMarker renderer: string templates only, no API built-ins, no class resolution,
+    no includes, bounded output size, machine number format (no locale digit grouping) and plain
+    boolean format so generated YAML stays parseable on any locale;
+  - plain-Java rendering model (project fields, normalized parameters, provider configuration,
+    resolved dependencies, environment requirements) — no framework objects exposed;
+  - provider configuration and template parameters validated against the package-bundled JSON
+    Schemas with recursive default application; invalid values block generation (`CONFIG_INVALID`);
+  - provider contributions by slot kind: rendered files (`create`/`replace` with base-file
+    requirement), YAML config fragments (structured deep merge, lists deduplicated, scalar
+    conflicts block via `CONFIG_MERGE_CONFLICT`), documentation managed blocks appended with
+    unique begin/end markers;
+  - Maven POM dependency injection through a secure namespace-aware DOM parser (DOCTYPE and
+    external entities disabled); hard-coded template POM versions that conflict with the plan
+    block generation (`POM_DEPENDENCY_CONFLICT`);
+  - plan-inventory verification: rendered files must exactly match the plan's file list
+    (`PLAN_FILE_MISMATCH`), with per-file/total/ZIP size limits and `OUTPUT_PATH_INVALID`
+    containment checks on every expanded path;
+  - deterministic report (`forgex-generation-report.json`) with plan hash, package digests,
+    dependency list, diagnostics and per-file SHA-256 checksums;
+  - ZIP assembly via the deterministic ZIP builder (sorted entries, fixed 1980 timestamps) so the
+    same plan produces byte-identical archives.
+- Plan schema extended additively: optional `parameters` on the plan and optional `configuration`
+  per resolved capability, so the generator renders with exactly the frozen inputs.
+- Added the `Generator` bean wiring in `forge-app`.
+
+### Verification (2026-12-07)
+
+- **Backend `./mvnw clean verify`: 122 tests, 0 failures, 0 errors, 1 skipped** (PostgreSQL
+  Testcontainers without local Docker). Includes `GeneratorTest` (deterministic byte-identical
+  ZIP, POM/YAML merge, managed documentation blocks, config defaults and invalid-config blocks,
+  file-collision plan block) and `GeneratorEndToEndTest` (frozen fixture → resolver → generator →
+  ZIP with report entry).
+- **Real Maven verification of the generated project**: the generated Spring Boot Web project (with
+  the Sa-Token provider) was extracted from the smoke ZIP and built with Maven 3.9.16/JDK 21 —
+  `mvn verify` compiled the project, ran the generated `ApplicationTests` (1/1 passed) and
+  produced the executable jar; the generated application then **started successfully** on a local
+  port (Spring Boot 3.5.16 + Sa-Token 1.46.0).
+- Frontend unchanged in Sprint 4 (catalog pages from Sprint 3; 30 Vitest tests remain green).
+
+### Known gaps in Sprint 4
+
+- Generation is engine-level only: HTTP job creation, persistence, preview and ZIP download APIs
+  plus history are the web-workflow sprints (Sprint 5-6) per the roadmap.
+- YAML lists merge by concatenation with dedupe; key-level list strategies (replace/append
+  policies per key) can be added later if providers need them.
+- FreeMarker rendering runs in-process with bounded output; a hard per-template timeout is not
+  enforced (recursion-free string templates keep runtime bounded) and can be added with the
+  preview API if needed.
+
+## Unreleased — Sprint 3: Resolver
+
+### Backend
+
+- Added the official capability registry: `catalog/capabilities.yaml` (34 capabilities) is seeded
+  into `capability_definition` on startup, idempotent per catalog version.
+- Added the compatibility catalog snapshot store: `catalog/compatibility.yaml` is published to
+  `compatibility_catalog` with canonical JSON + SHA-256; a newer catalog version moves the ACTIVE
+  flag, and `GET /api/v1/compatibility` serves the active pins, licenses and project families.
+- Added deterministic version-range parsing (`exact`, `x`-wildcard, `^`, `~`, comparator sets,
+  prerelease rules) used for template/provider selection — no silent arbitrary version choice.
+- Added the Resolver engine:
+  - template resolution by id + range among enabled/valid versions (highest SemVer, info
+    diagnostic when a range had multiple candidates);
+  - capability satisfaction: template-provided structural capabilities, explicit primary/supporting
+    selections, single-primary enforcement, supporting policy, capability-implementation checks;
+  - provider requirement expansion to a fixed point with implied providers (info) and
+    unsatisfied/ambiguous/cycle-style blocks (`PROVIDER_REQUIREMENT_*`);
+  - feature coverage: baseline gaps → warning (`CAPABILITY_FEATURE_GAP`), template-required features
+    → blocked (`CAPABILITY_FEATURE_REQUIRED`);
+  - declared provider conflict rules mapped to blocked/warning diagnostics;
+  - dependency resolution through catalog `versionRef` keys with same-coordinate version-conflict
+    detection, deduplication and uncataloged-version blocking (`UNCATALOGED_VERSION`) unless the
+    operator explicitly allows uncataloged versions;
+  - selection compatibility checks (Java, template id, build system — Gradle blocked in V1);
+  - slot/output planning: provider `requiresSlots`, strategy↔slot-kind matching, `${packagePath}` /
+    `${artifactId}` expansion, path validation, create collisions and replace-without-base blocks;
+  - compatibility family status: `blocked` → blocked, `declared` → `COMPATIBILITY_UNVERIFIED`
+    warning, missing family → warning.
+- Added the immutable GenerationPlan: deterministic JSON with template/provider digests, capability
+  table, dependency provenance, sorted file plan, slots, diagnostics, build metadata, environment
+  requirements and acknowledged warnings. The plan hash is SHA-256 over canonical JSON excluding
+  `planId`/`createdAt`; repeated runs produce the same hash.
+- Added `POST /api/v1/generations/resolve` (JSON Schema-validated spec, structured
+  valid/warning/blocked result with plan hash), `GET /api/v1/capabilities` (paged/filterable by
+  domain/status) and `GET /api/v1/compatibility`.
+- Added JDBC capability/compatibility repositories and capability-based enabled-provider lookup.
+- Added `ForgeX canonical JSON` usage for plan hashing and catalog snapshot digests.
+
+### Frontend
+
+- Replaced the Capabilities placeholder with a live catalog page: domain/status filters, selection
+  rules (single primary / supporting), satisfaction mode, release badge and baseline feature
+  chips; errors/empty states remain inline and actionable.
+
+### Contracts and docs
+
+- `ResolutionResult.template`, `projectKind` and `buildSystem` are now explicitly nullable for
+  unresolvable-template blocks (additive v1 response relaxation, documented in `API_CONTRACT.md`).
+- Resolver rules document updated with the executed conformance tests.
+
+### Verification (2026-12-07)
+
+- **Backend `./mvnw clean verify`: 118 tests (Sprint 3 scope), 0 failures, 0 errors, 1 skipped**
+  (PostgreSQL Testcontainers without local Docker; CI executes with Docker). Includes:
+  - `VersionRangeTest` (grammar, prereleases, invalid input),
+  - `ResolverScenarioTest` (valid plan + feature-gap warning, dual-primary block, Gradle block,
+    unknown capability, acknowledgements),
+  - `ResolverIntegrationTest` (seeded catalogs 34 items, compatibility endpoint, fixture resolves to
+    a warning plan with `spring-boot-starter-web:3.5.16` and `sa-token:1.46.0`, stable plan hash,
+    schema-violation 400, blocked template),
+  - `GenerationPlanSchemaTest` (plan validates against the frozen generation-plan JSON Schema),
+  - `FrozenAssetDriftTest` (schema/catalog/builtin copies byte-identical to authoring sources).
+- **Frontend**: lint, typecheck, Prettier, production build and **30 Vitest tests** pass.
+- Live smoke: catalog seeding logs (34 capabilities, active compatibility catalog), and endpoints
+  (`/capabilities`, `/compatibility`) verified against the packaged jar.
+
+### Known gaps in Sprint 3
+
+- The resolver result is not persisted as a generation job yet; preview/download/build verification
+  arrive with the generator and history sprints (Sprints 4–6).
+- Capability/provider compatibility ranges are enforced via enabled/valid package checks, Java,
+  template ids and build system; full version-range cross-checks between providers/templates and
+  the platform version are minimal until the generator sprint hardens them.
+- Wizard/review UI for resolver diagnostics is Sprint 5/7 scope; the API is authoritative today.
+- Server mode remains fail-closed until authentication lands.
+
+## Unreleased — Sprint 2: Package Registry
+
+### Backend
+
+- Added the package registry domain: installed provider/template version records with immutable
+  `(id, version)` identity, per-file SHA-256 inventories, provenance (`UPLOAD`/`BUILTIN`; `GIT`
+  reserved for V1.1) and append-only audit events.
+- Added the archive safety pipeline: size/entry/per-file/total limits, compression-ratio bomb
+  detection, CRC integrity checks, path character-set enforcement, traversal/absolute/backslash/
+  duplicate-path rejection — no disk extraction, no symlink materialization (ADR-013).
+- Added manifest validation: JSON Schema v1 for provider and template manifests plus the semantic
+  rules a schema cannot express.
+- Added the import use case with canonical-manifest hashing, immutability enforcement with
+  identical-content idempotency, and atomic installation (package row + file inventory + provenance
+  + audit).
+- Added the lifecycle use cases: enable (single active version per package id, trust upgrade),
+  disable, rollback, logical tombstone, re-validation with auto-disable on INVALID.
+- Added JDBC repositories (SQLite/PostgreSQL) with V002 migration (`capabilities_json`,
+  `tombstoned`), the filesystem package blob store and the package/catalog REST endpoints.
+- Added builtin official sample packages (Sa-Token provider, Spring Boot Web template), seeded
+  OFFICIAL + ENABLED and idempotent across restarts.
+
+### Frontend
+
+- Live Templates and Providers catalog pages with search, filters, trust/lifecycle badges,
+  pagination and honest empty/error states.
+
+### Verification (2026-12-07)
+
+- Backend `./mvnw clean verify` — 98 tests, 0 failures, 1 skipped (PostgreSQL Testcontainers
+  without local Docker).
+- Frontend — 28 Vitest tests plus lint/typecheck/build/Prettier.
+- Live smoke: packaged jar seeding, provider ZIP import (DISABLED + UNTRUSTED), idempotent
+  re-import, enable/rollback/revalidate lifecycle, restart seeding skip.
+
+## 2026-12-05 — Sprint 1: Platform Foundation
+
+- Backend modular-monolith skeleton (`forge-common`, `forge-core`, `forge-repository`,
+  `forge-storage`, `forge-api`, `forge-app`, `forge-test`).
+- SQLite and PostgreSQL migrations with checksummed JDBC migration runner.
+- API envelope, trace ID propagation, validation/exception handling, security headers.
+- Health, system info and storage diagnostics endpoints; read-only safe settings view.
+- Vue 3 dashboard, navigation and diagnostics views with typed API client.
+- Server-mode fail-closed guard until authentication is implemented.
+
+## 2026-12-05 — Sprint 0: Specification Freeze
+
+- Added JSON Schema v1 for provider manifests, template manifests, capability catalog,
+  compatibility catalog, project specification and generation plan.
+- Added official capability taxonomy and pinned compatibility catalog (Java 21, Spring Boot 3.5.16,
+  Maven 3.9.16, Node 22.14.0).
+- Added domain model, resolver rules/diagnostics, API contract and OpenAPI 3.1 draft.
+- Added declarative Sa-Token provider example, Spring Boot Web template with slots, project fixture
+  and conflict fixtures.
+- Added ADR-011 through ADR-025 and resolved all Sprint 0 open decisions.
+- Added development standards, EditorConfig, Git attributes and CI workflow.
+- Validated all schemas, catalogs, example manifests and the OpenAPI document; these checks are now
+  automated as backend contract tests.

@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light;
+
+  --fx-canvas: #f3f1eb;
+  --fx-surface: #ffffff;
+  --fx-surface-muted: #faf8f4;
+  --fx-surface-strong: #efece5;
+  --fx-ink: #17191e;
+  --fx-ink-soft: #3c4048;
+  --fx-muted: #6a6f78;
+  --fx-faint: #8d929b;
+  --fx-line: #e3dfd5;
+  --fx-line-strong: #c9c3b6;
+
+  --fx-ember: #d9480f;
+  --fx-ember-strong: #b83c0c;
+  --fx-ember-soft: #fbe8de;
+  --fx-amber: #a16207;
+  --fx-amber-soft: #fdf2da;
+  --fx-moss: #2f6f4e;
+  --fx-moss-soft: #e6f2eb;
+  --fx-rust: #b42318;
+  --fx-rust-soft: #fbe9e7;
+  --fx-sky: #1d5f8a;
+  --fx-sky-soft: #e6f1f7;
+
+  --fx-sidebar: #15181d;
+  --fx-sidebar-raised: #1c2027;
+  --fx-sidebar-ink: #ece9e2;
+  --fx-sidebar-muted: #9298a3;
+  --fx-sidebar-line: #2a2f37;
+
+  --fx-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+  --fx-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --fx-radius-sm: 8px;
+  --fx-radius: 12px;
+  --fx-radius-lg: 18px;
+  --fx-shadow-sm: 0 1px 2px rgba(23, 25, 30, 0.05);
+  --fx-shadow: 0 1px 2px rgba(23, 25, 30, 0.04), 0 16px 40px -28px rgba(23, 25, 30, 0.35);
+  --fx-sidebar-width: 252px;
+  --fx-topbar-height: 68px;
+
+  --el-color-primary: #d9480f;
+  --el-color-primary-light-3: #e56d3b;
+  --el-color-primary-light-5: #ee9065;
+  --el-color-primary-light-7: #f5b79c;
+  --el-color-primary-light-8: #f9d2c0;
+  --el-color-primary-light-9: #fce8dd;
+  --el-color-primary-dark-2: #b83c0c;
+  --el-border-radius-base: 8px;
+  --el-font-family: var(--fx-sans);
+  --el-text-color-primary: var(--fx-ink);
+  --el-text-color-regular: var(--fx-ink-soft);
+  --el-border-color: var(--fx-line);
+  --el-border-color-light: var(--fx-line);
+  --el-fill-color-blank: var(--fx-surface);
+}

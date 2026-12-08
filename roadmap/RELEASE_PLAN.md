@@ -1,0 +1,106 @@
+# Release Plan and Delivery Gates
+
+## Versioning
+
+- Product release: SemVer.
+- Provider/template packages: independent SemVer.
+- Manifest schemas: explicit schema version, backward compatibility policy.
+- Generation plan: versioned immutable snapshot.
+- API: `/api/v1`.
+
+## Suggested release train
+
+| Release | Focus | Required gate |
+|---|---|---|
+| 0.1.0 | Core domain + manifests | Schema and resolver unit tests |
+| 0.2.0 | Package registry | Secure import tests |
+| 0.3.0 | Renderer and first templates | Generated Java Basic/Spring Boot builds |
+| 0.4.0 | Provider composition | Sa-Token and ORM composition E2E |
+| 0.5.0 | Web wizard and preview | Browser E2E |
+| 0.6.0 | Custom package workflows | External provider author test |
+| 0.8.0 | Security and deployment hardening | Security acceptance suite |
+| 1.0.0 | V1 stable | All V1 acceptance criteria |
+| 1.1.x | Author tooling and Git sources | Provider author workflow |
+| 1.2.x | CLI and project lifecycle | Reproducibility and diff safety |
+| 1.3.x | Local Agent | Workspace boundary and overwrite safety |
+| 2.x | Team/enterprise | Organization and policy acceptance |
+| 3.x | Multi-language and AI | Adapter and AI guardrail acceptance |
+
+## Sprint breakdown for V1
+
+### Sprint 0 — Specification freeze
+- Finalize schemas and domain model.
+- Write ADRs.
+- Pin initial compatibility matrix.
+- Create example packages and fixture projects.
+- Establish coding standards and CI.
+
+### Sprint 1 — Platform foundation
+- Backend/frontend skeleton.
+- Database migrations for SQLite/PostgreSQL.
+- API envelope, validation, exception handling and trace ID.
+- Dashboard and navigation.
+- Health/storage diagnostics.
+
+### Sprint 2 — Package registry
+- Provider/template package models.
+- ZIP inspection and safe import.
+- Manifest schema validation.
+- Package lifecycle.
+- Official sample packages.
+
+### Sprint 3 — Resolver
+- Capability registry.
+- Dependency graph and version catalog.
+- Compatibility rules.
+- Conflict diagnostics.
+- Immutable GenerationPlan.
+
+### Sprint 4 — Generator
+- FreeMarker restricted renderer.
+- Template slots.
+- File inventory and merge strategies.
+- ZIP output.
+- Deterministic generation tests.
+
+### Sprint 5 — First project families
+- Java Basic.
+- Spring Boot Web.
+- MyBatis and JPA templates.
+- Maven dependency and plugin composition.
+- Build verification profiles.
+
+### Sprint 6 — Enterprise capabilities
+- Authentication providers.
+- RBAC.
+- MyBatis-Plus Data Scope.
+- Unified response/exception/logging/audit.
+- Real generated-project behavior tests.
+
+### Sprint 7 — Web workflow
+- Project wizard.
+- Provider selection.
+- Resolver report.
+- Preview.
+- Download and generation history.
+
+### Sprint 8 — Extension and operations
+- Custom provider/template import UX.
+- Git import pinned to revision if time permits.
+- Docker deployment.
+- Documentation.
+- Security test suite.
+- Release candidate and V1.
+
+## Release checklist
+
+- [ ] All tests pass in clean CI.
+- [ ] Generated sample projects build.
+- [ ] No unresolved critical/high security issue.
+- [ ] Provider/template schemas versioned.
+- [ ] Database migration and rollback tested.
+- [ ] Docker clean install and restore tested.
+- [ ] README English and Chinese updated.
+- [ ] Provider and template author guides complete.
+- [ ] Changelog and release notes complete.
+- [ ] Artifact checksums and version metadata published.

@@ -1,0 +1,729 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { Download, Refresh } from '@element-plus/icons-vue'
+import StatusBadge from '@/components/StatusBadge.vue'
+import GenerationPreviewPanel from '@/components/GenerationPreviewPanel.vue'
+import {
+  downloadGeneration,
+  getBuildVerification,
+  getGenerationPreview,
+  listGenerations,
+  verifyBuild,
+} from '@/api/generation'
+import type {
+  BuildVerification,
+  GenerationJob,
+  GenerationJobStatus,
+  GenerationPreview,
+} from '@/api/generation-types'
+import type { Page } from '@/api/catalog-types'
+import { formatBytes, formatDateTime } from '@/utils/format'
+
+const STATUSES: GenerationJobStatus[] = ['COMPLETED', 'BLOCKED', 'FAILED', 'PLANNED', 'CANCELLED']
+
+const data = ref<Page<GenerationJob> | null>(null)
+const loading = ref(false)
+const error = ref<{ code: string; message: string } | null>(null)
+const page = ref(1)
+const status = ref<GenerationJobStatus | ''>('')
+
+const selected = ref<GenerationJob | null>(null)
+const preview = ref<GenerationPreview | null>(null)
+const previewLoading = ref(false)
+const previewError = ref<{ code: string; message: string } | null>(null)
+const buildVerification = ref<BuildVerification | null>(null)
+const verifying = ref(false)
+const verifyError = ref<string | null>(null)
+
+async function load(): Promise<void> {
+  loading.value = true
+  error.value = null
+  try {
+    data.value = await listGenerations({
+      page: page.value,
+      size: 20,
+      status: status.value || undefined,
+    })
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    error.value = {
+      code: apiError.code ?? 'UNKNOWN',
+      message: apiError.message ?? 'Request failed.',
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+async function openPreview(job: GenerationJob): Promise<void> {
+  selected.value = job
+  preview.value = null
+  previewError.value = null
+  buildVerification.value = null
+  verifyError.value = null
+  if (!job.previewAvailable) {
+    return
+  }
+  previewLoading.value = true
+  try {
+    preview.value = await getGenerationPreview(job.id)
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    previewError.value = {
+      code: apiError.code ?? 'UNKNOWN',
+      message: apiError.message ?? 'Preview failed.',
+    }
+  } finally {
+    previewLoading.value = false
+  }
+  // A previous verification result is informational; absence is not an error.
+  try {
+    buildVerification.value = await getBuildVerification(job.id)
+  } catch {
+    buildVerification.value = null
+  }
+}
+
+async function runVerification(): Promise<void> {
+  if (!selected.value) {
+    return
+  }
+  verifying.value = true
+  verifyError.value = null
+  try {
+    buildVerification.value = await verifyBuild(selected.value.id)
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    verifyError.value = apiError.message ?? 'Build verification failed.'
+  } finally {
+    verifying.value = false
+  }
+}
+
+function verificationTone(status: BuildVerification['status']) {
+  switch (status) {
+    case 'PASSED':
+      return 'success' as const
+    case 'FAILED':
+    case 'TIMED_OUT':
+      return 'danger' as const
+    case 'REJECTED':
+      return 'warning' as const
+    default:
+      return 'neutral' as const
+  }
+}
+
+function statusTone(value: GenerationJobStatus) {
+  switch (value) {
+    case 'COMPLETED':
+      return 'success' as const
+    case 'BLOCKED':
+    case 'FAILED':
+      return 'danger' as const
+    case 'PLANNED':
+      return 'info' as const
+    default:
+      return 'neutral' as const
+  }
+}
+
+onMounted(load)
+watch([page, status], load)
+
+const totalPages = computed(() => data.value?.page.totalPages ?? 0)
+const totalItems = computed(() => data.value?.page.totalItems ?? 0)
+const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
+</script>
+
+<template>
+  <div class="history-page" :aria-busy="loading">
+    <div v-if="error" class="notice" role="alert">
+      <div>
+        <p class="notice-title">Generation history is unavailable</p>
+        <p class="notice-copy">{{ error.message }}</p>
+        <p class="notice-trace fx-mono">{{ error.code }}</p>
+      </div>
+      <el-button plain @click="load">Retry</el-button>
+    </div>
+
+    <section class="filters">
+      <div class="filter-row">
+        <select v-model="status" class="filter-select" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option v-for="item in STATUSES" :key="item" :value="item">{{ item }}</option>
+        </select>
+        <el-button plain @click="load">
+          <el-icon :size="14"><Refresh /></el-icon>
+          <span>Refresh</span>
+        </el-button>
+        <span class="count fx-mono">{{ totalItems }} jobs</span>
+      </div>
+      <p class="filter-note">
+        Every job pins an immutable plan snapshot and the artifact SHA-256. Plans are reproducible
+        from the saved project specification and package versions.
+      </p>
+    </section>
+
+    <div v-if="hasJobs" class="job-layout">
+      <table class="job-table">
+        <thead>
+          <tr>
+            <th scope="col">Project</th>
+            <th scope="col">Template</th>
+            <th scope="col">Status</th>
+            <th scope="col">Created</th>
+            <th scope="col">Artifact</th>
+            <th scope="col"><span class="fx-visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="job in data?.items"
+            :key="job.id"
+            :class="{ selected: selected?.id === job.id }"
+            @click="openPreview(job)"
+          >
+            <td>
+              <span class="project-name">{{ job.project?.artifactId ?? '—' }}</span>
+              <span class="project-group fx-mono">{{ job.project?.groupId }}</span>
+            </td>
+            <td class="fx-mono cell-version">
+              {{ job.template?.id?.split('.').pop() ?? '—' }}@{{ job.template?.version ?? '—' }}
+            </td>
+            <td><StatusBadge :tone="statusTone(job.status)" :label="job.status" /></td>
+            <td class="fx-mono cell-date">{{ formatDateTime(job.createdAt) }}</td>
+            <td class="fx-mono cell-version">
+              {{ job.artifact ? formatBytes(job.artifact.sizeBytes) : '—' }}
+            </td>
+            <td class="cell-actions">
+              <a
+                v-if="job.artifact"
+                class="download-link"
+                :href="downloadGeneration(job.id)"
+                :aria-label="`Download ${job.artifact.fileName}`"
+                @click.stop
+              >
+                <el-icon :size="14"><Download /></el-icon>
+                ZIP
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <aside class="detail-panel" aria-live="polite">
+        <div v-if="!selected" class="detail-empty">
+          <p class="fx-eyebrow">Detail</p>
+          <p>Select a generation job to inspect its plan preview and diagnostics.</p>
+        </div>
+        <template v-else>
+          <header class="detail-header">
+            <div>
+              <p class="fx-eyebrow">Job {{ selected.id }}</p>
+              <h3>{{ selected.project?.artifactId ?? 'Generation' }}</h3>
+            </div>
+            <StatusBadge :tone="statusTone(selected.status)" :label="selected.status" />
+          </header>
+
+          <dl class="detail-meta">
+            <div>
+              <dt>Plan hash</dt>
+              <dd class="fx-mono">{{ selected.planHash ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Template</dt>
+              <dd class="fx-mono">
+                {{ selected.template?.id ?? '—' }}@{{ selected.template?.version ?? '—' }}
+              </dd>
+            </div>
+            <div v-if="selected.artifact">
+              <dt>Artifact</dt>
+              <dd class="fx-mono">
+                {{ selected.artifact.fileName }} · {{ formatBytes(selected.artifact.sizeBytes) }}
+              </dd>
+            </div>
+            <div v-if="selected.artifact">
+              <dt>SHA-256</dt>
+              <dd class="fx-mono break">{{ selected.artifact.sha256 }}</dd>
+            </div>
+          </dl>
+
+          <div v-if="selected.errorCode" class="error-banner" role="alert">
+            <StatusBadge tone="danger" :label="selected.errorCode" />
+            <p>{{ selected.errorMessage ?? 'Generation was blocked.' }}</p>
+          </div>
+
+          <ul v-if="selected.diagnostics.length" class="diagnostics">
+            <li
+              v-for="diagnostic in selected.diagnostics"
+              :key="diagnostic.code + diagnostic.message"
+            >
+              <StatusBadge
+                :tone="diagnostic.severity === 'blocked' ? 'danger' : 'warning'"
+                :label="diagnostic.code"
+              />
+              <p>{{ diagnostic.message }}</p>
+              <p v-if="diagnostic.remediation" class="remediation">{{ diagnostic.remediation }}</p>
+            </li>
+          </ul>
+
+          <div v-if="previewError" class="preview-error" role="alert">
+            {{ previewError.message }}
+          </div>
+          <div v-else-if="previewLoading" class="preview-loading">Loading plan preview…</div>
+          <GenerationPreviewPanel v-else-if="preview" :preview="preview" />
+
+          <section v-if="selected.status === 'COMPLETED'" class="verification">
+            <div class="verification-heading">
+              <h4>Build verification</h4>
+              <StatusBadge
+                v-if="buildVerification"
+                :tone="verificationTone(buildVerification.status)"
+                :label="buildVerification.status"
+              />
+            </div>
+            <p class="verification-note">
+              Runs the generated build in a disposable workspace with a scrubbed environment and a
+              timeout. The artifact itself is never changed.
+            </p>
+            <el-button plain :loading="verifying" @click="runVerification">
+              {{ buildVerification ? 'Run again' : 'Verify build' }}
+            </el-button>
+            <p v-if="verifyError" class="preview-error" role="alert">{{ verifyError }}</p>
+            <template v-if="buildVerification">
+              <dl class="verification-meta">
+                <div>
+                  <dt>Command</dt>
+                  <dd class="fx-mono break">{{ buildVerification.commandProfile }}</dd>
+                </div>
+                <div v-if="buildVerification.exitCode !== null">
+                  <dt>Exit code</dt>
+                  <dd class="fx-mono">{{ buildVerification.exitCode }}</dd>
+                </div>
+                <div v-if="buildVerification.durationMs !== null">
+                  <dt>Duration</dt>
+                  <dd class="fx-mono">{{ (buildVerification.durationMs / 1000).toFixed(1) }} s</dd>
+                </div>
+              </dl>
+              <details v-if="buildVerification.logExcerpt" class="verification-log">
+                <summary class="fx-mono">Log excerpt</summary>
+                <pre class="file-preview">{{ buildVerification.logExcerpt }}</pre>
+              </details>
+            </template>
+          </section>
+        </template>
+      </aside>
+    </div>
+
+    <div v-else-if="!loading && !error" class="empty-state">
+      <h3>No generation jobs yet</h3>
+      <p>
+        Create a project through the API (<code>POST /api/v1/generations</code>) or the upcoming
+        wizard. Each completed job appears here with its plan hash and downloadable artifact.
+      </p>
+    </div>
+
+    <div v-if="totalPages > 1" class="pagination">
+      <el-button plain :disabled="page <= 1" @click="page -= 1">Previous</el-button>
+      <span class="page-label fx-mono">Page {{ page }} / {{ totalPages }}</span>
+      <el-button plain :disabled="page >= totalPages" @click="page += 1">Next</el-button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.history-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 18px;
+  border-radius: var(--fx-radius);
+  border: 1px solid #f0cdc8;
+  background: var(--fx-rust-soft);
+}
+
+.notice-title {
+  font-weight: 620;
+  font-size: 14px;
+}
+
+.notice-copy {
+  margin-top: 2px;
+  color: var(--fx-ink-soft);
+  font-size: 13px;
+}
+
+.notice-trace {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--fx-muted);
+}
+
+.filters {
+  padding: 16px 18px;
+  border-radius: var(--fx-radius);
+  border: 1px solid var(--fx-line);
+  background: var(--fx-surface);
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-surface-muted);
+  font: inherit;
+  color: inherit;
+}
+
+.count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+.filter-note {
+  margin-top: 10px;
+  color: var(--fx-faint);
+  font-size: 12px;
+}
+
+.job-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.job-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  border: 1px solid var(--fx-line);
+  border-radius: var(--fx-radius);
+  background: var(--fx-surface);
+  overflow: hidden;
+}
+
+.job-table th,
+.job-table td {
+  padding: 11px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--fx-line);
+  vertical-align: middle;
+}
+
+.job-table thead th {
+  font-family: var(--fx-mono);
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fx-faint);
+  font-weight: 600;
+  background: var(--fx-surface-muted);
+}
+
+.job-table tbody tr {
+  cursor: pointer;
+}
+
+.job-table tbody tr:hover {
+  background: var(--fx-surface-muted);
+}
+
+.job-table tbody tr.selected {
+  background: var(--fx-ember-soft);
+}
+
+.job-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.project-name {
+  display: block;
+  font-weight: 580;
+}
+
+.project-group {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--fx-muted);
+}
+
+.cell-version,
+.cell-date {
+  font-size: 11px;
+  color: var(--fx-ink-soft);
+  white-space: nowrap;
+}
+
+.cell-actions {
+  text-align: right;
+  width: 72px;
+}
+
+.download-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fx-ember);
+}
+
+.detail-panel {
+  position: sticky;
+  top: calc(var(--fx-topbar-height) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--fx-radius);
+  border: 1px solid var(--fx-line);
+  background: var(--fx-surface);
+  max-height: calc(100vh - var(--fx-topbar-height) - 48px);
+  overflow: auto;
+}
+
+.detail-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--fx-muted);
+  font-size: 13px;
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.detail-header h3 {
+  font-size: 16px;
+  margin-top: 2px;
+}
+
+.detail-header .fx-eyebrow {
+  overflow-wrap: anywhere;
+}
+
+.detail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--fx-line);
+}
+
+.detail-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+}
+
+.detail-meta dt {
+  color: var(--fx-muted);
+  flex-shrink: 0;
+}
+
+.detail-meta dd {
+  margin: 0;
+  text-align: right;
+}
+
+.break {
+  overflow-wrap: anywhere;
+}
+
+.diagnostics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--fx-line);
+}
+
+.error-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fx-rust-soft);
+  border: 1px solid #f2cdc8;
+}
+
+.error-banner p {
+  color: var(--fx-rust);
+  font-size: 12px;
+}
+
+.diagnostics li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.remediation {
+  color: var(--fx-muted);
+}
+
+.preview-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fx-rust-soft);
+  color: var(--fx-rust);
+  font-size: 12px;
+}
+
+.preview-loading {
+  color: var(--fx-muted);
+  font-size: 12px;
+}
+
+.file-preview {
+  margin: 6px 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--fx-surface-muted);
+  border: 1px solid var(--fx-line);
+  font-size: 10.5px;
+  line-height: 1.5;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.build-command {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+.verification {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--fx-line);
+}
+
+.verification-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.verification-heading h4 {
+  font-size: 13px;
+}
+
+.verification-note {
+  font-size: 11.5px;
+  color: var(--fx-muted);
+  line-height: 1.5;
+}
+
+.verification-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+
+.verification-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+}
+
+.verification-meta dt {
+  color: var(--fx-muted);
+  flex-shrink: 0;
+}
+
+.verification-meta dd {
+  margin: 0;
+  text-align: right;
+}
+
+.verification-log summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--fx-sky);
+}
+
+.empty-state {
+  padding: 34px;
+  border: 1px dashed var(--fx-line-strong);
+  border-radius: 10px;
+  background: var(--fx-surface-muted);
+  text-align: center;
+}
+
+.empty-state h3 {
+  font-size: 15px;
+}
+
+.empty-state p {
+  margin-top: 6px;
+  color: var(--fx-muted);
+  font-size: 13px;
+  max-width: 60ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.page-label {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+@media (max-width: 1100px) {
+  .job-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-panel {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .job-table .cell-date,
+  .job-table thead th:nth-child(4) {
+    display: none;
+  }
+}
+</style>

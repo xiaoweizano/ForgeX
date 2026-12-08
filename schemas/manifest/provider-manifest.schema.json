@@ -1,0 +1,518 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:schema:provider-manifest:1",
+  "title": "ForgeX Provider Manifest (schemaVersion 1)",
+  "description": "Declarative metadata for a ForgeX provider package. Manifests are YAML documents that must validate against this schema. Unknown fields are rejected. Package integrity is computed by the platform at import time and is not self-certified here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "version",
+    "description",
+    "category",
+    "maintainers",
+    "license",
+    "capabilities",
+    "compatibility",
+    "generation",
+    "minimumForgeXVersion"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1",
+      "description": "Manifest schema version. Breaking changes require a new schema version."
+    },
+    "id": { "$ref": "#/$defs/packageId" },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "version": { "$ref": "#/$defs/semver" },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "identity",
+        "authorization",
+        "data-access",
+        "database",
+        "cache",
+        "system-foundation",
+        "observability",
+        "integration",
+        "developer-productivity",
+        "deployment"
+      ]
+    },
+    "maintainers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/maintainer" }
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "SPDX license expression or, when no SPDX identifier exists, a short upstream license name."
+    },
+    "links": { "$ref": "#/$defs/links" },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/capabilityImplementation" }
+    },
+    "requires": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/capabilityRequirement" }
+    },
+    "dependencies": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/mavenDependency" }
+    },
+    "compatibility": { "$ref": "#/$defs/compatibility" },
+    "conflicts": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/conflictRule" }
+    },
+    "configurationSchema": {
+      "$ref": "#/$defs/packageRelativePath",
+      "description": "Package-relative path to a JSON Schema describing the provider configuration object supplied by the user."
+    },
+    "generation": { "$ref": "#/$defs/generation" },
+    "minimumForgeXVersion": {
+      "$ref": "#/$defs/versionRange",
+      "description": "ForgeX platform versions that may load this package."
+    },
+    "deprecation": { "$ref": "#/$defs/deprecation" },
+    "signing": { "$ref": "#/$defs/signing" }
+  },
+  "$defs": {
+    "signing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["publisherId", "keyId", "algorithm", "signature"],
+      "description": "Detached-signature metadata over the archive checksum. V1 records and surfaces this metadata; cryptographic verification is enforced from V2.1.",
+      "properties": {
+        "publisherId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$",
+          "description": "Stable publisher identity (reverse-DNS style), registered out of band."
+        },
+        "keyId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9:_-]+$",
+          "description": "Identifier of the signing key (for example a GPG fingerprint's last 16 hex characters)."
+        },
+        "algorithm": {
+          "type": "string",
+          "enum": ["SHA256withRSA", "SHA256withECDSA", "SHA256withEd25519"],
+          "description": "JCA signature algorithm used for the detached signature."
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 2000,
+          "contentEncoding": "base64",
+          "description": "Base64-encoded signature over the ASCII string 'forgex-archive-v1:<archive-sha256-hex>'."
+        }
+      }
+    },
+    "packageId": {
+      "type": "string",
+      "maxLength": 160,
+      "pattern": "^(?!.*\\.\\.)[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$",
+      "description": "Stable reverse-DNS style identifier, for example org.forgex.auth.sa-token."
+    },
+    "semver": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "SemVer 2.0.0."
+    },
+    "versionRange": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^(?! )[0-9A-Za-z.*+^~<>=|-](?:[0-9A-Za-z.*+^~<>=| -]{0,78}[0-9A-Za-z.*+^~<>=|-])?$",
+      "description": "Version or range expression. Supported grammar: exact (3.5.16), wildcard (3.5.x, *), caret/tilde (^1.2.0, ~1.2.0) and comparator sets (>=3.5.0 <3.6.0). Semantic validity is enforced by the resolver."
+    },
+    "exactVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "Exact Maven version. Ranges are only allowed in compatibility declarations."
+    },
+    "capabilityId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "featureId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "slotId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "packageRelativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*/$)[A-Za-z0-9._/-]+$",
+      "description": "POSIX-style path relative to the package root. Absolute paths, drive letters, backslashes, '.'/'..' segments, duplicate slashes and trailing slashes are rejected."
+    },
+    "outputPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*/$)(?:[A-Za-z0-9._/-]|\\$\\{(?:packagePath|artifactId)\\})+$",
+      "description": "Project-relative output path. Only the placeholders ${packagePath} and ${artifactId} are allowed; the platform validates the expanded path again."
+    },
+    "maintainer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200, "format": "email" },
+        "url": { "type": "string", "maxLength": 500, "format": "uri" }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "homepage": { "type": "string", "maxLength": 500, "format": "uri" },
+        "source": { "type": "string", "maxLength": 500, "format": "uri" },
+        "documentation": { "type": "string", "maxLength": 500, "format": "uri" }
+      }
+    },
+    "capabilityImplementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "level", "features"],
+      "properties": {
+        "id": { "$ref": "#/$defs/capabilityId" },
+        "level": {
+          "type": "string",
+          "enum": ["implementation", "enhancement"],
+          "description": "implementation satisfies the capability; enhancement adds behavior to another implementation."
+        },
+        "selection": {
+          "type": "string",
+          "enum": ["primary", "supporting", "either"],
+          "default": "either",
+          "description": "How the provider may satisfy the capability. Capability definitions decide whether a single primary is enforced."
+        },
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/featureId" }
+        },
+        "configurationRequired": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "capabilityRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability"],
+      "properties": {
+        "capability": { "$ref": "#/$defs/capabilityId" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "providers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/packageId" },
+          "description": "If present, the capability must be satisfied by one of these provider IDs."
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "mavenDependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groupId", "artifactId"],
+      "properties": {
+        "groupId": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "artifactId": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "versionRef": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z][a-z0-9.-]*$",
+          "description": "Key into the ForgeX compatibility catalog. Preferred for all official packages."
+        },
+        "version": {
+          "$ref": "#/$defs/exactVersion",
+          "description": "Direct exact version. Blocked by the resolver unless uncataloged versions are explicitly enabled."
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["compile", "runtime", "provided", "test", "import"],
+          "default": "compile"
+        },
+        "optional": { "type": "boolean", "default": false },
+        "type": {
+          "type": "string",
+          "enum": ["jar", "pom"],
+          "default": "jar"
+        },
+        "classifier": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "exclusions": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["groupId", "artifactId"],
+            "properties": {
+              "groupId": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "artifactId": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              }
+            }
+          }
+        },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 }
+      },
+      "oneOf": [
+        { "required": ["versionRef"], "not": { "required": ["version"] } },
+        { "required": ["version"], "not": { "required": ["versionRef"] } }
+      ]
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["java", "buildTools"],
+      "properties": {
+        "java": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/versionRange" }
+        },
+        "springBoot": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/versionRange" }
+        },
+        "buildTools": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "versions"],
+            "properties": {
+              "id": { "type": "string", "enum": ["maven", "gradle"] },
+              "versions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "$ref": "#/$defs/versionRange" }
+              }
+            }
+          }
+        },
+        "providers": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "versions"],
+            "properties": {
+              "id": { "$ref": "#/$defs/packageId" },
+              "versions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "$ref": "#/$defs/versionRange" }
+              }
+            }
+          }
+        },
+        "templates": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "versions"],
+            "properties": {
+              "id": { "$ref": "#/$defs/packageId" },
+              "versions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "$ref": "#/$defs/versionRange" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "conflictRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "with", "severity", "message", "remediation"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "mutual-exclusion",
+            "version-incompatibility",
+            "file-collision",
+            "runtime-incompatibility",
+            "template-incompatibility"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["error", "warning"]
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "providerId": { "$ref": "#/$defs/packageId" },
+            "capabilityId": { "$ref": "#/$defs/capabilityId" },
+            "selection": {
+              "type": "string",
+              "enum": ["primary", "supporting", "any"]
+            },
+            "versionRange": { "$ref": "#/$defs/versionRange" },
+            "file": { "$ref": "#/$defs/outputPath" },
+            "templateId": { "$ref": "#/$defs/packageId" }
+          }
+        },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "remediation": { "type": "string", "minLength": 1, "maxLength": 1000 }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["templateRoot", "contributions"],
+      "properties": {
+        "templateRoot": { "$ref": "#/$defs/packageRelativePath" },
+        "requiresSlots": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/slotId" }
+        },
+        "contributions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": { "$ref": "#/$defs/contribution" }
+        },
+        "environment": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/environmentVariable" }
+        }
+      }
+    },
+    "contribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "source", "strategy"],
+      "properties": {
+        "slot": { "$ref": "#/$defs/slotId" },
+        "source": { "$ref": "#/$defs/packageRelativePath" },
+        "target": {
+          "$ref": "#/$defs/outputPath",
+          "description": "Required for file slots; relative to the slot targetRoot. Must be omitted for slots whose target is declared by the template."
+        },
+        "strategy": {
+          "type": "string",
+          "enum": ["create", "replace", "append-block", "structured-merge"]
+        }
+      }
+    },
+    "environmentVariable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[A-Z_][A-Z0-9_]{0,63}$"
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "required": { "type": "boolean", "default": false },
+        "sensitive": {
+          "type": "boolean",
+          "default": false,
+          "description": "The value must be supplied at runtime and must never be written into generated files or logs."
+        }
+      }
+    },
+    "deprecation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "message"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["deprecated", "retired"]
+        },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "replacementId": { "$ref": "#/$defs/packageId" },
+        "replacementVersion": { "$ref": "#/$defs/versionRange" }
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+# ForgeX self-hosted deployment.
+#
+# The default profile (`docker compose up`) runs ForgeX in local mode: single container, SQLite and
+# a persistent data volume. The `server` profile (`docker compose --profile server up`) adds
+# PostgreSQL, the nginx frontend image and expects TLS termination at your reverse proxy
+# (docs/DEPLOYMENT_OPERATIONS.md).
+#
+# Note: server mode rejects API traffic until authentication is configured (fail-closed,
+# SERVER_MODE_NOT_READY) — the profile below provisions PostgreSQL only, which is the supported
+# V1.0 server configuration for data-plane use behind the platform's own auth roadmap (ADR-016).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      FORGEX_RUNTIME_MODE: ${FORGEX_RUNTIME_MODE:-local}
+      SPRING_DATASOURCE_URL: ${FORGEX_DB_URL:-jdbc:sqlite:/data/forgex.db?busy_timeout=5000&foreign_keys=true}
+      FORGEX_STORAGE_ROOT: /data
+      FORGEX_ARTIFACTS_RETENTION_DAYS: ${FORGEX_ARTIFACTS_RETENTION_DAYS:-30}
+    volumes:
+      - forgex-data:/data
+    ports:
+      - "${FORGEX_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+    depends_on:
+      - app
+    ports:
+      - "${FORGEX_FRONTEND_PORT:-8090}:80"
+    restart: unless-stopped
+    profiles:
+      - server
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: forgex
+      POSTGRES_USER: forgex
+      POSTGRES_PASSWORD: ${FORGEX_DB_PASSWORD:?set FORGEX_DB_PASSWORD for the server profile}
+    volumes:
+      - forgex-postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    profiles:
+      - server
+
+volumes:
+  forgex-data:
+  forgex-postgres:

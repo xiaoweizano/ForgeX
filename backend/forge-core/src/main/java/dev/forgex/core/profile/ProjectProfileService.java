@@ -1,0 +1,94 @@
+package dev.forgex.core.profile;
+
+import dev.forgex.common.error.ApiErrorCode;
+import dev.forgex.common.error.ForgeXException;
+import dev.forgex.common.hash.Sha256;
+import dev.forgex.core.profile.ports.ProjectProfileRepository;
+import dev.forgex.core.shared.Page;
+import dev.forgex.core.shared.PageRequest;
+import java.time.Clock;
+import java.time.Instant;
+
+/**
+ * Saved wizard profiles: named, validated project specifications that can be loaded back into the
+ * wizard. Profile names are unique (checked per write; the V1 schema keeps this an application
+ * rule); specifications are validated before they reach this service.
+ */
+public class ProjectProfileService {
+
+    private static final int MAX_NAME_LENGTH = 200;
+
+    private final ProjectProfileRepository repository;
+    private final dev.forgex.common.id.IdGenerator idGenerator;
+    private final Clock clock;
+
+    public ProjectProfileService(
+            ProjectProfileRepository repository, dev.forgex.common.id.IdGenerator idGenerator, Clock clock) {
+        this.repository = repository;
+        this.idGenerator = idGenerator;
+        this.clock = clock;
+    }
+
+    public ProjectProfile create(String name, String specJson) {
+        String normalizedName = normalizeName(name);
+        requireAvailableName(normalizedName, null);
+        Instant now = clock.instant();
+        ProjectProfile profile =
+                new ProjectProfile(idGenerator.generate(), normalizedName, specJson, Sha256.hex(specJson), now, now);
+        repository.insert(profile);
+        return profile;
+    }
+
+    public ProjectProfile update(String id, String name, String specJson) {
+        ProjectProfile existing = repository.findById(id).orElseThrow(() -> notFound(id));
+        String normalizedName = normalizeName(name);
+        requireAvailableName(normalizedName, existing);
+        Instant now = clock.instant();
+        ProjectProfile updated = new ProjectProfile(
+                existing.id(), normalizedName, specJson, Sha256.hex(specJson), existing.createdAt(), now);
+        repository.update(updated);
+        return updated;
+    }
+
+    public ProjectProfile findById(String id) {
+        return repository.findById(id).orElseThrow(() -> notFound(id));
+    }
+
+    public Page<ProjectProfile> list(PageRequest request) {
+        return repository.list(request);
+    }
+
+    public void delete(String id) {
+        if (!repository.deleteById(id)) {
+            throw notFound(id);
+        }
+    }
+
+    private void requireAvailableName(String name, ProjectProfile current) {
+        if (repository.existsByName(name)) {
+            boolean sameProfile = current != null && current.name().equals(name);
+            if (!sameProfile) {
+                throw new ForgeXException(ApiErrorCode.CONFLICT, "A profile with that name already exists.");
+            }
+        }
+    }
+
+    private static String normalizeName(String name) {
+        if (name == null) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A profile name is required.");
+        }
+        String normalized = name.strip();
+        if (normalized.isEmpty()) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A profile name is required.");
+        }
+        if (normalized.length() > MAX_NAME_LENGTH) {
+            throw new ForgeXException(
+                    ApiErrorCode.VALIDATION_FAILED, "Profile names are limited to " + MAX_NAME_LENGTH + " characters.");
+        }
+        return normalized;
+    }
+
+    private static ForgeXException notFound(String id) {
+        return new ForgeXException(ApiErrorCode.NOT_FOUND, "Project profile not found.");
+    }
+}

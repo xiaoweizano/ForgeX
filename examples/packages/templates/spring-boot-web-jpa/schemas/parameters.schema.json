@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:example:template:spring-boot-jpa:parameters:1",
+  "title": "Spring Boot JPA template parameters",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "serverPort": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535,
+      "default": 8080
+    }
+  },
+  "required": []
+}

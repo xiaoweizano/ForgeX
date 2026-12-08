@@ -1,0 +1,88 @@
+schemaVersion: "1"
+id: org.forgex.audit.http
+name: HTTP Audit Trail
+version: 1.0.0
+description: >-
+  Request-scoped audit trail for Spring MVC APIs: an interceptor records every mutating API call
+  (operation audit) and the login endpoint outcome (login audit) into a JPA-backed table, with a
+  masked query API for auditors. Actor attribution uses the standard servlet remote user
+  (populated by Spring Security); providers with custom principals can record richer actors
+  through the AuditService API. Login/operation details are masked so credentials never land in
+  the audit table.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/audit-http
+license: Apache-2.0
+capabilities:
+  - id: audit
+    level: implementation
+    selection: primary
+    configurationRequired: true
+    features:
+      - login-audit
+      - operation-audit
+      - audit-query
+      - sensitive-field-masking
+requires:
+  - capability: web
+    reason: Auditing is implemented as an HTTP interceptor over the running application.
+  - capability: orm
+    reason: Audit records are persisted in a JPA table.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - dependencies
+    - application-config
+    - source
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/audit.yml.ftl
+      strategy: structured-merge
+    - slot: source
+      source: templates/source/HttpAuditInterceptor.java.ftl
+      target: "${packagePath}/audit/HttpAuditInterceptor.java"
+      strategy: create
+    - slot: source
+      source: templates/source/AuditRecord.java.ftl
+      target: "${packagePath}/audit/AuditRecord.java"
+      strategy: create
+    - slot: source
+      source: templates/source/AuditRecordRepository.java.ftl
+      target: "${packagePath}/audit/AuditRecordRepository.java"
+      strategy: create
+    - slot: source
+      source: templates/source/AuditService.java.ftl
+      target: "${packagePath}/audit/AuditService.java"
+      strategy: create
+    - slot: source
+      source: templates/source/AuditQueryController.java.ftl
+      target: "${packagePath}/audit/AuditQueryController.java"
+      strategy: create
+    - slot: source
+      source: templates/source/AuditConfiguration.java.ftl
+      target: "${packagePath}/audit/AuditConfiguration.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

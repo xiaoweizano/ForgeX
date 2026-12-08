@@ -1,0 +1,10 @@
+schemaVersion: "1"
+files:
+  - path: .gitignore
+  - path: README.md
+  - path: pom.xml
+  - path: src/main/java/com/acme/mybatis/Application.java
+  - path: src/main/resources/application.yml
+  - path: src/main/resources/schema.sql
+  - path: src/test/java/com/acme/mybatis/ApplicationTests.java
+  - path: src/test/resources/application-test.yml

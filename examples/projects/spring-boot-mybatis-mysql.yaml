@@ -1,0 +1,33 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: mysql-service
+  name: MySQL Service
+  description: MyBatis-Plus service with Sa-Token authentication on a MySQL datasource.
+  packageName: com.acme.mysql
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.spring-boot-mybatis
+  versionRange: 1.2.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+parameters:
+  database: mysql
+  serverPort: 8080
+capabilities:
+  - capability: authentication
+    selection: primary
+    provider:
+      id: org.forgex.auth.sa-token
+      versionRange: "2.2.0"
+    configuration:
+      tokenName: forge-token
+      timeoutSeconds: 86400
+      maxLoginAttempts: 5
+      lockSeconds: 900
+      minPasswordLength: 10
+output:
+  fileName: mysql-service
+  includeGenerationReport: true

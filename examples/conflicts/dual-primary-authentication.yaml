@@ -1,0 +1,36 @@
+schemaVersion: "1"
+description: >-
+  Resolver conformance fixture: two providers are selected as the primary implementation of a
+  capability that permits only one primary (authentication). This must be blocked before rendering.
+projectSpec:
+  schemaVersion: "1"
+  template:
+    id: org.forgex.template.spring-boot-enterprise
+    versionRange: "1.0.0"
+  project:
+    groupId: com.acme
+    artifactId: conflicting-auth
+    name: Conflicting Auth
+    packageName: com.acme.conflictingauth
+    version: 0.1.0-SNAPSHOT
+    javaVersion: "21"
+  build:
+    system: maven
+  capabilities:
+    - capability: authentication
+      selection: primary
+      provider:
+        id: org.forgex.auth.sa-token
+        versionRange: "1.0.0"
+    - capability: authentication
+      selection: primary
+      provider:
+        id: org.forgex.auth.spring-security
+        versionRange: "1.0.0"
+expected:
+  status: blocked
+  diagnostics:
+    - code: CAPABILITY_MULTIPLE_PRIMARY
+      severity: blocked
+      message: Capability 'authentication' allows only one primary provider but two were selected.
+      remediation: Keep one authentication provider as primary, or change the other to a supporting selection if the capability allows it.

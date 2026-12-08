@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:example:provider:springdoc:configuration:1",
+  "title": "Springdoc OpenAPI configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "uiPath": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,40}$",
+      "default": "swagger-ui",
+      "description": "Path segment under which the interactive Swagger UI is served."
+    },
+    "sortAlphabetically": {
+      "type": "boolean",
+      "default": true,
+      "description": "Sort operations and tags alphabetically in the generated specification."
+    }
+  },
+  "required": []
+}

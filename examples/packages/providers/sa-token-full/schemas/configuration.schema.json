@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:example:provider:sa-token-full:configuration:1",
+  "title": "Sa-Token authentication configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tokenName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$",
+      "default": "forge-token",
+      "description": "HTTP header and cookie name used for tokens."
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 300,
+      "maximum": 2592000,
+      "default": 86400,
+      "description": "Token lifetime in seconds."
+    },
+    "maxLoginAttempts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 5,
+      "description": "Failed logins before the account is temporarily locked."
+    },
+    "lockSeconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 86400,
+      "default": 900,
+      "description": "Account lock duration after too many failed logins."
+    },
+    "minPasswordLength": {
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 128,
+      "default": 10,
+      "description": "Minimum password length enforced when passwords are changed or created."
+    }
+  },
+  "required": []
+}

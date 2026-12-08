@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:example:provider:data-scope-mybatis-plus:configuration:1",
+  "title": "MyBatis-Plus data scope configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tableAlias": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$",
+      "default": "t",
+      "description": "Alias used for the scoped table in generated SQL predicates."
+    },
+    "departmentColumn": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "default": "dept_id",
+      "description": "Column holding the record's department identifier."
+    },
+    "ownerColumn": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "default": "create_by",
+      "description": "Column holding the record owner (used for the OWN_RECORDS strategy)."
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Master switch for the data scope interceptor."
+    },
+    "exemptTables": {
+      "type": "string",
+      "default": "auth_account,rbac_role,rbac_permission,rbac_account_role,rbac_role_permission",
+      "description": "Comma-separated table names that identity infrastructure queries (authentication, RBAC) must not be scope-filtered. Business tables stay scope-filtered and fail closed."
+    }
+  },
+  "required": []
+}

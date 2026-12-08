@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:example:provider:rbac:configuration:1",
+  "title": "RBAC provider configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "permissionCacheSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3600,
+      "default": 60,
+      "description": "How long role/permission lookups are cached per account."
+    },
+    "adminPermission": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9:_-]{1,63}$",
+      "default": "rbac:admin",
+      "description": "Permission the bootstrap grants to the ADMIN role. Keep it in sync with the literal code on RbacAdminController (annotation values are compile-time constants)."
+    }
+  },
+  "required": []
+}

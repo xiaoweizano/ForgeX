@@ -1,0 +1,164 @@
+# Initial Architecture Decisions (ADRs)
+
+Status values: Accepted, Proposed, Deferred. Revisit only with documented evidence and migration impact.
+
+## ADR-001: ForgeX is a project-generation platform, not a fixed scaffold
+**Status:** Accepted  
+The product generates projects through templates, capabilities and providers. This preserves flexibility and avoids a single opinionated application skeleton.
+
+## ADR-002: Modular monolith for V1
+**Status:** Accepted  
+A modular monolith keeps deployment and development manageable while preserving domain boundaries. Microservices are deferred.
+
+## ADR-003: Web UI delegates to an independent generation core
+**Status:** Accepted  
+Core generation logic must be reusable by future CLI, local agent and integrations.
+
+## ADR-004: Capability and Provider are separate
+**Status:** Accepted  
+Capabilities define outcomes; providers implement them. This is essential for alternatives such as Sa-Token and Spring Security.
+
+## ADR-005: Declarative provider/template packages in V1
+**Status:** Accepted  
+No arbitrary code execution during import or generation. Executable plugins require a separate future security design.
+
+## ADR-006: FreeMarker for initial rendering
+**Status:** Accepted (frozen Sprint 0)  
+Use FreeMarker 2.3.34 with a restricted data model and explicit slots. Re-evaluate only if real template requirements exceed it.
+
+## ADR-007: SQLite and PostgreSQL storage modes
+**Status:** Accepted  
+SQLite supports local single-user usage; PostgreSQL supports server deployments. Both use the same repository contracts.
+
+## ADR-008: ZIP download first; local agent later
+**Status:** Accepted  
+ZIP delivery is the simplest safe V1 output. Direct filesystem writes require a local agent and explicit overwrite protections.
+
+## ADR-009: MyBatis-Plus Data Scope is a distinct provider
+**Status:** Accepted  
+Data scope is separate from authentication and ORM-agnostic claims must not be made without implementation-specific validation.
+
+## ADR-010: Maven-first delivery
+**Status:** Accepted (frozen Sprint 0)  
+Maven 3.9.x is the only supported V1 build system. Gradle may be represented in package metadata but the resolver blocks it in V1. Gradle is enabled only after verified compatibility entries exist in a later release.
+
+---
+
+# Sprint 0 frozen decisions
+
+The ADRs below resolve every open decision listed in the initial draft. The machine-readable pins live in `catalog/compatibility.yaml`; the human-readable statement lives in `specs/COMPATIBILITY_BASELINE.md`.
+
+## ADR-011: Java and Spring Boot baseline
+**Status:** Accepted  
+- Java 21 LTS is the only supported Java target for ForgeX V1 and all V1 generated projects.
+- Spring Boot 3.5.16 (the latest 3.5.x patch verified at freeze time, 2026-12-05) is the baseline. Spring Boot 4.x is out of scope for V1.
+- Spring Framework, Spring Security, Jackson, JUnit, Testcontainers and other members of the Spring Boot BOM are used at the versions managed by `spring-boot-dependencies:3.5.16` unless the compatibility catalog explicitly overrides them.
+- Patch updates require a catalog change, a changelog entry and a full test-matrix run. The platform never resolves floating versions.
+
+## ADR-012: Toolchain pinning
+**Status:** Accepted  
+- Maven 3.9.16 is pinned through the Maven Wrapper for platform builds; generated Maven projects target Maven 3.9.x and ship the same wrapper version.
+- Node.js 22.14.0 (22 LTS line) is the frontend build/runtime baseline at freeze time.
+- Java, Maven and Node versions are recorded in the compatibility catalog and checked by health/diagnostics output.
+
+## ADR-013: Manifest schema v1 and package integrity
+**Status:** Accepted  
+- Provider and template manifests are YAML documents validated against JSON Schema 2020-12. The schema version is the string `"1"`.
+- Unknown fields are rejected (`additionalProperties: false`); new optional fields are additive within v1 and must be accompanied by a sufficient `minimumForgeXVersion`. Breaking changes require schema version `"2"`.
+- Package integrity is computed by the platform at import time (archive size, entry count, per-file SHA-256, package SHA-256) and stored server-side. Manifests do not self-certify trust or integrity.
+- Package signatures are not verified in V1. A `signature` field is reserved for a future schema revision and is not accepted by v1.
+
+## ADR-014: Package trust states and approval
+**Status:** Accepted  
+- Trust levels: `OFFICIAL` (shipped with ForgeX), `USER_APPROVED` (explicitly enabled by the operator), `UNTRUSTED` (imported, never enabled).
+- Lifecycle: imported packages start `DISABLED` + `UNTRUSTED`; enabling is an explicit action that requires a valid manifest and a valid package scan. Disabling is immediate.
+- Local mode: the local operator is the administrator and may enable imported packages.
+- Server mode: only an authenticated administrator may enable packages; the role system is implemented with server authentication before server mode is declared production-ready.
+- Trust is never inferred from manifest content. Official packages ship `OFFICIAL` and `ENABLED`; self-hosted operators may disable them.
+
+## ADR-015: Git package import deferred
+**Status:** Accepted  
+V1 accepts provider/template ZIP uploads only. Git source import pinned to an immutable commit is a V1.1 feature. The `package_source` table and API model reserve the source type, but no Git fetch code is implemented in V1.
+
+## ADR-016: Build verification isolation
+**Status:** Accepted  
+- Build verification always requires an explicit user action and runs only on a freshly generated workspace.
+- Local mode: a constrained child process with a dedicated workspace, allow-listed environment (no platform secrets), configurable timeout (default 600 s), output cap (default 1 MiB), process-tree termination and workspace cleanup. Network access is configurable; the default follows the operator's Maven settings.
+- Server mode: build verification is disabled by default and returns a structured "unavailable" response until a container/sandbox worker is implemented. The API process must not run untrusted Maven/Gradle builds at scale.
+- Generated project scripts from packages are never executed during import.
+
+## ADR-017: Runtime modes and authentication
+**Status:** Accepted  
+- Local mode: single user, SQLite, filesystem storage, binds to `127.0.0.1` by default, no platform authentication, ZIP download only.
+- Server mode: PostgreSQL, shared storage, authentication and authorization are mandatory. V1 server authentication is a single administrator account over TLS (session cookie for the UI, bearer API token for API clients); team roles arrive in V2.
+- Until server authentication is implemented, server mode fails closed: every endpoint except liveness health returns a structured `SERVER_MODE_NOT_READY` response unless an explicit, warned-about local-experiment flag is set. This prevents an unauthenticated server deployment.
+- CORS is disabled by default; the Vite development server proxies `/api`, so local development needs no CORS.
+
+## ADR-018: Retention defaults
+**Status:** Accepted  
+- Generated ZIP artifacts expire after 30 days by default; the value is configurable and individual artifacts can be pinned.
+- Generation metadata, plan snapshots and reports are retained indefinitely in V1 (no automatic deletion).
+- Package blobs are retained while any generation record references that package version. Package "deletion" is a logical disable/tombstone; blobs referenced by history are not removed.
+- Build logs follow artifact retention. Audit events are retained indefinitely in V1.
+- Cleanup jobs are explicit/administrative and never delete data that a generation record still references.
+
+## ADR-019: License policy
+**Status:** Accepted  
+- ForgeX itself is licensed Apache-2.0. Official templates/providers are Apache-2.0 unless documented otherwise.
+- Generated project code is owned by the user; ForgeX does not force a license header into generated source. Templates may render license text only when the user selects it (later feature); V1 does not.
+- Only permissively licensed dependencies are allowed in the official compatibility catalog, except the MySQL Connector/J driver, which is declared as a Maven dependency (not bundled or redistributed by ForgeX) and carries its upstream license. Restricted drivers (Oracle, Dameng, etc.) are not included in V1.
+- Every catalog artifact records its license. A license policy engine is V2.1 scope.
+
+## ADR-020: Database migrations
+**Status:** Accepted  
+- V1 uses a small in-house JDBC migration runner instead of Flyway/Liquibase. Reason: SQLite support in Flyway is not part of its community edition, and the additional licensing/module surface is not justified for the small V1 schema.
+- Migrations live in dialect-specific directories (`sqlite/`, `postgresql/`), are applied in version order, are checksummed, transactional and recorded in a `schema_migration` table. PostgreSQL migrations take an advisory lock.
+- SQLite runs in WAL mode with foreign keys and a single-connection pool; PostgreSQL uses a normal pool. Domain code sees the same repository contracts.
+
+## ADR-021: Template composition scope for V1
+**Status:** Accepted  
+- V1 templates are single-level and deterministic. Multi-parent or multi-level template inheritance is deferred to V1.1.
+- File-level conditional rendering is deferred; V1 parameters influence rendered content and validated configuration, not arbitrary file presence.
+- Composition uses declared slots and the merge strategies `create`, `replace`, `append-block`, `structured-merge` (YAML and Maven XML). Unknown strategies fail closed.
+- BOM imports are supported only through catalog-declared BOM entries with explicit managed-version data; ForgeX never fetches POMs from the network during resolution.
+
+## ADR-022: Determinism contract
+**Status:** Accepted  
+- Canonical JSON for hashing follows RFC 8785 (JCS) with sorted object keys and no insignificant whitespace.
+- A generation plan records exact template/provider versions, package SHA-256 digests, compatibility catalog version, generator version, normalized inputs and the resolved dependency list.
+- Plan hashes exclude `planId` and `createdAt`; all other plan content is included.
+- File inventories are sorted by normalized path. ZIP entries are sorted, use a fixed timestamp (1980-01-01T00:00:00Z) and normalized permissions. Generated content contains no build timestamps or random identifiers unless they are explicit inputs.
+- A generation manifest is included in every artifact and lists the same data needed to reproduce the plan.
+
+## ADR-023: Identifiers and storage
+**Status:** Accepted  
+- Platform entities use ULID identifiers (26-character Crockford Base32), generated through a port so tests can be deterministic.
+- Package identity is `(type, id, version)`; each installed package version also has an immutable ULID `instance_id` used by foreign keys and generation snapshots.
+- Storage keys are generated by the platform and are never derived directly from user input. The storage root layout follows `docs/DEPLOYMENT_OPERATIONS.md`; absolute paths are never returned by server-mode APIs.
+
+## ADR-024: Version compatibility policy
+**Status:** Accepted  
+- `catalog/compatibility.yaml` is the single source of truth for generated dependency versions and the supported toolchain matrix.
+- Provider/template dependencies reference catalog keys (`versionRef`). Direct Maven versions are accepted by the schema but blocked by the resolver unless an operator explicitly enables uncataloged versions; official packages must always use catalog references.
+- A combination is "verified" only after its build/test evidence is recorded in the catalog. The Sprint 0 catalog marks combinations as `declared`, not `verified`.
+
+## ADR-025: API contract
+**Status:** Accepted  
+- All APIs are versioned under `/api/v1`. Responses use the envelope `{code, message, data, traceId}` with proper HTTP status codes and never expose stack traces, SQL, absolute filesystem paths or secrets.
+- Resolver outcomes are structured diagnostics (blocked/warning/info) with a stable code and remediation, not a generic error string.
+- The OpenAPI draft in `specs/openapi/forgex-v1.yaml` is the frozen contract draft for Sprint 0. Additive changes are allowed within v1; breaking changes require `/api/v2`.
+- Validation is authoritative on the server; UI validation is advisory.
+
+## Resolved Sprint 0 open decisions
+
+| Decision | Resolution |
+|---|---|
+| Spring Boot 3.x baseline | 3.5.16, Java 21 (ADR-011) |
+| Maven/Gradle and Java matrix | Maven 3.9.16, Java 21 only, Gradle blocked (ADR-012, ADR-010) |
+| Provider manifest schema and signature strategy | Schema v1 frozen in `schemas/manifest/`; no signatures in V1, reserved for v2 (ADR-013) |
+| Package trust states and approval | OFFICIAL / USER_APPROVED / UNTRUSTED; import disabled, explicit enable (ADR-014) |
+| Git import in V1 | No; ZIP only, Git in V1.1 (ADR-015) |
+| Build verification isolation | Constrained local subprocess; server mode disabled pending sandbox worker (ADR-016) |
+| Authentication in local vs server mode | Local: none (loopback bind); server: mandatory and currently fails closed (ADR-017) |
+| Artifact retention defaults | 30 days, metadata retained indefinitely, referenced blobs protected (ADR-018) |
+| License policy | Apache-2.0 platform, user-owned generated code, permissive official catalog (ADR-019) |

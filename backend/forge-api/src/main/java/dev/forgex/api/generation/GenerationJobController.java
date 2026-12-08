@@ -1,0 +1,249 @@
+package dev.forgex.api.generation;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.forgex.api.web.ApiEnvelope;
+import dev.forgex.api.web.TraceContext;
+import dev.forgex.common.error.ApiErrorCode;
+import dev.forgex.common.error.ForgeXException;
+import dev.forgex.core.generation.GenerationJobRecord;
+import dev.forgex.core.generation.GenerationJobService;
+import dev.forgex.core.generation.ports.GeneratedArtifactRepository;
+import dev.forgex.core.generation.ports.GenerationJobRepository;
+import dev.forgex.core.generation.ports.PlanSnapshotRepository;
+import dev.forgex.core.shared.Page;
+import dev.forgex.core.shared.PageRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Generation job endpoints. Jobs complete synchronously today; the 202 semantics remain valid and
+ * async workers can slot in behind the same service without contract changes.
+ */
+@RestController
+@RequestMapping("/api/v1/generations")
+@Tag(name = "Generation")
+public class GenerationJobController {
+
+    private final GenerationJobService jobService;
+    private final ProjectSpecValidator specValidator;
+    private final GenerationJobRepository jobRepository;
+    private final PlanSnapshotRepository snapshotRepository;
+    private final GeneratedArtifactRepository artifactRepository;
+    private final ObjectMapper objectMapper;
+
+    public GenerationJobController(
+            GenerationJobService jobService,
+            ProjectSpecValidator specValidator,
+            GenerationJobRepository jobRepository,
+            PlanSnapshotRepository snapshotRepository,
+            GeneratedArtifactRepository artifactRepository,
+            ObjectMapper objectMapper) {
+        this.jobService = jobService;
+        this.specValidator = specValidator;
+        this.jobRepository = jobRepository;
+        this.snapshotRepository = snapshotRepository;
+        this.artifactRepository = artifactRepository;
+        this.objectMapper = objectMapper;
+    }
+
+    public record CreateRequestDto(JsonNode spec, List<String> acknowledgedWarnings, String clientRequestId) {}
+
+    public record JobDto(
+            String id,
+            String status,
+            TemplateRefDto template,
+            ProjectDto project,
+            String planHash,
+            String errorCode,
+            String errorMessage,
+            List<DiagnosticDto> diagnostics,
+            ArtifactDto artifact,
+            boolean previewAvailable,
+            boolean reportAvailable,
+            String createdAt,
+            String updatedAt) {}
+
+    public record TemplateRefDto(String id, String version) {}
+
+    public record ProjectDto(String groupId, String artifactId, String name) {}
+
+    public record ArtifactDto(String fileName, String sha256, long sizeBytes, String createdAt, String expiresAt) {}
+
+    public record DiagnosticDto(String code, String severity, String message, String impact, String remediation) {}
+
+    public record JobPageDto(List<JobDto> items, JobPageMeta page) {}
+
+    public record JobPageMeta(int number, int size, long totalItems, int totalPages) {}
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(summary = "Create a generation job")
+    public ApiEnvelope<JobDto> create(
+            @jakarta.validation.Valid @RequestBody CreateRequestDto body, HttpServletRequest request) {
+        if (body.spec() == null) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A project specification is required.");
+        }
+        JsonNode spec = specValidator.validate(body.spec());
+        var result = jobService.create(
+                spec,
+                body.acknowledgedWarnings() == null ? List.of() : body.acknowledgedWarnings(),
+                body.clientRequestId(),
+                "local-operator",
+                TraceContext.from(request));
+        return ApiEnvelope.ok(toDto(result), TraceContext.from(request));
+    }
+
+    @GetMapping("/{generationId}")
+    @Operation(summary = "Get a generation job")
+    public ApiEnvelope<JobDto> get(@PathVariable String generationId, HttpServletRequest request) {
+        requireValidJobId(generationId);
+        var result = jobService
+                .findById(generationId)
+                .orElseThrow(() -> new ForgeXException(ApiErrorCode.NOT_FOUND, "Generation job not found."));
+        return ApiEnvelope.ok(toDto(result), TraceContext.from(request));
+    }
+
+    @GetMapping
+    @Operation(summary = "List generation jobs")
+    public ApiEnvelope<JobPageDto> list(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String status,
+            HttpServletRequest request) {
+        dev.forgex.core.generation.GenerationJobStatus statusFilter = null;
+        if (status != null) {
+            try {
+                statusFilter = dev.forgex.core.generation.GenerationJobStatus.valueOf(status);
+            } catch (IllegalArgumentException e) {
+                throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "Unsupported status filter value.");
+            }
+        }
+        Page<GenerationJobRecord> result = jobService.list(pageRequest(page, size), statusFilter);
+        List<JobDto> items = result.items().stream().map(this::toListDto).toList();
+        return ApiEnvelope.ok(
+                new JobPageDto(
+                        items,
+                        new JobPageMeta(result.number(), result.size(), result.totalItems(), result.totalPages())),
+                TraceContext.from(request));
+    }
+
+    @GetMapping("/{generationId}/preview")
+    @Operation(summary = "Preview the immutable generation plan")
+    public ApiEnvelope<JsonNode> preview(@PathVariable String generationId, HttpServletRequest request) {
+        requireValidJobId(generationId);
+        return ApiEnvelope.ok(jobService.preview(generationId), TraceContext.from(request));
+    }
+
+    @GetMapping("/{generationId}/download")
+    @Operation(summary = "Download the generated ZIP")
+    public ResponseEntity<byte[]> download(@PathVariable String generationId) {
+        requireValidJobId(generationId);
+        var artifact = jobService.artifact(generationId);
+        byte[] zip = jobService.download(generationId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + artifact.fileName() + "\"")
+                .header("X-Artifact-SHA256", artifact.sha256())
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .body(zip);
+    }
+
+    @GetMapping("/{generationId}/report")
+    @Operation(summary = "Generation report")
+    public ApiEnvelope<JsonNode> report(@PathVariable String generationId, HttpServletRequest request) {
+        requireValidJobId(generationId);
+        return ApiEnvelope.ok(jobService.report(generationId), TraceContext.from(request));
+    }
+
+    private JobDto toListDto(GenerationJobRecord record) {
+        var artifact = artifactRepository.findPrimaryByJob(record.id()).orElse(null);
+        String planHash = snapshotRepository
+                .findByJobId(record.id())
+                .map(dev.forgex.core.generation.PlanSnapshotRecord::planSha256)
+                .orElse(null);
+        return toDto(new dev.forgex.core.generation.GenerationJobResult(record, List.of(), false, artifact, planHash));
+    }
+
+    private JobDto toDto(dev.forgex.core.generation.GenerationJobResult result) {
+        GenerationJobRecord job = result.job();
+        var artifact = result.artifact();
+        List<DiagnosticDto> diagnostics = result.diagnostics().isEmpty() && job.diagnosticsJson() != null
+                ? parseDiagnostics(job.diagnosticsJson())
+                : result.diagnostics().stream().map(this::toDiagnostic).toList();
+        return new JobDto(
+                job.id(),
+                job.status(),
+                job.templateId() == null ? null : new TemplateRefDto(job.templateId(), job.templateVersion()),
+                job.templateId() == null ? null : new ProjectDto(job.projectGroupId(), job.projectArtifactId(), null),
+                result.planHash(),
+                job.errorCode(),
+                job.errorMessage(),
+                diagnostics,
+                artifact == null
+                        ? null
+                        : new ArtifactDto(
+                                artifact.fileName(),
+                                artifact.sha256(),
+                                artifact.sizeBytes(),
+                                artifact.createdAt().toString(),
+                                artifact.expiresAt().toString()),
+                job.planSnapshotId() != null,
+                job.reportStorageKey() != null,
+                job.createdAt().toString(),
+                job.updatedAt().toString());
+    }
+
+    private List<DiagnosticDto> parseDiagnostics(String diagnosticsJson) {
+        try {
+            JsonNode array = objectMapper.readTree(diagnosticsJson).path("diagnostics");
+            List<DiagnosticDto> items = new ArrayList<>();
+            array.forEach(node -> items.add(new DiagnosticDto(
+                    node.path("code").asText(),
+                    node.path("severity").asText(),
+                    node.path("message").asText(),
+                    node.hasNonNull("impact") ? node.path("impact").asText() : null,
+                    node.hasNonNull("remediation") ? node.path("remediation").asText() : null)));
+            return items;
+        } catch (java.io.IOException e) {
+            return List.of();
+        }
+    }
+
+    private DiagnosticDto toDiagnostic(dev.forgex.core.resolver.PlanDiagnostic diagnostic) {
+        return new DiagnosticDto(
+                diagnostic.code(),
+                diagnostic.severity().name().toLowerCase(java.util.Locale.ROOT),
+                diagnostic.message(),
+                diagnostic.impact(),
+                diagnostic.remediation());
+    }
+
+    private static void requireValidJobId(String generationId) {
+        if (!dev.forgex.common.id.Ulids.isValid(generationId)) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "Generation id must be a 26-character ULID.");
+        }
+    }
+
+    private static PageRequest pageRequest(int page, int size) {
+        try {
+            return new PageRequest(page, size);
+        } catch (IllegalArgumentException e) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "Page must be >= 1 and size between 1 and 200.");
+        }
+    }
+}

@@ -1,0 +1,19 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: basic-tool
+  name: Basic Tool
+  description: Plain Java 21 console tool without any framework dependency.
+  packageName: com.acme.basic
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.java-basic
+  versionRange: 1.0.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities: []
+output:
+  fileName: basic-tool
+  includeGenerationReport: true

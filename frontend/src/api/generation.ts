@@ -1,0 +1,88 @@
+import { apiRequest } from './http'
+import type { Page } from '@/api/catalog-types'
+import type {
+  BuildVerification,
+  GenerationJob,
+  GenerationPreview,
+  GenerationJobStatus,
+  ResolutionResult,
+} from './generation-types'
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+
+export interface ResolveGenerationRequest {
+  spec: Record<string, unknown>
+  acknowledgedWarnings?: string[]
+}
+
+export function resolveGeneration(request: ResolveGenerationRequest): Promise<ResolutionResult> {
+  return apiRequest<ResolutionResult>('/api/v1/generations/resolve', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+}
+
+export interface CreateGenerationRequest {
+  spec: Record<string, unknown>
+  acknowledgedWarnings?: string[]
+  clientRequestId?: string
+}
+
+export function createGeneration(request: CreateGenerationRequest): Promise<GenerationJob> {
+  return apiRequest<GenerationJob>('/api/v1/generations', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+}
+
+export function getGeneration(id: string): Promise<GenerationJob> {
+  return apiRequest<GenerationJob>(`/api/v1/generations/${encodeURIComponent(id)}`)
+}
+
+export interface GenerationFilters {
+  page?: number
+  size?: number
+  status?: GenerationJobStatus | ''
+}
+
+export function listGenerations(filters: GenerationFilters = {}): Promise<Page<GenerationJob>> {
+  const search = new URLSearchParams()
+  if (filters.page) {
+    search.set('page', String(filters.page))
+  }
+  if (filters.size) {
+    search.set('size', String(filters.size))
+  }
+  if (filters.status) {
+    search.set('status', filters.status)
+  }
+  const query = search.toString()
+  return apiRequest<Page<GenerationJob>>(`/api/v1/generations${query ? `?${query}` : ''}`)
+}
+
+export function getGenerationPreview(id: string): Promise<GenerationPreview> {
+  return apiRequest<GenerationPreview>(`/api/v1/generations/${encodeURIComponent(id)}/preview`)
+}
+
+export function getGenerationReport(id: string): Promise<Record<string, unknown>> {
+  return apiRequest<Record<string, unknown>>(`/api/v1/generations/${encodeURIComponent(id)}/report`)
+}
+
+export function verifyBuild(id: string): Promise<BuildVerification> {
+  return apiRequest<BuildVerification>(
+    `/api/v1/generations/${encodeURIComponent(id)}/verify-build`,
+    {
+      method: 'POST',
+    },
+  )
+}
+
+export function getBuildVerification(id: string): Promise<BuildVerification> {
+  return apiRequest<BuildVerification>(
+    `/api/v1/generations/${encodeURIComponent(id)}/build-verification`,
+  )
+}
+
+export function downloadGeneration(id: string): string {
+  return `${API_BASE}/api/v1/generations/${encodeURIComponent(id)}/download`
+}

@@ -1,0 +1,17 @@
+schemaVersion: "1"
+selection:
+  template: org.forgex.template.spring-boot-web@1.0.0
+  provider: org.forgex.cache.caffeine@1.0.0
+config:
+  maximumSize: 1000
+  expireAfterWriteSeconds: 600
+expected:
+  dependencyVersionRefs:
+    - caffeine
+    - spring-boot-starter-cache
+  files:
+    - path: src/main/java/com/acme/demo/cache/CaffeineCacheConfiguration.java
+      contains:
+        - "@EnableCaching"
+        - "CaffeineCacheManager"
+        - "maximumSize"

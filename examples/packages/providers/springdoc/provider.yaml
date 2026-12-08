@@ -1,0 +1,71 @@
+schemaVersion: "1"
+id: org.forgex.documentation.springdoc
+name: Springdoc OpenAPI Documentation
+version: 1.0.0
+description: >-
+  Interactive API documentation with springdoc-openapi: an OpenAPI 3 specification served from the
+  running application, a Swagger UI for every declared REST controller, and a central
+  OpenApiBean with the project title, version and description taken from the project metadata.
+category: developer-productivity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/springdoc
+license: Apache-2.0
+capabilities:
+  - id: api-documentation
+    level: implementation
+    selection: primary
+    features:
+      - openapi-spec
+      - interactive-ui
+requires:
+  - capability: web
+    reason: The specification and UI are served by the running web application.
+dependencies:
+  - groupId: org.springdoc
+    artifactId: springdoc-openapi-starter-webmvc-ui
+    versionRef: springdoc-openapi-starter-webmvc-ui
+    reason: OpenAPI 3 specification and Swagger UI for Spring MVC controllers.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - dependencies
+    - application-config
+    - source
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/springdoc.yml.ftl
+      strategy: structured-merge
+    - slot: source
+      source: templates/source/OpenApiDocumentationConfig.java.ftl
+      target: "${packagePath}/docs/OpenApiDocumentationConfig.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

@@ -1,0 +1,557 @@
+schemaVersion: "1"
+catalogVersion: "2026.12.1"
+updatedAt: "2026-12-05"
+
+# Single source of truth for pinned versions.
+# Catalog versions are immutable after publication. A change means a new catalogVersion
+# plus a full test-matrix run and a CHANGELOG entry.
+platform:
+  forgeXVersion: "0.1.0-SNAPSHOT"
+  manifestSchemaVersion: "1"
+  java:
+    required: "21"
+    tested: ["21.0.7"]
+  build:
+    maven:
+      supported: ["3.9.x"]
+      tested: ["3.9.16"]
+  node:
+    supported: ["22.x"]
+    tested: ["22.14.0"]
+
+artifacts:
+  # --- Spring platform ---
+  - key: spring-boot-dependencies
+    groupId: org.springframework.boot
+    artifactId: spring-boot-dependencies
+    version: 3.5.16
+    kind: bom
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-starter-parent
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-parent
+    version: 3.5.16
+    kind: bom
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-starter-web
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-web
+    version: 3.5.16
+    kind: dependency
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-starter-validation
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-validation
+    version: 3.5.16
+    kind: dependency
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-starter-jdbc
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-jdbc
+    version: 3.5.16
+    kind: dependency
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-starter-actuator
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-actuator
+    version: 3.5.16
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-starter-test
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-test
+    version: 3.5.16
+    kind: dependency
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+    notes: Test scope.
+
+  - key: spring-boot-starter-security
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-security
+    version: 3.5.16
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-security-crypto
+    groupId: org.springframework.security
+    artifactId: spring-security-crypto
+    version: 6.5.11
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+    notes: Standalone password hashing support; does not imply the Spring Security framework.
+
+  - key: spring-boot-starter-data-jpa
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-data-jpa
+    version: 3.5.16
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-starter-data-redis
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-data-redis
+    version: 3.5.16
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-starter-cache
+    groupId: org.springframework.boot
+    artifactId: spring-boot-starter-cache
+    version: 3.5.16
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: spring-boot-maven-plugin
+    groupId: org.springframework.boot
+    artifactId: spring-boot-maven-plugin
+    version: 3.5.16
+    kind: plugin
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  # --- Serialization and rendering ---
+  - key: jackson-databind
+    groupId: com.fasterxml.jackson.core
+    artifactId: jackson-databind
+    version: 2.21.4
+    kind: dependency
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  - key: jackson-dataformat-yaml
+    groupId: com.fasterxml.jackson.dataformat
+    artifactId: jackson-dataformat-yaml
+    version: 2.21.4
+    kind: dependency
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+
+  - key: freemarker
+    groupId: org.freemarker
+    artifactId: freemarker
+    version: 2.3.34
+    kind: dependency
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+
+  - key: json-schema-validator
+    groupId: com.networknt
+    artifactId: json-schema-validator
+    version: 1.5.9
+    kind: dependency
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+
+  - key: springdoc-openapi-starter-webmvc-ui
+    groupId: org.springdoc
+    artifactId: springdoc-openapi-starter-webmvc-ui
+    version: 2.8.17
+    kind: dependency
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  # --- Persistence drivers ---
+  - key: mysql-connector-j
+    groupId: com.mysql
+    artifactId: mysql-connector-j
+    version: 9.7.0
+    kind: dependency
+    usage: generated-project
+    license: GPL-2.0-only WITH Universal-FOSS-exception-1.0
+    source: maven-central
+    notes: Declared as a Maven dependency only; never bundled or redistributed by ForgeX.
+
+  - key: postgresql
+    groupId: org.postgresql
+    artifactId: postgresql
+    version: 42.7.11
+    kind: dependency
+    usage: both
+    license: BSD-2-Clause
+    source: maven-central
+
+  - key: h2
+    groupId: com.h2database
+    artifactId: h2
+    version: 2.3.232
+    kind: dependency
+    usage: generated-project
+    license: MPL-2.0 OR EPL-1.0
+    source: maven-central
+    notes: Embedded development database used by the JPA template; managed by the Spring Boot BOM.
+
+  - key: sqlite-jdbc
+    groupId: org.xerial
+    artifactId: sqlite-jdbc
+    version: 3.54.1.0
+    kind: dependency
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+
+  - key: hikaricp
+    groupId: com.zaxxer
+    artifactId: HikariCP
+    version: 6.3.3
+    kind: dependency
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  # --- V1 provider dependencies ---
+  - key: sa-token
+    groupId: cn.dev33
+    artifactId: sa-token-spring-boot3-starter
+    version: 1.46.0
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: mybatis-plus
+    groupId: com.baomidou
+    artifactId: mybatis-plus-spring-boot3-starter
+    version: 3.5.19
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: mybatis-plus-jsqlparser
+    groupId: com.baomidou
+    artifactId: mybatis-plus-jsqlparser
+    version: 3.5.19
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+    notes: Required by MyBatis-Plus 3.5.9+ for SQL interception.
+
+  - key: mybatis
+    groupId: org.mybatis.spring.boot
+    artifactId: mybatis-spring-boot-starter
+    version: 3.0.5
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+    notes: 3.0.x is the Spring Boot 3 line; 4.x targets Spring Boot 4 and is out of scope.
+
+  - key: caffeine
+    groupId: com.github.ben-manes.caffeine
+    artifactId: caffeine
+    version: 3.2.4
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: lettuce-core
+    groupId: io.lettuce
+    artifactId: lettuce-core
+    version: 6.6.0.RELEASE
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  - key: lombok
+    groupId: org.projectlombok
+    artifactId: lombok
+    version: 1.18.46
+    kind: dependency
+    usage: generated-project
+    license: MIT
+    source: maven-central
+    notes: Optional provider; never mandatory in generated projects.
+
+  - key: mapstruct
+    groupId: org.mapstruct
+    artifactId: mapstruct
+    version: 1.6.3
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+
+  # --- Logging and testing ---
+  - key: logback-classic
+    groupId: ch.qos.logback
+    artifactId: logback-classic
+    version: 1.5.34
+    kind: dependency
+    usage: both
+    license: EPL-1.0 OR LGPL-2.1-only
+    source: maven-central
+
+  - key: slf4j-api
+    groupId: org.slf4j
+    artifactId: slf4j-api
+    version: 2.0.18
+    kind: dependency
+    usage: both
+    license: MIT
+    source: maven-central
+
+  - key: junit-jupiter
+    groupId: org.junit.jupiter
+    artifactId: junit-jupiter
+    version: 5.12.2
+    kind: dependency
+    usage: both
+    license: EPL-2.0
+    source: maven-central
+    notes: Test scope.
+
+  - key: mockito-core
+    groupId: org.mockito
+    artifactId: mockito-core
+    version: 5.17.0
+    kind: dependency
+    usage: both
+    license: MIT
+    source: maven-central
+    notes: Test scope.
+
+  - key: testcontainers-bom
+    groupId: org.testcontainers
+    artifactId: testcontainers-bom
+    version: 1.21.4
+    kind: bom
+    usage: both
+    license: MIT
+    source: maven-central
+
+  - key: testcontainers-postgresql
+    groupId: org.testcontainers
+    artifactId: postgresql
+    version: 1.21.4
+    kind: dependency
+    usage: platform
+    license: MIT
+    source: maven-central
+    notes: Test scope.
+
+  - key: archunit-junit5
+    groupId: com.tngtech.archunit
+    artifactId: archunit-junit5
+    version: 1.5.1
+    kind: dependency
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+    notes: Test scope.
+
+  - key: ulid-creator
+    groupId: com.github.f4b6a3
+    artifactId: ulid-creator
+    version: 5.2.4
+    kind: dependency
+    usage: platform
+    license: MIT
+    source: maven-central
+
+  # --- Build tools and plugins ---
+  - key: maven-compiler-plugin
+    groupId: org.apache.maven.plugins
+    artifactId: maven-compiler-plugin
+    version: 3.14.1
+    kind: plugin
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  - key: maven-surefire-plugin
+    groupId: org.apache.maven.plugins
+    artifactId: maven-surefire-plugin
+    version: 3.5.6
+    kind: plugin
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  - key: maven-enforcer-plugin
+    groupId: org.apache.maven.plugins
+    artifactId: maven-enforcer-plugin
+    version: 3.7.0
+    kind: plugin
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+
+  - key: maven-wrapper-plugin
+    groupId: org.apache.maven.plugins
+    artifactId: maven-wrapper-plugin
+    version: 3.3.4
+    kind: plugin
+    usage: both
+    license: Apache-2.0
+    source: maven-central
+
+  - key: maven-wrapper
+    groupId: org.apache.maven
+    artifactId: apache-maven
+    version: 3.9.16
+    kind: tool
+    usage: both
+    license: Apache-2.0
+    source: maven-wrapper
+    notes: Distribution downloaded by the Maven Wrapper; generated projects use the same version.
+
+  - key: jacoco-maven-plugin
+    groupId: org.jacoco
+    artifactId: jacoco-maven-plugin
+    version: 0.8.16
+    kind: plugin
+    usage: platform
+    license: EPL-2.0
+    source: maven-central
+
+  - key: spotless-maven-plugin
+    groupId: com.diffplug.spotless
+    artifactId: spotless-maven-plugin
+    version: 3.12.0
+    kind: plugin
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+
+  - key: palantir-java-format
+    groupId: com.palantir.javaformat
+    artifactId: palantir-java-format
+    version: 2.103.0
+    kind: tool
+    usage: platform
+    license: Apache-2.0
+    source: maven-central
+
+  - key: node
+    groupId: nodejs
+    artifactId: node
+    version: 22.14.0
+    kind: tool
+    usage: platform
+    license: MIT
+    source: nodejs
+    notes: Frontend build and test runtime; exact npm package versions are pinned in frontend/package-lock.json.
+
+projectFamilies:
+  - id: java-basic
+    template:
+      id: org.forgex.template.java-basic
+      version: 1.0.0
+    buildSystem: maven
+    javaVersion: "21"
+    status: declared
+    notes: Planned official template; no Spring dependency may be forced into this family.
+
+  - id: java-multi-module
+    template:
+      id: org.forgex.template.java-multi-module
+      version: 1.0.0
+    buildSystem: maven
+    javaVersion: "21"
+    status: declared
+
+  - id: spring-boot-web-jpa
+    template:
+      id: org.forgex.template.spring-boot-web-jpa
+      version: 1.0.0
+    buildSystem: maven
+    javaVersion: "21"
+    springBootVersion: 3.5.16
+    status: declared
+    notes: Web + Spring Data JPA + embedded H2 in one family; accepts the same providers as the JPA template.
+
+  - id: spring-boot-web
+    template:
+      id: org.forgex.template.spring-boot-web
+      version: 1.0.0
+    buildSystem: maven
+    javaVersion: "21"
+    springBootVersion: 3.5.16
+    status: declared
+
+  - id: spring-boot-mybatis
+    template:
+      id: org.forgex.template.spring-boot-mybatis
+      version: 1.0.0
+    buildSystem: maven
+    javaVersion: "21"
+    springBootVersion: 3.5.16
+    providers:
+      - id: org.forgex.orm.mybatis-plus
+        version: 1.0.0
+      - id: org.forgex.database.mysql
+        version: 1.0.0
+    status: declared
+
+  - id: spring-boot-jpa
+    template:
+      id: org.forgex.template.spring-boot-jpa
+      version: 1.0.0
+    buildSystem: maven
+    javaVersion: "21"
+    springBootVersion: 3.5.16
+    providers:
+      - id: org.forgex.orm.jpa
+        version: 1.0.0
+      - id: org.forgex.database.postgresql
+        version: 1.0.0
+    status: declared
+
+  - id: spring-boot-enterprise
+    template:
+      id: org.forgex.template.spring-boot-enterprise
+      version: 1.0.0
+    buildSystem: maven
+    javaVersion: "21"
+    springBootVersion: 3.5.16
+    providers:
+      - id: org.forgex.auth.sa-token
+        version: 1.0.0
+      - id: org.forgex.authorization.rbac
+        version: 1.0.0
+      - id: org.forgex.orm.mybatis-plus
+        version: 1.0.0
+      - id: org.forgex.data-scope.mybatis-plus
+        version: 1.0.0
+      - id: org.forgex.database.mysql
+        version: 1.0.0
+    status: declared

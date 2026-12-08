@@ -1,0 +1,151 @@
+# ForgeX
+
+**构建项目，组合能力，自由扩展。**
+
+ForgeX 是一个可扩展的项目生成平台，核心模型由 **Template（模板）**、**Capability（能力）**、
+**Provider（实现）**、确定性兼容解析与可复现输出组成。它不是一套固定的 Java 脚手架，也不只是
+Spring Initializr。
+
+- **Capability** 描述生成项目需要具备什么能力，例如认证、RBAC、数据权限。
+- **Provider** 以声明式包的形式实现一个或多个能力。
+- **Template** 定义工程结构、构建文件和命名扩展插槽。
+- **Resolver** 在渲染前校验版本、兼容性与冲突。
+- **Generator** 确定性地渲染、组合并打包最终工程。
+- **Web UI** 通过后端 API 配置与预览，不承载生成逻辑。
+
+![ForgeX Sprint 1 仪表盘](docs/assets/sprint1-dashboard.png)
+
+## 当前状态
+
+| 范围 | 状态 |
+|---|---|
+| Sprint 0 — 规范冻结 | **已完成。** JSON Schema、ADR、兼容矩阵、示例包、解析规则、API 契约与 CI 已冻结，见 [`specs/SPRINT0_FREEZE.md`](specs/SPRINT0_FREEZE.md)。 |
+| Sprint 1 — 平台基础 | **已实现。** 模块化后端、SQLite/PostgreSQL 迁移、统一响应/Trace/异常处理、系统诊断、Server 模式 fail-closed、仪表盘与设置页。 |
+| Sprint 2 — 包注册中心 | **已实现。** ZIP 安全导入、Manifest Schema + 语义校验、归档安全限制、版本不可变与幂等重导入、enable/disable/rollback/tombstone 生命周期、OFFICIAL 内置包、实时目录页面。 |
+| Sprint 3 — Resolver | **已实现。** 能力目录与兼容矩阵落库、确定性版本/范围解析、能力与隐含 Provider 展开、依赖版本冲突检测、slot/文件冲突诊断、不可变的可哈希 GenerationPlan。 |
+| Sprint 4 — Generator | **已实现。** 受限 FreeMarker 渲染、YAML/POM 结构化合并、托管文档块、计划清单校验、确定性报告与字节一致的 ZIP；生成的 Spring Boot + Sa-Token 项目已通过真实 Maven 构建与运行启动验证。 |
+| Sprint 5 — Web 工作流 | **已实现。** 生成任务持久化与不可变计划快照、预览与 ZIP 下载 API、按 `clientRequestId` 幂等的 `POST /generations`、生成报告，以及带制品链接与文件预览的实时历史页。 |
+| Sprint 6 — 构建验证与企业 Provider | **已实现。** 本地构建验证（沙箱化 Maven、日志脱敏、API 与 UI）以及完整的 Sa-Token 认证 Provider 与 JPA 模板，已用真实生成项目构建和登录/登出生命周期验证。 |
+| Sprint 7 — 项目向导 | **已实现。** 十步能力优先向导（模板 → 元数据 → 运行时 → 基础设施 → 能力 → Provider → Schema 驱动配置 → Resolver 审查 → 预览 → 生成）、可保存/恢复的项目草稿、包内配置 Schema 端点，以及带下载链接、计划哈希与派生预览的结果面板。已通过真实浏览器端到端验证，向导产出的 ZIP 可通过 Maven 构建。 |
+
+![ForgeX 项目向导 — Resolver 审查](docs/assets/sprint7-wizard-review.png)
+
+| Sprint 8 — RBAC 与数据权限 | **已实现。** MyBatis-Plus 企业栈（`sa-token` 2.2.0、`rbac` 1.2.0、`data-scope` 1.1.0）以真实可构建、行为可验证的包交付：数据权限拦截器实现五种行级策略（豁免身份表、默认 fail-closed）、幂等授权的 RBAC 管理 API、生成项目内置策略测试。已端到端验证：生成的 `scoped-service` 可通过 Maven 构建，运行时 HTTP 行为（登录、权限校验、授权幂等、登出撤销）全部正确。 |
+| Sprint 9 — 导入 UX、Docker 与安全套件 | **已实现。** 目录页新增包导入流程（ZIP → 校验报告 → 显式启用，遵循冻结线框稿）、Docker 部署文件（后端镜像、nginx 前端镜像、本地 SQLite 与服务端 PostgreSQL 双 profile compose）、安全测试套件补齐 V1 强制控制项覆盖、官方 Java Basic 模板（第二个内置模板）、MyBatis-Plus 模板的 MySQL 数据库 profile，以及定时制品保留期清理。Docker 镜像构建与两个新 family 的验收构建仍需在具备 Docker/可访问 Central 的主机上验证一次。 |
+| Sprint 10 — Spring Security 认证 | **已实现。** 第二个认证 Provider（`org.forgex.auth.spring-security` 1.0.0，会话式，面向 JPA 模板），补齐双实现矩阵；两个 Provider 互声明互斥冲突，并修复了 Resolver 解析层静默去重竞争 primary 的缺陷——双 primary 冲突现在能在真实 API 路径上正确阻断（验收场景 10）。同时交付其余路线图 Provider——springdoc API 文档、与认证实现解耦的 HTTP 审计、Caffeine 缓存——全部通过生成与集成测试。 |
+| Sprint 11 — 限流与浏览器 E2E | **已实现。** 导入与生成端点上的滑动窗口限流（429 `RATE_LIMITED`，补齐 SECURITY.md 最后一项未实现的强制控制），以及完整浏览器向导的 Playwright E2E 自动化（`scripts/run-e2e.sh`，headless Edge）。 |
+| Sprint 12 — Web+JPA 与多模块模板 | **已实现。** `spring-boot-web-jpa`（Web + JPA + 内嵌 H2，复用全部现有 Provider）与 `java-multi-module`（聚合父 POM + core + app）两个模板，均已生成并通过集成测试；多模块测试同时覆盖嵌套目录输出的确定性，`projectKind` 增加了一个向后兼容的 schema 取值。 |
+| Sprint 13 — 企业模板与 ORM 不匹配验收 | **已实现。** `spring-boot-enterprise` 模板（HikariCP 连接池、优雅停机、Actuator 探针、Dockerfile、CI）现可组合完整 V1 能力集且输出确定；验收场景 11（在非 MyBatis-Plus 的 ORM 上选择 data-scope 被阻断）已通过真实 API 覆盖。共 7 个模板：java-basic、java-multi-module、spring-boot-web、spring-boot-web-jpa、spring-boot-jpa、spring-boot-mybatis、spring-boot-enterprise。 |
+| Sprint 14 — 作者工具 | **已实现。** `forge-cli` 用与服务器完全一致的流水线离线校验 provider/template 的 ZIP 或源码目录（退出码 + 供 CI 使用的 JSON 报告），`docs/PROVIDER_AUTHOR_GUIDE.md` 记录了编写、校验与导入流程——满足 V1.1 退出标准。 |
+| Sprint 15 — E2E 能力与 Provider 覆盖 | **已实现。** Playwright 套件新增一条完整路径：选择能力 → 分配 Provider → Schema 驱动配置 → 审查 → 生成，并断言预览中包含 Provider 贡献的源码（2/2 场景通过）。 |
+| Sprint 16 — 包签名基础 | **已实现。** Manifest 可声明分离签名（发布者 ID、密钥 ID、JCA 算法），签名覆盖去掉 signing 块后的 canonical manifest；导入流水线用 `forgex.publishers` 注册的发布者公钥验证，无效签名阻断导入。无签名包仍可导入（V2.1 配合完整信任模型改为强制）。 |
+| Sprint 18 — 模板继承 | **已实现。** 受限的确定性单层继承：`extends` 将子模板的文件/slot/依赖叠加到已安装的父模板之上（同目标子覆盖、父独有保留基座），计划记录父模板摘要用于完整性校验，双层继承被阻断，并附带示例子模板（`spring-boot-web-plus`）演示该特性。 |
+| Sprint 19 — 兼容性测试底座 | **已实现。** 基于 fixture 驱动的底座自动解析并生成 `examples/projects` 下的每个项目 fixture（自动导入所需包、启用 fixture 指定的精确版本、写出制品供验收构建）。新增组合只需添加一个 fixture 文件即可自动进入该测试套件。 |
+| 发布候选 | 尚未发布：Docker 构建验证、剩余两个 family 的验收构建（受企业代理阻塞）、发布校验和与 release notes 是剩余的发布管理步骤。限流（SECURITY.md §3）与完整向导的浏览器 E2E 自动化（`scripts/run-e2e.sh`）已就位。 |
+
+当前可运行内容：
+
+- `GET /api/v1/system/health`、`/info`、`/storage`，以及 `GET /api/v1/settings`。
+- 包注册中心：`POST /api/v1/packages/{providers|templates}/import`，`GET /api/v1/templates...` / `GET /api/v1/providers...` 目录与版本接口，以及 `validate`/`enable`/`disable`/`rollback`/`DELETE` 生命周期接口（含审计事件）。
+- Resolver：`POST /api/v1/generations/resolve` 返回 valid/warning/blocked 诊断与可哈希的不可变计划；`GET /api/v1/capabilities`、`GET /api/v1/compatibility` 提供已落库的目录数据。
+- 生成任务：`POST /api/v1/generations`（按 `clientRequestId` 幂等）、列表/详情、`/preview`、`/download`（ZIP + `X-Artifact-SHA256`）与 `/report`。
+- 构建验证：`POST /api/v1/generations/{id}/verify-build` 与 `GET …/build-verification`（本地模式；Server 模式禁用）。
+- 统一 `{code, message, data, traceId}` 响应、Trace 传播、参数/异常映射与安全响应头。
+- SQLite 本地模式与 PostgreSQL 迁移（校验和迁移器、PostgreSQL advisory lock）。
+- 本地默认绑定回环地址；Server 模式在认证实现前对所有非健康检查接口 fail-closed。
+- Vue 3 仪表盘、设置页与实时 Templates/Providers/Capabilities 目录页读取后端 API；未实现功能是诚实的占位页，不伪造数据。
+- Springdoc OpenAPI UI（`/swagger-ui.html`）与冻结契约
+  [`specs/openapi/forgex-v1.yaml`](specs/openapi/forgex-v1.yaml)。
+
+## 技术基线（已冻结）
+
+Java 21 · Spring Boot 3.5.16 · Maven 3.9.16（Wrapper）· SQLite 3.54.1.0 / PostgreSQL 42.7.11 ·
+FreeMarker 2.3.34 · Vue 3.5.47 · TypeScript 5.9.3 · Vite 7.3.8 · Element Plus 2.14.9 · Pinia 3.0.4
+· Vitest 3.2.7。机器可读版本见 [`catalog/compatibility.yaml`](catalog/compatibility.yaml)。
+
+## 快速开始
+
+前置条件：`JAVA_HOME` 指向 JDK 21，Node.js 22.14，npm 10。
+
+```bash
+# 后端（localhost:8080）
+cd backend
+./mvnw -B -DskipTests package
+"$JAVA_HOME/bin/java" -jar forge-app/target/forge-app-0.1.0-SNAPSHOT.jar
+
+# 前端（另开终端，localhost:5173）
+cd frontend
+npm ci
+npm run dev
+```
+
+打开 <http://127.0.0.1:5173>。Vite 将 `/api` 代理到 `http://127.0.0.1:8080`。本地数据默认位于后端进程
+工作目录下的 `./data`，可通过 `FORGEX_DATA_DIR` 覆盖。
+
+### 测试
+
+```bash
+cd backend && ./mvnw -B verify
+cd frontend && npm run lint && npm run typecheck && npm run test -- --run && npm run build
+```
+
+PostgreSQL 迁移测试使用 Testcontainers；本机无 Docker 时会跳过。跳过不等于通过。
+
+### Server 模式
+
+Server 模式在认证实现前不可用于生产；已接入 PostgreSQL，并保持 fail-closed（仅健康检查可访问）：
+
+```bash
+SPRING_PROFILES_ACTIVE=server \
+FORGEX_DB_URL=jdbc:postgresql://localhost:5432/forgex \
+FORGEX_DB_USERNAME=forgex \
+FORGEX_DB_PASSWORD=... \
+"$JAVA_HOME/bin/java" -jar forge-app/target/forge-app-0.1.0-SNAPSHOT.jar
+```
+
+## 目录结构
+
+```text
+backend/            模块化单体：common、core、repository、storage、api、app、cli、test
+frontend/           Vue 3 按功能组织的应用
+schemas/            冻结的 JSON Schema（Manifest、Catalog、ProjectSpec、GenerationPlan）
+catalog/            官方能力目录与固定版本兼容矩阵
+examples/           规范示例包、项目 fixture 与冲突 fixture
+specs/              ADR、领域模型、解析规则、API 契约、OpenAPI、Sprint 0 冻结记录
+docs/               产品、架构、Provider/Template 规范、安全、运维、开发规范
+roadmap/            产品路线图与发布门禁
+```
+
+依赖方向必须向内：`common <- core <- {repository, storage, api} <- app`。`forge-app` 中的 ArchUnit
+测试强制 common/core 不依赖 Spring、适配器不被上层反向依赖。
+
+## 文档索引
+
+| 入口 | 用途 |
+|---|---|
+| [`CLAUDE.md`](CLAUDE.md) | 不可违反的实现契约 |
+| [`specs/SPRINT0_FREEZE.md`](specs/SPRINT0_FREEZE.md) | Sprint 0 冻结基线与验证证据 |
+| [`specs/DECISIONS.md`](specs/DECISIONS.md) | ADR-001…025 与开放决策结论 |
+| [`specs/DOMAIN_MODEL.md`](specs/DOMAIN_MODEL.md) | 聚合、状态机、信任模型与不变量 |
+| [`specs/RESOLVER_RULES.md`](specs/RESOLVER_RULES.md) | 确定性解析规则与诊断码 |
+| [`specs/UI_WIREFRAMES.md`](specs/UI_WIREFRAMES.md) | 冻结的导航、向导、解析报告与预览线框 |
+| [`schemas/README.md`](schemas/README.md) | Schema 校验与版本策略 |
+| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | 编码规范、命令、CI |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 模块边界与端口/适配器 |
+| [`docs/PROVIDER_SPEC.md`](docs/PROVIDER_SPEC.md) · [`docs/TEMPLATE_SPEC.md`](docs/TEMPLATE_SPEC.md) · [`docs/PROVIDER_AUTHOR_GUIDE.md`](docs/PROVIDER_AUTHOR_GUIDE.md) | 包作者契约与分步作者指南（含离线校验 CLI） |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | 威胁模型与 V1 强制控制 |
+| [`docs/TESTING_ACCEPTANCE.md`](docs/TESTING_ACCEPTANCE.md) | V1 验收门禁 |
+| [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) · [`roadmap/RELEASE_PLAN.md`](roadmap/RELEASE_PLAN.md) | 交付顺序 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 按 Sprint 记录的交付内容 |
+
+## 安全姿态
+
+包内容是**不可信数据**。ForgeX 在导入时校验归档路径、Manifest 与输出路径，不执行包脚本，只从中央
+兼容矩阵解析版本。生成依赖全部固定版本，生成项目不写入真实密钥。构建验证只在用户显式操作后，于一次性
+工作区中运行，使用清理过的环境变量、超时限制与脱敏日志；Server 模式在沙箱 Worker 就绪前禁用。
+Server 模式在认证实现前保持 fail-closed。
+
+## 许可证
+
+ForgeX 使用 [Apache License 2.0](LICENSE)。生成项目代码归用户所有，详见
+[`specs/DECISIONS.md`](specs/DECISIONS.md) 的 ADR-019。

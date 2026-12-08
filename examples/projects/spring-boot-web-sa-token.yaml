@@ -1,0 +1,33 @@
+schemaVersion: "1"
+template:
+  id: org.forgex.template.spring-boot-web
+  versionRange: "1.0.0"
+project:
+  groupId: com.acme
+  artifactId: demo-service
+  name: Demo Service
+  description: Reference fixture for the Sprint 0 provider/template contract.
+  packageName: com.acme.demo
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities:
+  - capability: authentication
+    selection: primary
+    provider:
+      id: org.forgex.auth.sa-token
+      versionRange: "1.0.0"
+    configuration:
+      tokenName: forge-token
+      timeoutSeconds: 86400
+      isConcurrent: true
+      isShare: true
+      tokenStyle: uuid
+      isLog: false
+parameters:
+  serverPort: 8080
+output:
+  fileName: demo-service
+  includeGenerationReport: true

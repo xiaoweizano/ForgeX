@@ -1,0 +1,141 @@
+package dev.forgex.api.packages;
+
+import dev.forgex.core.packages.InstalledPackageRecord;
+import dev.forgex.core.packages.PackageImportResult;
+import dev.forgex.core.packages.PackageType;
+import dev.forgex.core.packages.PackageVersionView;
+import dev.forgex.core.packages.ProviderSummary;
+import dev.forgex.core.packages.TemplateSummary;
+import dev.forgex.core.packages.ports.PackageFileRepository;
+import dev.forgex.core.validator.ValidationDiagnostic;
+import dev.forgex.core.validator.ValidationReportJson;
+import java.util.List;
+import org.springframework.stereotype.Component;
+
+/** Maps core package types to the API DTO shapes from the OpenAPI draft. */
+@Component
+public class PackageDtoMapper {
+
+    private final PackageFileRepository fileRepository;
+
+    public PackageDtoMapper(PackageFileRepository fileRepository) {
+        this.fileRepository = fileRepository;
+    }
+
+    public PackageDtos.DiagnosticDto toDto(ValidationDiagnostic diagnostic) {
+        return new PackageDtos.DiagnosticDto(
+                diagnostic.code(),
+                switch (diagnostic.severity()) {
+                    case ERROR -> "blocked";
+                    case WARNING -> "warning";
+                    case INFO -> "info";
+                },
+                diagnostic.field(),
+                diagnostic.message(),
+                diagnostic.remediation());
+    }
+
+    public List<PackageDtos.DiagnosticDto> diagnostics(InstalledPackageRecord record) {
+        return ValidationReportJson.parse(record.validationReportJson()).stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    public PackageDtos.PackageReportDto toReportDto(PackageImportResult result, PackageType type) {
+        InstalledPackageRecord record = result.record();
+        List<PackageDtos.DiagnosticDto> diagnostics = result.idempotent()
+                ? diagnostics(record)
+                : result.report().diagnostics().stream().map(this::toDto).toList();
+        return new PackageDtos.PackageReportDto(
+                record.instanceId(),
+                type.apiName(),
+                record.packageId(),
+                record.version(),
+                record.name(),
+                record.schemaVersion(),
+                record.validationStatus().name(),
+                record.lifecycleStatus().name(),
+                record.trustLevel().name(),
+                record.archiveSha256(),
+                files(record),
+                record.archiveEntryCount(),
+                diagnostics,
+                record.updatedAt(),
+                result.idempotent());
+    }
+
+    public PackageDtos.PackageReportDto toReportDto(InstalledPackageRecord record, PackageType type) {
+        return new PackageDtos.PackageReportDto(
+                record.instanceId(),
+                type.apiName(),
+                record.packageId(),
+                record.version(),
+                record.name(),
+                record.schemaVersion(),
+                record.validationStatus().name(),
+                record.lifecycleStatus().name(),
+                record.trustLevel().name(),
+                record.archiveSha256(),
+                files(record),
+                record.archiveEntryCount(),
+                diagnostics(record),
+                record.updatedAt(),
+                false);
+    }
+
+    public PackageDtos.PackageSummaryDto toSummaryDto(InstalledPackageRecord record, PackageType type) {
+        return new PackageDtos.PackageSummaryDto(
+                record.instanceId(),
+                type.apiName(),
+                record.packageId(),
+                record.version(),
+                record.validationStatus().name(),
+                record.lifecycleStatus().name(),
+                record.trustLevel().name(),
+                record.updatedAt());
+    }
+
+    public PackageDtos.TemplateSummaryDto toDto(TemplateSummary summary) {
+        return new PackageDtos.TemplateSummaryDto(
+                summary.packageId(),
+                summary.name(),
+                summary.version(),
+                summary.description(),
+                summary.projectKind(),
+                summary.buildSystems(),
+                summary.providesCapabilities(),
+                summary.lifecycleStatus().name(),
+                summary.trustLevel().name());
+    }
+
+    public PackageDtos.ProviderSummaryDto toDto(ProviderSummary summary) {
+        return new PackageDtos.ProviderSummaryDto(
+                summary.packageId(),
+                summary.name(),
+                summary.version(),
+                summary.description(),
+                summary.category(),
+                summary.capabilities(),
+                summary.lifecycleStatus().name(),
+                summary.trustLevel().name());
+    }
+
+    public PackageDtos.PackageVersionDto toDto(PackageVersionView view) {
+        return new PackageDtos.PackageVersionDto(
+                view.instanceId(),
+                view.version(),
+                view.validationStatus().name(),
+                view.lifecycleStatus().name(),
+                view.trustLevel().name(),
+                view.compatibility(),
+                view.createdAt());
+    }
+
+    public PackageDtos.PageMeta toPageMeta(int number, int size, long totalItems, int totalPages) {
+        return new PackageDtos.PageMeta(number, size, totalItems, totalPages);
+    }
+
+    private long files(InstalledPackageRecord record) {
+        return fileRepository.findByInstance(record.instanceId()).size();
+    }
+}

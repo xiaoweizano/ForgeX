@@ -1,0 +1,230 @@
+# ForgeX Full Product Roadmap
+
+This roadmap covers V1 and the planned evolution. Later releases are directional; each phase must pass discovery and architecture review before implementation. Do not interpret future scope as a promise to ship every item.
+
+## Phase 0 — Product and architecture definition
+
+**Goal:** remove ambiguity before implementation.
+
+Deliver:
+- PRD and user journeys.
+- Core domain model.
+- Provider and Template manifest schemas.
+- Capability taxonomy.
+- Dependency/compatibility resolution design.
+- API contract draft.
+- Security threat model.
+- UI wireframes.
+- ADRs and compatibility baseline.
+
+Exit criteria:
+- A sample Sa-Token provider can be represented declaratively.
+- A template can expose slots for provider contributions.
+- Resolver can explain a known conflict.
+- Team agrees on V1 scope and acceptance criteria.
+
+## V1.0 — Useful Java project generation platform
+
+**Goal:** reliably generate and verify useful Java projects.
+
+### V1.0 foundation
+- Vue 3 + TypeScript Web app.
+- Java 21/Spring Boot backend.
+- Modular monolith.
+- SQLite and PostgreSQL adapters.
+- Project wizard and catalog.
+- Java Basic, Spring Boot Web, MyBatis, JPA and enterprise templates.
+- Maven first; Gradle only for verified combinations.
+- FreeMarker rendering.
+- ZIP download.
+
+### V1.0 composition engine
+- Capability/provider separation.
+- Provider/template package registry.
+- ZIP import.
+- Manifest schema validation.
+- Compatibility and dependency resolver.
+- Conflict detection.
+- File collision and structured merge rules.
+- Preview from immutable generation plan.
+- Generation report and history.
+
+### V1.0 initial capabilities/providers
+- Sa-Token and Spring Security authentication.
+- RBAC baseline.
+- MyBatis-Plus, MyBatis, JPA.
+- MySQL/PostgreSQL.
+- Redis/Caffeine.
+- Unified response and global exception handling.
+- Validation, logging and audit.
+- OpenAPI, JUnit 5, Mockito, Docker.
+- MyBatis-Plus Data Scope provider.
+
+### V1.0 quality
+- Generated project build verification.
+- Secure archive handling.
+- No executable provider scripts.
+- Documentation and Docker deployment.
+
+Exit criteria: all P0 acceptance criteria in `TESTING_ACCEPTANCE.md` pass.
+
+## V1.1 — Better template and provider authoring
+
+**Goal:** make extension authoring practical.
+
+Features:
+- Provider/template starter kits.
+- Local package validation command.
+- Better manifest diagnostics.
+- Git source import pinned to commit hash.
+- Package update and rollback UX.
+- Compatibility test harness.
+- Template inheritance (limited and deterministic).
+- More structured merge adapters.
+- Package signing metadata and publisher identity groundwork.
+- Export/import of project profiles.
+
+Exit criteria:
+- An external developer can author, validate, import and use a provider using public docs without modifying ForgeX core.
+
+## V1.2 — Project lifecycle and productivity
+
+**Goal:** support repeatable project creation and maintenance.
+
+Features:
+- CLI using the same core engine.
+- Save/share project profiles.
+- Compare two generation plans.
+- Regenerate selected configuration files with explicit diff preview.
+- Generation history search and artifact retention policies.
+- Git initialization and optional first commit (explicit opt-in).
+- More build profiles and Gradle coverage.
+- Database migration providers and CRUD scaffolding from schema metadata.
+- Improved generated-project smoke tests.
+
+Safety rule: regeneration must never silently overwrite user-modified files. Require diff preview, backup and per-file conflict decisions.
+
+## V1.3 — Local Agent and IDE workflow
+
+**Goal:** safely write generated projects to local directories.
+
+Features:
+- Local Agent with authenticated local communication.
+- User-selected output folder.
+- Preflight file collision detection.
+- Diff/backup before write.
+- Explicit approval before overwrite.
+- CLI-to-agent integration.
+- IDE launch/open-folder integration.
+- Optional generate-into-existing-project mode with conservative rules.
+
+Exit criteria:
+- Agent cannot write outside approved workspace.
+- Every overwrite is previewed and reversible.
+
+## V2.0 — Team and organization platform
+
+**Goal:** enable shared standards across development teams.
+
+Features:
+- User accounts and organization/workspace model.
+- Roles and permissions for catalog administration.
+- Shared templates/providers and private catalogs.
+- Approved package policies.
+- Organization compatibility baselines.
+- Project profile sharing.
+- Audit logs and admin activity.
+- Review/approval workflow for package publication.
+- Team generation history.
+- PostgreSQL-first production profile.
+
+Not included automatically: hosted SaaS billing or public marketplace transactions.
+
+## V2.1 — Enterprise governance
+
+**Goal:** standardize and control project generation at scale.
+
+Features:
+- Policy engine (allowed providers, versions, dependencies, licenses).
+- Approved technology stacks and golden paths.
+- Custom organization templates.
+- Dependency/license/security policy reports.
+- Package signing and verification.
+- SSO/OIDC and LDAP/AD integration.
+- Audit export and retention.
+- Offline/air-gapped package catalog.
+- Private artifact and dependency mirrors.
+- Organization-level compatibility matrix.
+
+## V2.2 — Ecosystem and marketplace
+
+**Goal:** grow a safe extension ecosystem.
+
+Features:
+- Public/community provider and template catalog.
+- Publisher profiles.
+- Search, categories, tags and compatibility filters.
+- Version history and deprecation status.
+- Security and license metadata.
+- Community review and moderation.
+- Curated official packages.
+- Optional private registries.
+
+Marketplace monetization, payments and commercial licensing are separate business decisions and require legal/security review.
+
+## V3.0 — Multi-framework and multi-language generation
+
+**Goal:** generalize the platform beyond Java without weakening the core model.
+
+Potential targets:
+- Kotlin/JVM.
+- Quarkus.
+- Micronaut.
+- Node.js/TypeScript.
+- Python/FastAPI.
+- Go/Gin.
+- .NET.
+- Frontend application templates.
+
+Architecture requirement:
+- Language/framework-specific generators are adapters behind stable core contracts.
+- Capability definitions may be shared only where semantics truly match.
+- Do not force Java-specific dependency logic into generic abstractions.
+
+## V3.1 — AI-assisted project design
+
+**Goal:** help users translate intent into a validated generation plan.
+
+Features:
+- Natural-language requirements intake.
+- Recommended project type and capabilities.
+- Provider comparison and explanation.
+- Compatibility-aware plan proposals.
+- Explain generated architecture and key files.
+- Suggest optional capabilities and security considerations.
+
+Guardrails:
+- AI proposes; Resolver validates.
+- AI cannot bypass conflicts or security policy.
+- User confirms all material selections.
+- No hidden network upload of proprietary project requirements.
+- Record the final deterministic plan independently of model output.
+
+## V3.2 — Advanced generation and lifecycle automation
+
+Potential features:
+- Schema-driven CRUD and domain scaffolding.
+- API/client SDK generation.
+- Event-driven and microservice blueprints.
+- Observability and deployment bundles.
+- Upgrade assistant for generated projects.
+- Template migration tools.
+- Project architecture drift analysis.
+- Optional CI pipeline integration.
+
+## Long-term product direction
+
+ForgeX can evolve from a Java project builder into a governed project engineering platform. The stable foundation remains:
+**Project model + Template + Capability + Provider + Resolver + Generator.**
+
+Do not build a generic workflow engine, online IDE or arbitrary code execution platform unless real user demand justifies the complexity.

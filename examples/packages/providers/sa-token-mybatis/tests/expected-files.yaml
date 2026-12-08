@@ -1,0 +1,32 @@
+schemaVersion: "1"
+description: >-
+  Provider conformance fixture: the full Sa-Token authentication provider against the JPA template.
+selection:
+  template: org.forgex.template.spring-boot-jpa@1.0.0
+  provider: org.forgex.auth.sa-token@2.0.0
+config:
+  tokenName: forge-token
+  timeoutSeconds: 86400
+  maxLoginAttempts: 5
+  lockSeconds: 900
+  minPasswordLength: 10
+expected:
+  dependencyVersionRefs:
+    - sa-token
+    - spring-security-crypto
+  files:
+    - path: src/main/java/com/acme/demo/auth/SaTokenLoginController.java
+      contains:
+        - "POST"
+        - "/api/auth/login"
+        - "StpUtil.login"
+        - "StpUtil.logout"
+    - path: src/main/java/com/acme/demo/auth/SaTokenAccountService.java
+      contains:
+        - "BCryptPasswordEncoder"
+        - "recordFailedAttempt"
+        - "validatePassword"
+    - path: src/main/java/com/acme/demo/auth/SaTokenAccountBootstrap.java
+      contains:
+        - "FORGEX_ADMIN_PASSWORD"
+        - "SecureRandom"

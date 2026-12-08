@@ -1,0 +1,19 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: multi-tool
+  name: Multi Tool
+  description: Multi-module Maven project with a shared core library and an executable app.
+  packageName: com.acme.multi
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.java-multi-module
+  versionRange: 1.0.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities: []
+output:
+  fileName: multi-tool
+  includeGenerationReport: true

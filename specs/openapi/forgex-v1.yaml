@@ -1,0 +1,2101 @@
+openapi: 3.1.0
+info:
+  title: ForgeX API
+  version: 0.1.0-draft
+  description: |
+    Frozen Sprint 0 contract draft for ForgeX `/api/v1`.
+
+    Every response uses the envelope `{code, message, data, traceId}`. Canonical project
+    specification and generation plan schemas are referenced from `schemas/` and remain the
+    source of truth. Resolver outcomes are returned as structured diagnostics.
+
+    Local mode has no platform login and binds to loopback by default. Server mode requires
+    authentication for every endpoint except health; until server authentication is implemented
+    it fails closed with `SERVER_MODE_NOT_READY`. Local mode ignores the security schemes below.
+servers:
+  - url: /
+security:
+  - sessionAuth: []
+  - bearerAuth: []
+tags:
+  - name: System
+  - name: Settings
+  - name: Catalog
+  - name: Packages
+  - name: Generation
+  - name: Profiles
+
+paths:
+  /api/v1/system/health:
+    get:
+      tags: [System]
+      operationId: getHealth
+      summary: Liveness and dependency health
+      description: Public in every mode. Reports database and storage checks without exposing paths or secrets.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/TraceHeader'
+      responses:
+        '200':
+          description: Health snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthEnvelope'
+
+  /api/v1/system/info:
+    get:
+      tags: [System]
+      operationId: getSystemInfo
+      summary: Platform metadata and active catalog versions
+      responses:
+        '200':
+          description: Platform information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InfoEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/system/storage:
+    get:
+      tags: [System]
+      operationId: getStorageDiagnostics
+      summary: Storage diagnostics
+      description: Reports writability and usage by area. Absolute filesystem paths are never returned.
+      responses:
+        '200':
+          description: Storage diagnostics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/settings:
+    get:
+      tags: [Settings]
+      operationId: getSettings
+      summary: Read the safe platform settings view
+      responses:
+        '200':
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Settings]
+      operationId: updateSettings
+      summary: Update mutable platform settings
+      description: Administrator-only in server mode. Secrets are never accepted or returned.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdate'
+      responses:
+        '200':
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/capabilities:
+    get:
+      tags: [Catalog]
+      operationId: listCapabilities
+      summary: List capability definitions from the active catalog
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, planned, deprecated]
+      responses:
+        '200':
+          description: Capability page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapabilityPageEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/templates:
+    get:
+      tags: [Catalog]
+      operationId: listTemplates
+      summary: List enabled template packages
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: projectKind
+          in: query
+          schema:
+            type: string
+            enum: [java-basic, java-multi-module, spring-boot-web, spring-boot-mybatis, spring-boot-jpa, spring-boot-enterprise]
+        - name: buildSystem
+          in: query
+          schema:
+            type: string
+            enum: [maven, gradle]
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Template page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplatePageEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/templates/{templateId}/versions:
+    get:
+      tags: [Catalog]
+      operationId: listTemplateVersions
+      summary: List versions of a template package
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Template version page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateVersionPageEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/providers:
+    get:
+      tags: [Catalog]
+      operationId: listProviders
+      summary: List enabled provider packages
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [identity, authorization, data-access, database, cache, system-foundation, observability, integration, developer-productivity, deployment]
+        - name: capability
+          in: query
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9-]{0,63}$'
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Provider page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderPageEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/providers/{providerId}/versions:
+    get:
+      tags: [Catalog]
+      operationId: listProviderVersions
+      summary: List versions of a provider package
+      parameters:
+        - $ref: '#/components/parameters/ProviderId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Provider version page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderVersionPageEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/providers/{providerId}/configuration-schema:
+    get:
+      tags: [Catalog]
+      operationId: getProviderConfigurationSchema
+      summary: Configuration schema of the enabled provider version
+      description: >
+        Serves the JSON Schema document bundled in the active enabled provider package for wizard
+        configuration forms. Schemas are data, never executable. Returns 404 when the package is
+        unknown, not enabled, or declares no configuration schema.
+      parameters:
+        - $ref: '#/components/parameters/ProviderId'
+      responses:
+        '200':
+          description: Package schema document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageSchemaEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/templates/{templateId}/parameters-schema:
+    get:
+      tags: [Catalog]
+      operationId: getTemplateParametersSchema
+      summary: Parameter schema of the enabled template version
+      description: >
+        Serves the JSON Schema document bundled in the active enabled template package for wizard
+        parameter forms. Returns 404 when the package is unknown, not enabled, or declares no
+        parameter schema.
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      responses:
+        '200':
+          description: Package schema document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageSchemaEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/compatibility:
+    get:
+      tags: [Catalog]
+      operationId: getCompatibility
+      summary: Active compatibility catalog
+      description: Returns pinned versions, licenses and project-family verification status.
+      responses:
+        '200':
+          description: Compatibility summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompatibilityEnvelope'
+
+  /api/v1/packages/providers/import:
+    post:
+      tags: [Packages]
+      operationId: importProviderPackage
+      summary: Import and validate a provider ZIP
+      description: Imported versions are always DISABLED and UNTRUSTED until explicitly enabled.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Imported and validated package
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageReportEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/packages/templates/import:
+    post:
+      tags: [Packages]
+      operationId: importTemplatePackage
+      summary: Import and validate a template ZIP
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Imported and validated package
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageReportEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/packages/{packageType}/{packageId}/validate:
+    post:
+      tags: [Packages]
+      operationId: validatePackage
+      summary: Re-run validation for an installed package version
+      parameters:
+        - $ref: '#/components/parameters/PackageType'
+        - $ref: '#/components/parameters/PackageId'
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 80
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '200':
+          description: Validation report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageReportEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/packages/{packageType}/{packageId}/enable:
+    post:
+      tags: [Packages]
+      operationId: enablePackage
+      summary: Enable a validated package version
+      parameters:
+        - $ref: '#/components/parameters/PackageType'
+        - $ref: '#/components/parameters/PackageId'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageActionRequest'
+      responses:
+        '200':
+          description: Package summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageSummaryEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/packages/{packageType}/{packageId}/disable:
+    post:
+      tags: [Packages]
+      operationId: disablePackage
+      summary: Disable a package version
+      parameters:
+        - $ref: '#/components/parameters/PackageType'
+        - $ref: '#/components/parameters/PackageId'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageActionRequest'
+      responses:
+        '200':
+          description: Package summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageSummaryEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/packages/{packageType}/{packageId}/rollback:
+    post:
+      tags: [Packages]
+      operationId: rollbackPackage
+      summary: Enable a prior valid package version
+      parameters:
+        - $ref: '#/components/parameters/PackageType'
+        - $ref: '#/components/parameters/PackageId'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageActionRequest'
+      responses:
+        '200':
+          description: Package summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageSummaryEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/packages/{packageType}/{packageId}:
+    delete:
+      tags: [Packages]
+      operationId: deletePackage
+      summary: Tombstone a package version
+      description: Logical delete. Blobs referenced by generation history are retained.
+      parameters:
+        - $ref: '#/components/parameters/PackageType'
+        - $ref: '#/components/parameters/PackageId'
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 80
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '200':
+          description: Tombstoned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/generations/resolve:
+    post:
+      tags: [Generation]
+      operationId: resolveGeneration
+      summary: Resolve a project specification without persisting a job
+      description: Returns 200 for valid, warning and blocked outcomes; inspect data.status and data.diagnostics.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+      responses:
+        '200':
+          description: Resolution result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolutionEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/generations:
+    get:
+      tags: [Generation]
+      operationId: listGenerations
+      summary: List generation history
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [CREATED, VALIDATING, RESOLVING, PLANNED, RENDERING, PACKAGING, COMPLETED, BLOCKED, FAILED, CANCELLED]
+      responses:
+        '200':
+          description: Generation page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationPageEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags: [Generation]
+      operationId: createGeneration
+      summary: Create a generation job
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerationRequest'
+      responses:
+        '202':
+          description: Generation job accepted
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationJobEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Resolver blocked generation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/generations/{generationId}:
+    get:
+      tags: [Generation]
+      operationId: getGeneration
+      summary: Get a generation job
+      parameters:
+        - $ref: '#/components/parameters/GenerationId'
+      responses:
+        '200':
+          description: Generation job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationJobEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/generations/{generationId}/preview:
+    get:
+      tags: [Generation]
+      operationId: getGenerationPreview
+      summary: Preview the immutable generation plan
+      description: Available from PLANNED onward. Preview and rendering use the same plan snapshot.
+      parameters:
+        - $ref: '#/components/parameters/GenerationId'
+      responses:
+        '200':
+          description: Preview derived from the plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/generations/{generationId}/download:
+    get:
+      tags: [Generation]
+      operationId: downloadGenerationArtifact
+      summary: Download the generated ZIP
+      parameters:
+        - $ref: '#/components/parameters/GenerationId'
+      responses:
+        '200':
+          description: ZIP artifact
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            X-Artifact-SHA256:
+              schema:
+                type: string
+                pattern: '^[a-f0-9]{64}$'
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          description: Artifact expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/generations/{generationId}/verify-build:
+    post:
+      tags: [Generation]
+      operationId: verifyGenerationBuild
+      summary: Start build verification for a completed generation
+      description: Explicit user action. Local mode runs a constrained subprocess; server mode requires a sandbox worker.
+      parameters:
+        - $ref: '#/components/parameters/GenerationId'
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '202':
+          description: Build verification accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildVerificationEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/generations/{generationId}/report:
+    get:
+      tags: [Generation]
+      operationId: getGenerationReport
+      summary: Generation report
+      parameters:
+        - $ref: '#/components/parameters/GenerationId'
+      responses:
+        '200':
+          description: Generation report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationReportEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/projects:
+    get:
+      tags: [Profiles]
+      operationId: listProjects
+      summary: List saved project profiles
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Project profile page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPageEnvelope'
+    post:
+      tags: [Profiles]
+      operationId: createProject
+      summary: Save a project profile
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreateRequest'
+      responses:
+        '201':
+          description: Created project profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/projects/{projectId}:
+    get:
+      tags: [Profiles]
+      operationId: getProject
+      summary: Get a saved project profile
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Project profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetailEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Profiles]
+      operationId: updateProject
+      summary: Update a saved project profile
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectUpdateRequest'
+      responses:
+        '200':
+          description: Updated project profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Profiles]
+      operationId: deleteProject
+      summary: Delete a project profile
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: FORGEX_SESSION
+      description: Server-mode UI session. State-changing requests also require X-CSRF-Token.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Server-mode API token over TLS.
+
+  parameters:
+    TraceHeader:
+      name: X-Trace-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 64
+        pattern: '^[A-Za-z0-9._-]+$'
+    CsrfHeader:
+      name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for state-changing requests in server session mode.
+      schema:
+        type: string
+        maxLength: 200
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 20
+    PackageType:
+      name: packageType
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [provider, template]
+    PackageId:
+      name: packageId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^(?!.*\.\.)[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$'
+        maxLength: 160
+    TemplateId:
+      name: templateId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^(?!.*\.\.)[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$'
+        maxLength: 160
+    ProviderId:
+      name: providerId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^(?!.*\.\.)[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$'
+        maxLength: 160
+    GenerationId:
+      name: generationId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Authentication required or invalid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Not permitted
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: State or content conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    PayloadTooLarge:
+      description: Upload exceeds limits
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    UnsupportedMediaType:
+      description: Unsupported content type
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ServiceUnavailable:
+      description: Dependency or capability unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code:
+          type: string
+          maxLength: 80
+        message:
+          type: string
+          maxLength: 1000
+        data: {}
+        traceId:
+          type: string
+          minLength: 8
+          maxLength: 64
+
+    ErrorEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ErrorDetails'
+
+    ErrorDetails:
+      type: object
+      properties:
+        violations:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/FieldViolation'
+        diagnostics:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Diagnostic'
+        retryable:
+          type: boolean
+
+    FieldViolation:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          maxLength: 200
+        message:
+          type: string
+          maxLength: 500
+
+    PageMeta:
+      type: object
+      required: [number, size, totalItems, totalPages]
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+
+    HealthEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/HealthResponse'
+
+    HealthResponse:
+      type: object
+      required: [status, version, runtimeMode, startedAt, uptimeSeconds, checks]
+      properties:
+        status:
+          type: string
+          enum: [UP, DEGRADED]
+        version:
+          type: string
+        runtimeMode:
+          type: string
+          enum: [local, server]
+        startedAt:
+          type: string
+          format: date-time
+        uptimeSeconds:
+          type: integer
+          minimum: 0
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthCheck'
+
+    HealthCheck:
+      type: object
+      required: [name, status]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [UP, DOWN, DEGRADED]
+        detail:
+          type: string
+          maxLength: 300
+
+    InfoEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/SystemInfoResponse'
+
+    SystemInfoResponse:
+      type: object
+      required: [platformVersion, runtimeMode, manifestSchemaVersion, catalogVersion, database, storage]
+      properties:
+        platformVersion:
+          type: string
+        runtimeMode:
+          type: string
+          enum: [local, server]
+        manifestSchemaVersion:
+          type: string
+        catalogVersion:
+          type: string
+        generatorVersion:
+          type: string
+        database:
+          $ref: '#/components/schemas/DatabaseInfo'
+        storage:
+          $ref: '#/components/schemas/StorageSummary'
+        buildVerification:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            isolation:
+              type: string
+              enum: [subprocess, sandbox-worker, disabled]
+
+    DatabaseInfo:
+      type: object
+      required: [dialect, status]
+      properties:
+        dialect:
+          type: string
+          enum: [sqlite, postgresql]
+        schemaVersion:
+          type: string
+        status:
+          type: string
+          enum: [UP, DOWN]
+
+    StorageSummary:
+      type: object
+      required: [kind, writable]
+      properties:
+        kind:
+          type: string
+          enum: [filesystem]
+        writable:
+          type: boolean
+        freeBytes:
+          type: integer
+          minimum: 0
+
+    StorageEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StorageDiagnostics'
+
+    StorageDiagnostics:
+      type: object
+      required: [available, writable, areas]
+      properties:
+        available:
+          type: boolean
+        writable:
+          type: boolean
+        totalBytes:
+          type: integer
+          minimum: 0
+        usableBytes:
+          type: integer
+          minimum: 0
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/StorageArea'
+        messages:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+
+    StorageArea:
+      type: object
+      required: [name, fileCount, sizeBytes]
+      properties:
+        name:
+          type: string
+          enum: [packages, workspaces, artifacts, backups, logs]
+        fileCount:
+          type: integer
+          minimum: 0
+        sizeBytes:
+          type: integer
+          minimum: 0
+
+    SettingsEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PlatformSettings'
+
+    PlatformSettings:
+      type: object
+      required: [runtimeMode, artifactRetentionDays, maxPackageArchiveBytes, buildVerificationEnabled]
+      properties:
+        runtimeMode:
+          type: string
+          enum: [local, server]
+        artifactRetentionDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        maxPackageArchiveBytes:
+          type: integer
+          minimum: 1048576
+        maxPackageEntries:
+          type: integer
+          minimum: 1
+        buildVerificationEnabled:
+          type: boolean
+        buildVerificationTimeoutSeconds:
+          type: integer
+          minimum: 30
+          maximum: 3600
+        corsAllowedOrigins:
+          type: array
+          items:
+            type: string
+
+    SettingsUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        artifactRetentionDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        maxPackageArchiveBytes:
+          type: integer
+          minimum: 1048576
+        maxPackageEntries:
+          type: integer
+          minimum: 1
+        buildVerificationEnabled:
+          type: boolean
+        buildVerificationTimeoutSeconds:
+          type: integer
+          minimum: 30
+          maximum: 3600
+        corsAllowedOrigins:
+          type: array
+          items:
+            type: string
+            format: uri
+
+    CapabilitySummary:
+      type: object
+      required: [id, name, description, domain, status, satisfaction, selection, release]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        domain:
+          type: string
+        status:
+          type: string
+          enum: [active, planned, deprecated]
+        satisfaction:
+          type: string
+          enum: [provider-or-template, provider-only, template-only]
+        selection:
+          type: object
+          properties:
+            singlePrimary:
+              type: boolean
+            allowSupporting:
+              type: boolean
+        standardFeatures:
+          type: array
+          items:
+            type: string
+        baselineFeatures:
+          type: array
+          items:
+            type: string
+        release:
+          type: string
+
+    CapabilityPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CapabilitySummary'
+        page:
+          $ref: '#/components/schemas/PageMeta'
+
+    CapabilityPageEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/CapabilityPage'
+
+    TemplateSummary:
+      type: object
+      required: [id, name, version, description, projectKind, buildSystems, lifecycleStatus, trustLevel]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        description:
+          type: string
+        projectKind:
+          type: string
+        buildSystems:
+          type: array
+          items:
+            type: string
+        providesCapabilities:
+          type: array
+          items:
+            type: string
+        lifecycleStatus:
+          type: string
+          enum: [DISABLED, ENABLED]
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+
+    TemplateVersion:
+      type: object
+      required: [instanceId, version, validationStatus, lifecycleStatus, trustLevel]
+      properties:
+        instanceId:
+          type: string
+        version:
+          type: string
+        validationStatus:
+          type: string
+          enum: [PENDING, VALID, INVALID]
+        lifecycleStatus:
+          type: string
+          enum: [DISABLED, ENABLED]
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        compatibility:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+
+    TemplatePage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateSummary'
+        page:
+          $ref: '#/components/schemas/PageMeta'
+
+    TemplateVersionPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateVersion'
+        page:
+          $ref: '#/components/schemas/PageMeta'
+
+    TemplatePageEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/TemplatePage'
+
+    TemplateVersionPageEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/TemplateVersionPage'
+
+    ProviderSummary:
+      type: object
+      required: [id, name, version, description, category, lifecycleStatus, trustLevel]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+        lifecycleStatus:
+          type: string
+          enum: [DISABLED, ENABLED]
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+
+    ProviderVersion:
+      type: object
+      required: [instanceId, version, validationStatus, lifecycleStatus, trustLevel]
+      properties:
+        instanceId:
+          type: string
+        version:
+          type: string
+        validationStatus:
+          type: string
+          enum: [PENDING, VALID, INVALID]
+        lifecycleStatus:
+          type: string
+          enum: [DISABLED, ENABLED]
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        compatibility:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+
+    ProviderPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderSummary'
+        page:
+          $ref: '#/components/schemas/PageMeta'
+
+    ProviderVersionPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderVersion'
+        page:
+          $ref: '#/components/schemas/PageMeta'
+
+    ProviderPageEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ProviderPage'
+
+    ProviderVersionPageEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ProviderVersionPage'
+
+    CompatibilityEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/CompatibilitySummary'
+
+    PackageSchemaEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PackageSchema'
+
+    PackageSchema:
+      type: object
+      required: [packageId, version, manifestField, schema]
+      properties:
+        packageId:
+          type: string
+        version:
+          type: string
+        manifestField:
+          type: string
+          description: Manifest field the document was referenced from (configurationSchema or parametersSchema).
+        schema:
+          type: object
+          additionalProperties: true
+          description: The bundled JSON Schema document, served as data.
+
+    CompatibilitySummary:
+      type: object
+      required: [catalogVersion, updatedAt, platform, artifacts, projectFamilies]
+      properties:
+        catalogVersion:
+          type: string
+        updatedAt:
+          type: string
+          format: date
+        platform:
+          type: object
+          additionalProperties: true
+        artifacts:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        projectFamilies:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    PackageReport:
+      type: object
+      required: [instanceId, packageType, id, version, validationStatus, lifecycleStatus, trustLevel]
+      properties:
+        instanceId:
+          type: string
+        packageType:
+          type: string
+          enum: [provider, template]
+        id:
+          type: string
+        version:
+          type: string
+        name:
+          type: string
+        schemaVersion:
+          type: string
+        validationStatus:
+          type: string
+          enum: [PENDING, VALID, INVALID]
+        lifecycleStatus:
+          type: string
+          enum: [DISABLED, ENABLED]
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        archiveSha256:
+          type: string
+        fileCount:
+          type: integer
+          minimum: 0
+        entryCount:
+          type: integer
+          minimum: 0
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diagnostic'
+        importedAt:
+          type: string
+          format: date-time
+
+    PackageReportEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PackageReport'
+
+    PackageActionRequest:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: string
+          maxLength: 80
+
+    PackageSummary:
+      type: object
+      required: [instanceId, packageType, id, version, validationStatus, lifecycleStatus, trustLevel]
+      properties:
+        instanceId:
+          type: string
+        packageType:
+          type: string
+          enum: [provider, template]
+        id:
+          type: string
+        version:
+          type: string
+        validationStatus:
+          type: string
+          enum: [PENDING, VALID, INVALID]
+        lifecycleStatus:
+          type: string
+          enum: [DISABLED, ENABLED]
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        updatedAt:
+          type: string
+          format: date-time
+
+    PackageSummaryEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PackageSummary'
+
+    Diagnostic:
+      type: object
+      required: [code, severity, message]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]{2,79}$'
+        severity:
+          type: string
+          enum: [blocked, warning, info]
+        message:
+          type: string
+        impact:
+          type: string
+        remediation:
+          type: string
+        relatedSelections:
+          type: array
+          items:
+            type: object
+            properties:
+              capability:
+                type: string
+              providerId:
+                type: string
+              templateId:
+                type: string
+
+    SelectedPackage:
+      type: object
+      required: [id, version, packageSha256, trustLevel]
+      properties:
+        id:
+          type: string
+        version:
+          type: string
+        packageSha256:
+          type: string
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+
+    ResolveRequest:
+      type: object
+      additionalProperties: false
+      required: [spec]
+      properties:
+        spec:
+          $ref: '../../schemas/generation/project-spec.schema.json'
+        acknowledgedWarnings:
+          type: array
+          items:
+            type: string
+
+    ResolutionResult:
+      type: object
+      required: [status, template, projectKind, buildSystem, capabilities, dependencies, fileCount, diagnostics]
+      properties:
+        status:
+          type: string
+          enum: [valid, warning, blocked]
+        template:
+          description: Null when the template itself cannot be resolved; diagnostics explain the block.
+          anyOf:
+            - $ref: '#/components/schemas/SelectedPackage'
+            - type: 'null'
+        projectKind:
+          type: [string, 'null']
+        buildSystem:
+          type: [string, 'null']
+        capabilities:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        dependencies:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        fileCount:
+          type: integer
+          minimum: 0
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diagnostic'
+        acknowledgedWarnings:
+          type: array
+          items:
+            type: string
+
+    ResolutionEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ResolutionResult'
+
+    GenerationRequest:
+      type: object
+      additionalProperties: false
+      required: [spec]
+      properties:
+        spec:
+          $ref: '../../schemas/generation/project-spec.schema.json'
+        acknowledgedWarnings:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        clientRequestId:
+          type: string
+          maxLength: 100
+
+    GenerationJob:
+      type: object
+      required: [id, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [CREATED, VALIDATING, RESOLVING, PLANNED, RENDERING, PACKAGING, COMPLETED, BLOCKED, FAILED, CANCELLED]
+        template:
+          type: object
+          properties:
+            id:
+              type: string
+            version:
+              type: string
+        project:
+          type: object
+          properties:
+            groupId:
+              type: string
+            artifactId:
+              type: string
+            name:
+              type: string
+        planHash:
+          type: string
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diagnostic'
+        artifact:
+          $ref: '#/components/schemas/ArtifactInfo'
+        buildVerification:
+          $ref: '#/components/schemas/BuildVerificationSummary'
+        previewAvailable:
+          type: boolean
+        reportAvailable:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ArtifactInfo:
+      type: object
+      required: [fileName, sha256, sizeBytes, createdAt, expiresAt]
+      properties:
+        fileName:
+          type: string
+        sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        sizeBytes:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        pinned:
+          type: boolean
+
+    BuildVerificationSummary:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [REQUESTED, RUNNING, PASSED, FAILED, TIMED_OUT, CANCELLED, REJECTED]
+        exitCode:
+          type: integer
+        durationMs:
+          type: integer
+          minimum: 0
+        commandProfile:
+          type: string
+        logExcerpt:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+
+    GenerationJobEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/GenerationJob'
+
+    GenerationPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerationJob'
+        page:
+          $ref: '#/components/schemas/PageMeta'
+
+    GenerationPageEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/GenerationPage'
+
+    PreviewEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PreviewResponse'
+
+    PreviewResponse:
+      type: object
+      required: [planHash, tree, files, dependencies, capabilities, diagnostics, configurationChecklist, environmentRequirements, buildCommand]
+      properties:
+        planHash:
+          type: string
+        tree:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              kind:
+                type: string
+                enum: [file, directory]
+              sizeBytes:
+                type: integer
+                minimum: 0
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              content:
+                type: string
+              truncated:
+                type: boolean
+        dependencies:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        capabilities:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diagnostic'
+        configurationChecklist:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              description:
+                type: string
+              sensitive:
+                type: boolean
+        environmentRequirements:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              description:
+                type: string
+              required:
+                type: boolean
+              sensitive:
+                type: boolean
+        buildCommand:
+          type: array
+          items:
+            type: string
+
+    GenerationReportEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/GenerationReport'
+
+    GenerationReport:
+      type: object
+      required: [jobId, planHash, generatorVersion, catalogVersion, template, providers, dependencies, diagnostics, files, completedAt]
+      properties:
+        jobId:
+          type: string
+        planHash:
+          type: string
+        generatorVersion:
+          type: string
+        catalogVersion:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        template:
+          $ref: '#/components/schemas/SelectedPackage'
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectedPackage'
+        dependencies:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diagnostic'
+        acknowledgedWarnings:
+          type: array
+          items:
+            type: string
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              sha256:
+                type: string
+              sizeBytes:
+                type: integer
+        artifact:
+          $ref: '#/components/schemas/ArtifactInfo'
+        buildVerification:
+          $ref: '#/components/schemas/BuildVerificationSummary'
+
+    BuildVerificationEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/BuildVerificationSummary'
+
+    ProjectProfileSummary:
+      type: object
+      required: [id, name, version, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProjectProfileDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProjectProfileSummary'
+        - type: object
+          required: [spec]
+          properties:
+            spec:
+              $ref: '../../schemas/generation/project-spec.schema.json'
+            specSha256:
+              type: string
+
+    ProjectPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectProfileSummary'
+        page:
+          $ref: '#/components/schemas/PageMeta'
+
+    ProjectPageEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ProjectPage'
+
+    ProjectDetailEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ProjectProfileDetail'
+
+    ProjectCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, spec]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        spec:
+          $ref: '../../schemas/generation/project-spec.schema.json'
+
+    ProjectUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, spec, version]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        spec:
+          $ref: '../../schemas/generation/project-spec.schema.json'
+        version:
+          type: integer
+          minimum: 1
+          description: Optimistic concurrency version.

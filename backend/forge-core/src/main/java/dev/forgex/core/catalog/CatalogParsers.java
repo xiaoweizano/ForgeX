@@ -1,0 +1,90 @@
+package dev.forgex.core.catalog;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import dev.forgex.core.packages.Json;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Parses the official {@code catalog/*.yaml} files into immutable catalog models. */
+public final class CatalogParsers {
+
+    private CatalogParsers() {}
+
+    public static String catalogVersion(JsonNode catalogRoot) {
+        return catalogRoot.path("catalogVersion").asText();
+    }
+
+    public static List<CapabilityDefinition> parseCapabilities(JsonNode root, String catalogVersion) {
+        List<CapabilityDefinition> definitions = new ArrayList<>();
+        for (JsonNode node : root.path("capabilities")) {
+            definitions.add(new CapabilityDefinition(
+                    node.path("id").asText(),
+                    node.path("name").asText(),
+                    node.path("description").asText(),
+                    node.path("domain").asText(),
+                    node.path("status").asText("active"),
+                    node.path("satisfaction").asText("provider-only"),
+                    node.path("selection").path("singlePrimary").asBoolean(false),
+                    node.path("selection").path("allowSupporting").asBoolean(false),
+                    stringList(node.path("standardFeatures")),
+                    stringList(node.path("baselineFeatures")),
+                    node.path("release").asText(),
+                    catalogVersion));
+        }
+        return List.copyOf(definitions);
+    }
+
+    public static CompatibilityCatalog parseCompatibility(JsonNode root) {
+        Map<String, CompatibilityCatalog.ArtifactPin> artifacts = new LinkedHashMap<>();
+        for (JsonNode node : root.path("artifacts")) {
+            var pin = new CompatibilityCatalog.ArtifactPin(
+                    node.path("key").asText(),
+                    node.path("groupId").asText(),
+                    node.path("artifactId").asText(),
+                    node.path("version").asText(),
+                    node.path("kind").asText("dependency"),
+                    node.path("usage").asText("generated-project"),
+                    node.path("license").asText(""));
+            artifacts.put(pin.key(), pin);
+        }
+        Map<String, CompatibilityCatalog.ProjectFamily> families = new LinkedHashMap<>();
+        for (JsonNode node : root.path("projectFamilies")) {
+            var family = new CompatibilityCatalog.ProjectFamily(
+                    node.path("id").asText(),
+                    node.path("template").path("id").asText(),
+                    node.path("template").path("version").asText(),
+                    node.path("buildSystem").asText("maven"),
+                    node.hasNonNull("springBootVersion")
+                            ? node.path("springBootVersion").asText()
+                            : null,
+                    node.path("status").asText("declared"));
+            families.put(family.id(), family);
+        }
+        return new CompatibilityCatalog(
+                root.path("catalogVersion").asText(),
+                root.path("updatedAt").asText(),
+                root.path("platform").path("forgeXVersion").asText(),
+                root.path("platform").path("manifestSchemaVersion").asText("1"),
+                root.path("platform").path("java").path("required").asText("21"),
+                stringList(root.path("platform").path("java").path("tested")),
+                stringList(root.path("platform").path("build").path("maven").path("supported")),
+                stringList(root.path("platform").path("build").path("maven").path("tested")),
+                stringList(root.path("platform").path("node").path("tested")),
+                artifacts,
+                families);
+    }
+
+    public static JsonNode parseYaml(byte[] content) {
+        return Json.parseYaml(new String(content, java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static List<String> stringList(JsonNode arrayNode) {
+        List<String> values = new ArrayList<>();
+        if (arrayNode != null && arrayNode.isArray()) {
+            arrayNode.forEach(item -> values.add(item.asText()));
+        }
+        return List.copyOf(values);
+    }
+}

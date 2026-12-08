@@ -1,0 +1,480 @@
+schemaVersion: "1"
+catalogVersion: "2026.12.1"
+updatedAt: "2026-12-05"
+
+# Official capability taxonomy.
+# A capability states an outcome. A provider or, where allowed, a template satisfies it.
+# Providers declare implementations and features; the resolver enforces these definitions.
+capabilities:
+  - id: web
+    name: Web Application
+    description: A running HTTP application with request routing and JSON serialization.
+    domain: system-foundation
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [embedded-http-server, request-routing, json-serialization]
+    baselineFeatures: [embedded-http-server, request-routing, json-serialization]
+    release: V1
+
+  - id: authentication
+    name: Authentication
+    description: Verifies user identity and manages token or session lifecycle. Does not imply row-level data scope.
+    domain: identity
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures:
+      - login
+      - logout
+      - token-validation
+      - session-management
+      - login-lockout
+      - password-policy
+      - captcha
+      - sms-verification
+      - email-verification
+    baselineFeatures: [login, logout, token-validation, session-management]
+    release: V1
+    relatedCapabilities: [authorization, rbac]
+
+  - id: authorization
+    name: API Authorization
+    description: Enforces endpoint-level permissions and permission caches.
+    domain: authorization
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [endpoint-checks, permission-cache]
+    baselineFeatures: [endpoint-checks, permission-cache]
+    release: V1
+    relatedCapabilities: [rbac]
+
+  - id: rbac
+    name: Role-Based Access Control
+    description: Users, roles, departments, menus and permission administration.
+    domain: authorization
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures:
+      - users
+      - roles
+      - permissions
+      - menus
+      - departments
+      - positions
+      - user-role-management
+      - role-menu-management
+      - permission-cache-invalidation
+    baselineFeatures: [users, roles, permissions, user-role-management, role-menu-management]
+    release: V1
+    relatedCapabilities: [authentication]
+
+  - id: data-scope
+    name: Data Scope
+    description: Row-level filtering policies. Independent from authentication and ORM-specific in implementation.
+    domain: data-access
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures:
+      - all-data
+      - current-department
+      - department-and-descendants
+      - explicit-department-set
+      - own-records
+      - rule-precedence
+      - endpoint-exclusions
+      - audit-trail
+    baselineFeatures: [all-data, current-department, department-and-descendants, explicit-department-set, own-records]
+    release: V1
+    relatedCapabilities: [orm, rbac]
+
+  - id: orm
+    name: Object-Relational Mapping
+    description: Persistence mapping and query support.
+    domain: data-access
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [entity-mapping, query-api, transactions, pagination, optimistic-locking]
+    baselineFeatures: [entity-mapping, query-api, transactions, pagination]
+    release: V1
+    relatedCapabilities: [database]
+
+  - id: database
+    name: Relational Database
+    description: JDBC driver, connection pooling and transactional database access.
+    domain: database
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [jdbc-driver, connection-pool, transactions]
+    baselineFeatures: [jdbc-driver, connection-pool, transactions]
+    release: V1
+
+  - id: cache
+    name: Caching
+    description: Application caching, local or distributed.
+    domain: cache
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [cache-abstraction, ttl, eviction]
+    baselineFeatures: [cache-abstraction, ttl, eviction]
+    release: V1
+
+  - id: api-documentation
+    name: API Documentation
+    description: OpenAPI specification and interactive API documentation.
+    domain: developer-productivity
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [openapi-spec, interactive-ui]
+    baselineFeatures: [openapi-spec, interactive-ui]
+    release: V1
+
+  - id: validation
+    name: Request Validation
+    description: Declarative request and parameter validation with structured errors.
+    domain: system-foundation
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [jakarta-validation, request-validation]
+    baselineFeatures: [jakarta-validation, request-validation]
+    release: V1
+
+  - id: unified-response
+    name: Unified API Response
+    description: Consistent response envelope and machine-readable error codes.
+    domain: system-foundation
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [response-envelope, error-code-catalog]
+    baselineFeatures: [response-envelope, error-code-catalog]
+    release: V1
+
+  - id: exception-handling
+    name: Global Exception Handling
+    description: Central exception mapping with validation errors and trace identifiers.
+    domain: system-foundation
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [global-handler, validation-errors, trace-id-errors]
+    baselineFeatures: [global-handler, validation-errors, trace-id-errors]
+    release: V1
+
+  - id: trace-id
+    name: Trace Correlation
+    description: Request-scoped trace identifiers propagated to logs and responses.
+    domain: system-foundation
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [request-trace, log-correlation, response-header]
+    baselineFeatures: [request-trace, log-correlation, response-header]
+    release: V1
+
+  - id: logging
+    name: Application Logging
+    description: Structured application logs with correlation and secret redaction.
+    domain: observability
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [structured-logs, trace-correlation, secret-redaction]
+    baselineFeatures: [structured-logs, trace-correlation, secret-redaction]
+    release: V1
+
+  - id: audit
+    name: Audit Trail
+    description: Login, operation and data-change audit records with masked sensitive fields.
+    domain: observability
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [login-audit, operation-audit, audit-query, sensitive-field-masking]
+    baselineFeatures: [login-audit, operation-audit, audit-query]
+    release: V1
+
+  - id: testing
+    name: Test Foundation
+    description: Unit and integration test foundation including Mockito and optional Testcontainers.
+    domain: developer-productivity
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [junit-5, mockito, testcontainers, integration-tests]
+    baselineFeatures: [junit-5, mockito]
+    release: V1
+
+  - id: docker
+    name: Docker Deployment
+    description: Dockerfile and Compose assets for self-hosted deployment.
+    domain: deployment
+    status: active
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [dockerfile, compose, healthcheck]
+    baselineFeatures: [dockerfile, healthcheck]
+    release: V1
+
+  - id: database-migration
+    name: Database Migration
+    description: Versioned, checksummed database migrations generated into the project.
+    domain: data-access
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [versioned-migrations, schema-history]
+    baselineFeatures: [versioned-migrations, schema-history]
+    release: V1.1
+
+  - id: file-storage
+    name: File Storage
+    description: Local or object-storage backed file upload and download.
+    domain: system-foundation
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [upload, download, metadata, size-limits]
+    baselineFeatures: [upload, download, size-limits]
+    release: V1.1
+
+  - id: scheduled-tasks
+    name: Scheduled Tasks
+    description: Managed scheduled jobs with execution safeguards.
+    domain: system-foundation
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [scheduling, execution-log]
+    baselineFeatures: [scheduling, execution-log]
+    release: V1.1
+
+  - id: rate-limiting
+    name: Rate Limiting
+    description: Request rate limits and quota enforcement.
+    domain: system-foundation
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [request-limits, quota-policies]
+    baselineFeatures: [request-limits]
+    release: V1.1
+
+  - id: idempotency
+    name: Idempotency
+    description: Idempotency keys for write operations.
+    domain: system-foundation
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [idempotency-keys]
+    baselineFeatures: [idempotency-keys]
+    release: V1.1
+
+  - id: i18n
+    name: Internationalization
+    description: Message catalogs and locale handling.
+    domain: system-foundation
+    status: planned
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [message-catalogs, locale-resolution]
+    baselineFeatures: [message-catalogs, locale-resolution]
+    release: V1.1
+
+  - id: import-export
+    name: Import and Export
+    description: CSV and Excel import/export with validation.
+    domain: system-foundation
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [csv, excel, validation-report]
+    baselineFeatures: [csv, validation-report]
+    release: V1.1
+
+  - id: email
+    name: Email Integration
+    description: Outbound email with template-based messages.
+    domain: integration
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [smtp, templates]
+    baselineFeatures: [smtp, templates]
+    release: V1.1
+
+  - id: sms
+    name: SMS Integration
+    description: Outbound SMS through a provider-specific adapter.
+    domain: integration
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [send-sms]
+    baselineFeatures: [send-sms]
+    release: V1.1
+
+  - id: webhook
+    name: Webhooks
+    description: Outbound webhooks with signing and retries.
+    domain: integration
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [outbound-webhooks, signing, retries]
+    baselineFeatures: [outbound-webhooks, retries]
+    release: V1.1
+
+  - id: rest-client
+    name: REST Client
+    description: Typed outbound HTTP client configuration.
+    domain: integration
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [typed-client, timeouts]
+    baselineFeatures: [typed-client, timeouts]
+    release: V1.1
+
+  - id: messaging
+    name: Message Queues
+    description: Publish and consume messages through a message broker.
+    domain: integration
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [publish, consume, error-handling]
+    baselineFeatures: [publish, consume]
+    release: later
+
+  - id: object-storage
+    name: Object Storage
+    description: S3-compatible object storage integration.
+    domain: integration
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [upload, download, presigned-urls]
+    baselineFeatures: [upload, download]
+    release: later
+
+  - id: metrics
+    name: Metrics
+    description: Application and business metrics exposition.
+    domain: observability
+    status: planned
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: true
+    standardFeatures: [health-metrics, custom-metrics]
+    baselineFeatures: [health-metrics]
+    release: V1.1
+
+  - id: distributed-tracing
+    name: Distributed Tracing
+    description: OpenTelemetry trace propagation.
+    domain: observability
+    status: planned
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [otel-export, trace-propagation]
+    baselineFeatures: [otel-export, trace-propagation]
+    release: V1.1
+
+  - id: ci-pipeline
+    name: CI Pipeline
+    description: Generated CI workflow for build and test.
+    domain: deployment
+    status: planned
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [build-workflow, test-workflow]
+    baselineFeatures: [build-workflow, test-workflow]
+    release: V1.1
+
+  - id: reverse-proxy
+    name: Reverse Proxy
+    description: Reverse proxy and TLS termination examples.
+    domain: deployment
+    status: planned
+    satisfaction: provider-or-template
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [proxy-config, tls-config]
+    baselineFeatures: [proxy-config]
+    release: V1.1

@@ -1,0 +1,15 @@
+schemaVersion: "1"
+selection:
+  template: org.forgex.template.spring-boot-web@1.0.0
+  provider: org.forgex.documentation.springdoc@1.0.0
+config:
+  uiPath: swagger-ui
+  sortAlphabetically: true
+expected:
+  dependencyVersionRefs:
+    - springdoc-openapi-starter-webmvc-ui
+  files:
+    - path: src/main/java/com/acme/demo/docs/OpenApiDocumentationConfig.java
+      contains:
+        - "OpenAPI"
+        - "new Info()"

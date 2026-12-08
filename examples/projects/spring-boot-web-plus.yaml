@@ -1,0 +1,19 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: plus-web
+  name: Plus Web
+  description: Spring Boot web service generated from an inheriting template.
+  packageName: com.acme.plus
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.spring-boot-web-plus
+  versionRange: 1.0.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities: []
+output:
+  fileName: plus-web
+  includeGenerationReport: true

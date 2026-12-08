@@ -1,0 +1,24 @@
+schemaVersion: "1"
+selection:
+  template: org.forgex.template.spring-boot-mybatis@1.2.0
+  provider: org.forgex.data-scope.mybatis-plus@1.2.0
+config:
+  tableAlias: t
+  departmentColumn: dept_id
+  ownerColumn: create_by
+  enabled: true
+expected:
+  dependencyVersionRefs:
+    - mybatis-plus-jsqlparser
+  files:
+    - path: src/main/java/com/acme/scoped/datascope/DataScopeConditionBuilder.java
+      contains:
+        - "OWN_RECORDS"
+        - "failClosed"
+    - path: src/main/java/com/acme/scoped/datascope/MybatisPlusDataScopeConfig.java
+      contains:
+        - "DataPermissionInterceptor"
+    - path: src/test/java/com/acme/scoped/datascope/DataScopeStrategiesTest.java
+      contains:
+        - "ownRecordsRestrictsToTheAccount"
+        - "missingScopeFailsClosed"

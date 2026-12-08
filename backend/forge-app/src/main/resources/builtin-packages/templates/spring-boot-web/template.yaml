@@ -1,0 +1,118 @@
+schemaVersion: "1"
+id: org.forgex.template.spring-boot-web
+name: Spring Boot Web
+version: 1.0.0
+description: >-
+  Baseline single-module Spring Boot web application template. It provides a runnable
+  application, a Maven build, a test foundation and named slots for provider contributions.
+  The template intentionally forces no persistence, authentication or other optional
+  capability into the generated project.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/spring-boot-web
+projectKind: spring-boot-web
+buildSystems:
+  - maven
+providesCapabilities:
+  - web
+requiredCapabilities: []
+optionalCapabilities:
+  - validation
+  - unified-response
+  - exception-handling
+  - trace-id
+  - logging
+  - testing
+  - api-documentation
+  - authentication
+  - authorization
+  - rbac
+  - data-scope
+  - orm
+  - database
+  - cache
+  - audit
+  - docker
+parametersSchema: schemas/parameters.schema.json
+dependencies:
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-web
+    versionRef: spring-boot-starter-web
+    reason: Embedded HTTP server and Spring MVC runtime baseline.
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-validation
+    versionRef: spring-boot-starter-validation
+    reason: Request validation baseline used by the generated application.
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-test
+    versionRef: spring-boot-starter-test
+    scope: test
+    reason: JUnit 5 and Spring Boot test support for the generated project.
+files:
+  - source: files/pom.xml.ftl
+    target: pom.xml
+    strategy: create
+  - source: files/.gitignore
+    target: .gitignore
+    strategy: create
+  - source: files/.editorconfig
+    target: .editorconfig
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/src/main/java/Application.java.ftl
+    target: src/main/java/${packagePath}/Application.java
+    strategy: create
+  - source: files/src/main/resources/application.yml.ftl
+    target: src/main/resources/application.yml
+    strategy: create
+  - source: files/src/test/java/ApplicationTests.java.ftl
+    target: src/test/java/${packagePath}/ApplicationTests.java
+    strategy: create
+slots:
+  - id: dependencies
+    kind: maven-dependencies
+    target: pom.xml
+    merge: structured-merge
+    description: Maven dependency entries from the template and selected providers.
+  - id: application-config
+    kind: config-yaml
+    target: src/main/resources/application.yml
+    merge: structured-merge
+    description: YAML configuration fragments merged into the application configuration.
+  - id: source
+    kind: files
+    targetRoot: src/main/java
+    merge: create
+    description: Java source files contributed by providers.
+  - id: resources
+    kind: files
+    targetRoot: src/main/resources
+    merge: create
+    description: Resource files contributed by providers.
+  - id: tests
+    kind: files
+    targetRoot: src/test/java
+    merge: create
+    description: Test sources contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the generated README.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=0.1.0 <1.0.0"

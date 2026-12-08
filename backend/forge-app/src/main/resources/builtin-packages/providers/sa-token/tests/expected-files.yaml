@@ -1,0 +1,31 @@
+schemaVersion: "1"
+selection:
+  template: org.forgex.template.spring-boot-web@1.0.0
+  provider: org.forgex.auth.sa-token@1.0.0
+config:
+  tokenName: forge-token
+  timeoutSeconds: 86400
+  isConcurrent: true
+  isShare: true
+  tokenStyle: uuid
+  isLog: false
+expected:
+  dependencyVersionRefs:
+    - sa-token
+  files:
+    - path: src/main/java/com/acme/demo/auth/SaTokenAuthenticationConfig.java
+      contains:
+        - "class SaTokenAuthenticationConfig"
+        - "StpUtil.checkLogin()"
+        - "addPathPatterns(\"/api/**\")"
+  mergedConfig:
+    path: src/main/resources/application.yml
+    contains:
+      - "sa-token:"
+      - "token-name: \"forge-token\""
+      - "timeout: 86400"
+  documentation:
+    path: README.md
+    contains:
+      - "forgex:begin:org.forgex.auth.sa-token"
+      - "Sa-Token"

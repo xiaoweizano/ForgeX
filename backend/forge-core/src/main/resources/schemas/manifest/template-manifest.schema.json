@@ -1,0 +1,393 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:schema:template-manifest:1",
+  "title": "ForgeX Template Manifest (schemaVersion 1)",
+  "description": "Declarative metadata for a ForgeX template package. A template declares its project shape, base output files, extension slots and parameter schema. Unknown fields are rejected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "version",
+    "description",
+    "license",
+    "maintainers",
+    "projectKind",
+    "buildSystems",
+    "parametersSchema",
+    "compatibility",
+    "files",
+    "slots",
+    "minimumForgeXVersion"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "id": { "$ref": "#/$defs/packageId" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "version": { "$ref": "#/$defs/semver" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "license": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "maintainers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/maintainer" }
+    },
+    "links": { "$ref": "#/$defs/links" },
+    "projectKind": {
+      "type": "string",
+      "enum": [
+        "java-basic",
+        "java-multi-module",
+        "spring-boot-web",
+        "spring-boot-web-jpa",
+        "spring-boot-mybatis",
+        "spring-boot-jpa",
+        "spring-boot-enterprise"
+      ],
+      "description": "Known project families. Adding a kind is an additive schema revision (manifest schema version 1 stays compatible)."
+    },
+    "buildSystems": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": ["maven", "gradle"] }
+    },
+    "providesCapabilities": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/capabilityId" },
+      "description": "Capabilities structurally provided by the template itself, for example web for spring-boot-web. These are not provider-specific business implementations."
+    },
+    "requiredCapabilities": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/requiredCapability" }
+    },
+    "optionalCapabilities": {
+      "type": "array",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/capabilityId" }
+    },
+    "parametersSchema": {
+      "$ref": "#/$defs/packageRelativePath",
+      "description": "Package-relative path to the JSON Schema for template parameters."
+    },
+    "dependencies": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/mavenDependency" }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/outputFile" }
+    },
+    "slots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/slot" }
+    },
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixtureParameters", "expectedTree"],
+      "properties": {
+        "fixtureParameters": { "$ref": "#/$defs/packageRelativePath" },
+        "expectedTree": { "$ref": "#/$defs/packageRelativePath" }
+      }
+    },
+    "compatibility": { "$ref": "#/$defs/compatibility" },
+    "minimumForgeXVersion": { "$ref": "#/$defs/versionRange" },
+    "deprecation": { "$ref": "#/$defs/deprecation" },
+    "extends": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "versionRange"],
+      "description": "Single-level inheritance: the child template layers its files and slots on top of the parent template. The parent must not extend another template, and the child must redeclare everything it provides.",
+      "properties": {
+        "id": { "$ref": "#/$defs/packageId" },
+        "versionRange": { "$ref": "#/$defs/versionRange" }
+      }
+    }
+  },
+  "$defs": {
+    "packageId": {
+      "type": "string",
+      "maxLength": 160,
+      "pattern": "^(?!.*\\.\\.)[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$"
+    },
+    "semver": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "versionRange": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^(?! )[0-9A-Za-z.*+^~<>=|-](?:[0-9A-Za-z.*+^~<>=| -]{0,78}[0-9A-Za-z.*+^~<>=|-])?$"
+    },
+    "exactVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "capabilityId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "featureId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "slotId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "packageRelativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*/$)[A-Za-z0-9._/-]+$"
+    },
+    "outputPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*/$)(?:[A-Za-z0-9._/-]|\\$\\{(?:packagePath|artifactId)\\})+$"
+    },
+    "maintainer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200, "format": "email" },
+        "url": { "type": "string", "maxLength": 500, "format": "uri" }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "homepage": { "type": "string", "maxLength": 500, "format": "uri" },
+        "source": { "type": "string", "maxLength": 500, "format": "uri" },
+        "documentation": { "type": "string", "maxLength": 500, "format": "uri" }
+      }
+    },
+    "requiredCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability"],
+      "properties": {
+        "capability": { "$ref": "#/$defs/capabilityId" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/featureId" },
+          "description": "If present, the selected implementation must declare all of these features."
+        }
+      }
+    },
+    "mavenDependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groupId", "artifactId"],
+      "properties": {
+        "groupId": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "artifactId": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "versionRef": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z][a-z0-9.-]*$"
+        },
+        "version": { "$ref": "#/$defs/exactVersion" },
+        "scope": {
+          "type": "string",
+          "enum": ["compile", "runtime", "provided", "test", "import"],
+          "default": "compile"
+        },
+        "optional": { "type": "boolean", "default": false },
+        "type": { "type": "string", "enum": ["jar", "pom"], "default": "jar" },
+        "classifier": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "exclusions": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["groupId", "artifactId"],
+            "properties": {
+              "groupId": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "artifactId": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              }
+            }
+          }
+        },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 }
+      },
+      "oneOf": [
+        { "required": ["versionRef"], "not": { "required": ["version"] } },
+        { "required": ["version"], "not": { "required": ["versionRef"] } }
+      ]
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["java", "buildTools"],
+      "properties": {
+        "java": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/versionRange" }
+        },
+        "springBoot": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/versionRange" }
+        },
+        "buildTools": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "versions"],
+            "properties": {
+              "id": { "type": "string", "enum": ["maven", "gradle"] },
+              "versions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": { "$ref": "#/$defs/versionRange" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "outputFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target", "strategy"],
+      "properties": {
+        "source": { "$ref": "#/$defs/packageRelativePath" },
+        "target": { "$ref": "#/$defs/outputPath" },
+        "strategy": {
+          "type": "string",
+          "const": "create",
+          "description": "Base template files may only create new paths. Providers may contribute replacements or merges through declared slots."
+        }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "merge"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slotId" },
+        "kind": {
+          "type": "string",
+          "enum": ["maven-dependencies", "config-yaml", "files", "documentation"]
+        },
+        "target": {
+          "$ref": "#/$defs/outputPath",
+          "description": "Target file for dependency, configuration and documentation slots."
+        },
+        "targetRoot": {
+          "$ref": "#/$defs/outputPath",
+          "description": "Root directory for file slots. Provider contribution targets are relative to this root."
+        },
+        "merge": {
+          "type": "string",
+          "enum": ["structured-merge", "create", "append-block"]
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "files" } },
+            "required": ["kind"]
+          },
+          "then": { "required": ["targetRoot"], "not": { "required": ["target"] } },
+          "else": { "required": ["target"], "not": { "required": ["targetRoot"] } }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "maven-dependencies" } },
+            "required": ["kind"]
+          },
+          "then": { "properties": { "merge": { "const": "structured-merge" } } }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "config-yaml" } },
+            "required": ["kind"]
+          },
+          "then": { "properties": { "merge": { "const": "structured-merge" } } }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "files" } },
+            "required": ["kind"]
+          },
+          "then": { "properties": { "merge": { "const": "create" } } }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "documentation" } },
+            "required": ["kind"]
+          },
+          "then": { "properties": { "merge": { "const": "append-block" } } }
+        }
+      ]
+    },
+    "deprecation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "message"],
+      "properties": {
+        "status": { "type": "string", "enum": ["deprecated", "retired"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "replacementId": { "$ref": "#/$defs/packageId" },
+        "replacementVersion": { "$ref": "#/$defs/versionRange" }
+      }
+    }
+  }
+}

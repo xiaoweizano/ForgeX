@@ -1,0 +1,26 @@
+schemaVersion: "1"
+selection:
+  template: org.forgex.template.spring-boot-jpa@1.0.0
+  provider: org.forgex.auth.spring-security@1.0.0
+config:
+  sessionTimeoutMinutes: 720
+  maxLoginAttempts: 5
+  lockSeconds: 900
+  minPasswordLength: 10
+expected:
+  dependencyVersionRefs:
+    - spring-boot-starter-security
+  files:
+    - path: src/main/java/com/acme/secure/auth/SpringSecurityAuthenticationConfig.java
+      contains:
+        - "SecurityFilterChain"
+        - "SessionCreationPolicy.IF_REQUIRED"
+        - "/api/auth/login"
+    - path: src/main/java/com/acme/secure/auth/SpringSecurityLoginController.java
+      contains:
+        - "securityContextRepository.saveContext"
+        - "session.invalidate"
+    - path: src/main/java/com/acme/secure/auth/SpringSecurityExceptionHandler.java
+      contains:
+        - "AccessDeniedException"
+        - "AuthenticationException"

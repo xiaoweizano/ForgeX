@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:example:provider:caffeine:configuration:1",
+  "title": "Caffeine local cache configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "maximumSize": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 10000000,
+      "default": 1000,
+      "description": "Maximum number of entries per cache."
+    },
+    "expireAfterWriteSeconds": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 86400,
+      "default": 600,
+      "description": "Time-to-live for written entries."
+    }
+  },
+  "required": []
+}

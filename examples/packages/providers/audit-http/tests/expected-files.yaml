@@ -1,0 +1,20 @@
+schemaVersion: "1"
+selection:
+  template: org.forgex.template.spring-boot-jpa@1.0.0
+  provider: org.forgex.audit.http@1.0.0
+config:
+  loginPath: /api/auth/login
+  retentionDays: 180
+  maskedParameters: password,passwordHash,token,secret
+expected:
+  files:
+    - path: src/main/java/com/acme/secure/audit/HttpAuditInterceptor.java
+      contains:
+        - "afterCompletion"
+        - "login"
+    - path: src/main/java/com/acme/secure/audit/AuditQueryController.java
+      contains:
+        - "/api/audit/records"
+    - path: src/main/java/com/acme/secure/audit/AuditService.java
+      contains:
+        - "mask"

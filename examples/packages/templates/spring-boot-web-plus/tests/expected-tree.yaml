@@ -1,0 +1,10 @@
+schemaVersion: "1"
+files:
+  - path: .gitignore
+  - path: Dockerfile
+  - path: OPERATIONS.md
+  - path: README.md
+  - path: pom.xml
+  - path: src/main/java/com/acme/plus/Application.java
+  - path: src/main/resources/application.yml
+  - path: src/test/java/com/acme/plus/ApplicationTests.java

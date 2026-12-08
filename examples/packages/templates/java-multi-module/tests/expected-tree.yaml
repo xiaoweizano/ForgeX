@@ -1,0 +1,10 @@
+schemaVersion: "1"
+files:
+  - path: .gitignore
+  - path: README.md
+  - path: app/pom.xml
+  - path: app/src/main/java/com/acme/multi/app/Main.java
+  - path: core/pom.xml
+  - path: core/src/main/java/com/acme/multi/core/Core.java
+  - path: core/src/test/java/com/acme/multi/core/CoreTest.java
+  - path: pom.xml

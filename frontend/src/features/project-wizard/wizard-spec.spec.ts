@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest'
+import {
+  applySchemaDefaults,
+  buildSpec,
+  derivePackageName,
+  emptyDraft,
+  INFRASTRUCTURE_DOMAINS,
+  schemaFields,
+  validateStep,
+  WIZARD_STEPS,
+} from './wizard-spec'
+
+function validDraft() {
+  const draft = emptyDraft()
+  draft.templateId = 'org.forgex.template.spring-boot-web'
+  draft.templateVersion = '1.0.0'
+  draft.groupId = 'com.acme'
+  draft.artifactId = 'demo-service'
+  draft.projectName = 'Demo Service'
+  draft.packageName = 'com.acme.demo'
+  draft.projectVersion = '0.1.0-SNAPSHOT'
+  draft.toolVersion = '3.9.x'
+  return draft
+}
+
+describe('WIZARD_STEPS', () => {
+  it('keeps the ten frozen steps in four phases', () => {
+    expect(WIZARD_STEPS).toHaveLength(10)
+    expect(WIZARD_STEPS.map((step) => step.phase)).toEqual([
+      'Compose',
+      'Compose',
+      'Compose',
+      'Capabilities',
+      'Capabilities',
+      'Capabilities',
+      'Capabilities',
+      'Review',
+      'Generate',
+      'Generate',
+    ])
+  })
+})
+
+describe('derivePackageName', () => {
+  it('joins valid group segments with the sanitized artifact id', () => {
+    expect(derivePackageName('com.acme', 'demo-service')).toBe('com.acme.demoservice')
+    expect(derivePackageName('com.example.apps', 'web_api')).toBe('com.example.apps.web_api')
+  })
+
+  it('returns empty for invalid segments', () => {
+    expect(derivePackageName('1invalid', 'demo')).toBe('')
+    expect(derivePackageName('com.acme', '')).toBe('')
+  })
+})
+
+describe('validateStep', () => {
+  it('requires a template on the first step', () => {
+    expect(validateStep('template', emptyDraft())).not.toHaveLength(0)
+    expect(validateStep('template', validDraft())).toHaveLength(0)
+  })
+
+  it('reports metadata problems without deciding compatibility', () => {
+    const draft = validDraft()
+    draft.artifactId = 'Bad Artifact'
+    const hints = validateStep('metadata', draft)
+    expect(hints.some((hint) => hint.includes('Artifact'))).toBe(true)
+  })
+
+  it('requires a maven tool version', () => {
+    const draft = validDraft()
+    draft.toolVersion = ' '
+    expect(validateStep('runtime', draft)).not.toHaveLength(0)
+  })
+
+  it('never blocks capability or provider steps on the client', () => {
+    expect(validateStep('capabilities', emptyDraft())).toHaveLength(0)
+    expect(validateStep('providers', emptyDraft())).toHaveLength(0)
+    expect(validateStep('configuration', emptyDraft())).toHaveLength(0)
+  })
+})
+
+describe('buildSpec', () => {
+  it('builds a schema-shaped spec with sorted configuration keys', () => {
+    const draft = validDraft()
+    draft.description = '  A demo service  '
+    draft.capabilities = [
+      {
+        capability: 'authentication',
+        selection: 'primary',
+        providerId: 'org.forgex.auth.sa-token',
+        providerVersionRange: '1.0.0',
+        configuration: { timeoutSeconds: 86400, tokenName: 'forge-token' },
+      },
+    ]
+    const spec = buildSpec(draft) as Record<string, unknown>
+    expect(spec.schemaVersion).toBe('1')
+    expect(spec.template).toEqual({ id: draft.templateId, versionRange: '1.0.0' })
+    expect((spec.project as Record<string, unknown>).description).toBe('A demo service')
+    expect(spec.build).toEqual({ system: 'maven', toolVersion: '3.9.x' })
+    const capabilityEntry = (spec.capabilities as Array<Record<string, unknown>>)[0]
+    expect(capabilityEntry.provider).toEqual({
+      id: 'org.forgex.auth.sa-token',
+      versionRange: '1.0.0',
+    })
+    expect(Object.keys(capabilityEntry.configuration as Record<string, unknown>)).toEqual([
+      'timeoutSeconds',
+      'tokenName',
+    ])
+  })
+
+  it('omits capabilities without a provider assignment', () => {
+    const draft = validDraft()
+    draft.capabilities = [
+      {
+        capability: 'cache',
+        selection: 'primary',
+        providerId: null,
+        providerVersionRange: null,
+        configuration: {},
+      },
+    ]
+    const spec = buildSpec(draft) as Record<string, unknown>
+    expect((spec.capabilities as unknown[]).length).toBe(0)
+  })
+
+  it('returns null while the template is missing', () => {
+    expect(buildSpec(emptyDraft())).toBeNull()
+  })
+})
+
+describe('applySchemaDefaults', () => {
+  it('fills defaults without overwriting existing values', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        tokenName: { type: 'string', default: 'forge-token' },
+        timeoutSeconds: { type: 'integer', default: 86400 },
+        keepMe: { type: 'string', default: 'nope' },
+      },
+    }
+    const result = applySchemaDefaults(schema, { keepMe: 'yes' })
+    expect(result).toEqual({ keepMe: 'yes', tokenName: 'forge-token', timeoutSeconds: 86400 })
+  })
+
+  it('tolerates a missing schema', () => {
+    expect(applySchemaDefaults(null, { a: 1 })).toEqual({ a: 1 })
+    expect(applySchemaDefaults({}, {})).toEqual({})
+  })
+})
+
+describe('schemaFields', () => {
+  it('lists declared properties in schema order', () => {
+    const schema = {
+      properties: {
+        alpha: { type: 'string' },
+        beta: { type: 'integer' },
+      },
+    }
+    expect(schemaFields(schema).map((field) => field.key)).toEqual(['alpha', 'beta'])
+    expect(schemaFields(null)).toEqual([])
+  })
+})
+
+describe('INFRASTRUCTURE_DOMAINS', () => {
+  it('covers database, cache and deployment', () => {
+    expect([...INFRASTRUCTURE_DOMAINS].sort()).toEqual(['cache', 'database', 'deployment'])
+  })
+})

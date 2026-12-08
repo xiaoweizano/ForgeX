@@ -1,0 +1,96 @@
+schemaVersion: "1"
+id: org.forgex.data-scope.mybatis-plus
+name: MyBatis-Plus Data Scope
+version: 1.2.0
+description: >-
+  Row-level data scope for MyBatis-Plus: ALL, CURRENT_DEPARTMENT, DEPARTMENT_AND_DESCENDANTS,
+  EXPLICIT_DEPARTMENTS and OWN_RECORDS, applied by rewriting SELECT/UPDATE/DELETE conditions with
+  JSqlParser through MyBatis-Plus's DataPermissionInterceptor. ORM-specific by design; it does not
+  claim JPA or ORM-neutral SQL interception.
+category: data-access
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/data-scope-mybatis-plus
+license: Apache-2.0
+capabilities:
+  - id: data-scope
+    level: implementation
+    selection: primary
+    configurationRequired: true
+    features:
+      - all-data
+      - current-department
+      - department-and-descendants
+      - explicit-department-set
+      - own-records
+      - rule-precedence
+      - endpoint-exclusions
+      - audit-trail
+requires:
+  - capability: orm
+    reason: This provider is implemented with MyBatis-Plus interceptors and JSqlParser.
+  - capability: authentication
+    reason: The scope is derived from the current logged-in account.
+dependencies:
+  - groupId: com.baomidou
+    artifactId: mybatis-plus-jsqlparser
+    versionRef: mybatis-plus-jsqlparser
+    reason: MyBatis-Plus SQL interception for 3.5.9+ requires the optional JSqlParser module.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - application-config
+    - source
+    - tests
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/data-scope.yml.ftl
+      strategy: structured-merge
+    - slot: tests
+      source: templates/tests/DataScopeStrategiesTest.java.ftl
+      target: "${packagePath}/datascope/DataScopeStrategiesTest.java"
+      strategy: create
+    - slot: source
+      source: templates/source/DataScopeContext.java.ftl
+      target: "${packagePath}/datascope/DataScopeContext.java"
+      strategy: create
+    - slot: source
+      source: templates/source/DataScopeIgnore.java.ftl
+      target: "${packagePath}/datascope/DataScopeIgnore.java"
+      strategy: create
+    - slot: source
+      source: templates/source/DataScopeConditionBuilder.java.ftl
+      target: "${packagePath}/datascope/DataScopeConditionBuilder.java"
+      strategy: create
+    - slot: source
+      source: templates/source/MybatisPlusDataScopeConfig.java.ftl
+      target: "${packagePath}/datascope/MybatisPlusDataScopeConfig.java"
+      strategy: create
+    - slot: source
+      source: templates/source/DataScopeFilter.java.ftl
+      target: "${packagePath}/datascope/DataScopeFilter.java"
+      strategy: create
+    - slot: source
+      source: templates/source/DataScopeController.java.ftl
+      target: "${packagePath}/datascope/DataScopeController.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

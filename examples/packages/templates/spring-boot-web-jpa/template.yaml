@@ -1,0 +1,125 @@
+schemaVersion: "1"
+id: org.forgex.template.spring-boot-web-jpa
+name: Spring Boot Web + JPA
+version: 1.0.0
+description: >-
+  Single-module Spring Boot web application with Spring Data JPA and an embedded H2 database for
+  development. Production databases are contributed by database providers, not by the template.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/spring-boot-web-jpa
+projectKind: spring-boot-web-jpa
+buildSystems:
+  - maven
+providesCapabilities:
+  - web
+  - orm
+  - database
+requiredCapabilities: []
+optionalCapabilities:
+  - validation
+  - unified-response
+  - exception-handling
+  - trace-id
+  - logging
+  - testing
+  - authentication
+  - authorization
+  - rbac
+  - data-scope
+  - cache
+  - audit
+  - api-documentation
+  - docker
+parametersSchema: schemas/parameters.schema.json
+dependencies:
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-web
+    versionRef: spring-boot-starter-web
+    reason: Embedded HTTP server and Spring MVC runtime.
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-data-jpa
+    versionRef: spring-boot-starter-data-jpa
+    reason: JPA entities and Spring Data repositories.
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-validation
+    versionRef: spring-boot-starter-validation
+    reason: Bean validation for request payloads.
+  - groupId: com.h2database
+    artifactId: h2
+    versionRef: h2
+    scope: runtime
+    reason: Embedded development database; production drivers come from database providers.
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-test
+    versionRef: spring-boot-starter-test
+    scope: test
+    reason: JUnit 5 and Spring Boot test support.
+files:
+  - source: files/pom.xml.ftl
+    target: pom.xml
+    strategy: create
+  - source: files/.gitignore
+    target: .gitignore
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/src/main/java/Application.java.ftl
+    target: src/main/java/${packagePath}/Application.java
+    strategy: create
+  - source: files/src/main/resources/application.yml.ftl
+    target: src/main/resources/application.yml
+    strategy: create
+  - source: files/src/main/resources/schema.sql
+    target: src/main/resources/schema.sql
+    strategy: create
+  - source: files/src/test/java/ApplicationTests.java.ftl
+    target: src/test/java/${packagePath}/ApplicationTests.java
+    strategy: create
+slots:
+  - id: dependencies
+    kind: maven-dependencies
+    target: pom.xml
+    merge: structured-merge
+    description: Maven dependency entries resolved by the plan.
+  - id: application-config
+    kind: config-yaml
+    target: src/main/resources/application.yml
+    merge: structured-merge
+    description: YAML configuration fragments from selected providers.
+  - id: source
+    kind: files
+    targetRoot: src/main/java
+    merge: create
+    description: Java sources contributed by providers.
+  - id: resources
+    kind: files
+    targetRoot: src/main/resources
+    merge: create
+    description: Resource files contributed by providers.
+  - id: tests
+    kind: files
+    targetRoot: src/test/java
+    merge: create
+    description: Test sources contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the README.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=0.6.0 <1.0.0"

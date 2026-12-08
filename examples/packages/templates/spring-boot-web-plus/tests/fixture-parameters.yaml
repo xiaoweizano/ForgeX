@@ -1,0 +1,14 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: plus-service
+  name: Plus Service
+  packageName: com.acme.plus
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+parameters:
+  serverPort: 8080
+build:
+  system: maven
+javaVersion: "21"
+springBootVersion: "3.5.16"

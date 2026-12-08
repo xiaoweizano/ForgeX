@@ -1,0 +1,50 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: scoped-service
+  name: Scoped Service
+  description: MyBatis-Plus service with Sa-Token authentication, RBAC and data scope.
+  packageName: com.acme.scoped
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+template:
+  id: org.forgex.template.spring-boot-mybatis
+  versionRange: 1.2.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities:
+  - capability: authentication
+    selection: primary
+    provider:
+      id: org.forgex.auth.sa-token
+      versionRange: "2.2.0"
+    configuration:
+      tokenName: forge-token
+      timeoutSeconds: 86400
+      maxLoginAttempts: 5
+      lockSeconds: 900
+      minPasswordLength: 10
+  - capability: rbac
+    selection: primary
+    provider:
+      id: org.forgex.authorization.rbac
+      versionRange: "1.2.0"
+    configuration:
+      permissionCacheSeconds: 60
+      adminPermission: rbac:admin
+  - capability: data-scope
+    selection: primary
+    provider:
+      id: org.forgex.data-scope.mybatis-plus
+      versionRange: "1.2.0"
+    configuration:
+      tableAlias: t
+      departmentColumn: dept_id
+      ownerColumn: create_by
+      enabled: true
+parameters:
+  serverPort: 8080
+output:
+  fileName: scoped-service
+  includeGenerationReport: true

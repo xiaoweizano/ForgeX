@@ -1,0 +1,107 @@
+schemaVersion: "1"
+id: org.forgex.auth.sa-token
+name: Sa-Token Authentication
+version: 2.2.0
+description: >-
+  MyBatis-Plus variant of the Sa-Token authentication provider for Spring Boot 3: token issuance on
+  login, logout with token revocation, session validation and a BCrypt password hash. Login
+  credentials are stored in a small MyBatis-Plus mapper so the generated project is runnable without
+  extra infrastructure; production deployments should swap the store for the project's own user store.
+category: identity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/sa-token
+license: Apache-2.0
+capabilities:
+  - id: authentication
+    level: implementation
+    selection: primary
+    configurationRequired: true
+    features:
+      - login
+      - logout
+      - token-validation
+      - session-management
+      - login-lockout
+      - password-policy
+requires:
+  - capability: web
+    reason: Token issuance and interception require a Spring MVC web application.
+  - capability: orm
+    reason: Login credentials are persisted through a MyBatis-Plus mapper.
+dependencies:
+  - groupId: cn.dev33
+    artifactId: sa-token-spring-boot3-starter
+    versionRef: sa-token
+    reason: Sa-Token integration for Spring Boot 3.
+  - groupId: com.baomidou
+    artifactId: mybatis-plus-spring-boot3-starter
+    versionRef: mybatis-plus
+    reason: MyBatis-Plus persistence for login accounts.
+  - groupId: org.springframework.security
+    artifactId: spring-security-crypto
+    versionRef: spring-security-crypto
+    reason: BCrypt password hashing (no Spring Security filter chain).
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - dependencies
+    - application-config
+    - source
+    - resources
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/sa-token.yml.ftl
+      strategy: structured-merge
+    - slot: resources
+      source: templates/resources/schema-sa-token.sql
+      target: schema-sa-token.sql
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAuthenticationConfig.java.ftl
+      target: "${packagePath}/auth/SaTokenAuthenticationConfig.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenLoginController.java.ftl
+      target: "${packagePath}/auth/SaTokenLoginController.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAccount.java.ftl
+      target: "${packagePath}/auth/SaTokenAccount.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAccountRepository.java.ftl
+      target: "${packagePath}/auth/SaTokenAccountRepository.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAccountService.java.ftl
+      target: "${packagePath}/auth/SaTokenAccountService.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAccountBootstrap.java.ftl
+      target: "${packagePath}/auth/SaTokenAccountBootstrap.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenExceptionHandler.java.ftl
+      target: "${packagePath}/auth/SaTokenExceptionHandler.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: forgex
+  profiles:
+    default: local
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    problemdetails:
+      enabled: false
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+      file-size-threshold: 1MB
+  sql:
+    init:
+      mode: never
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  show-actuator: false
+
+forgex:
+  runtime:
+    mode: local
+  storage:
+    root: ${FORGEX_DATA_DIR:./data}
+  platform:
+    version: 0.1.0-SNAPSHOT
+    manifest-schema-version: "1"
+    catalog-version: "2026.12.1"
+    generator-version: "0.1.0-SNAPSHOT"
+  artifacts:
+    retention-days: 30
+  packages:
+    max-archive-bytes: 20971520
+    max-entries: 5000
+  build:
+    verification:
+      # Local mode runs Maven in a disposable workspace with a scrubbed environment.
+      # Server mode reports verification as unavailable until a sandbox worker exists (ADR-016).
+      enabled: true
+      timeout-seconds: 600
+      max-log-bytes: 1048576
+      offline: false
+      command: ["mvn", "-B", "-ntp", "-DskipTests", "package"]
+  security:
+    allow-unauthenticated-server-mode: false
+  rate-limit:
+    # Burst protection for the expensive write endpoints (SECURITY.md §3).
+    enabled: true
+    imports-per-hour: 30
+    generations-per-hour: 60
+  web:
+    cors:
+      allowed-origins: []
+
+logging:
+  level:
+    dev.forgex: INFO
+    org.springframework.web: WARN

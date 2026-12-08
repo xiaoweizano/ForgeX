@@ -1,0 +1,11 @@
+schemaVersion: "1"
+files:
+  - path: .gitignore
+  - path: .github/workflows/ci.yml
+  - path: Dockerfile
+  - path: README.md
+  - path: pom.xml
+  - path: src/main/java/com/acme/enterprise/Application.java
+  - path: src/main/resources/application.yml
+  - path: src/main/resources/schema.sql
+  - path: src/test/java/com/acme/enterprise/ApplicationTests.java

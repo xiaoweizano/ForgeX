@@ -1,0 +1,118 @@
+schemaVersion: "1"
+id: org.forgex.auth.sa-token
+name: Sa-Token Authentication
+version: 2.0.1
+description: >-
+  Complete Sa-Token authentication provider for Spring Boot 3: token issuance on
+  login, logout with token revocation, session validation and a BCrypt password hash. Login
+  credentials are stored in a small JPA-backed repository so the generated project is runnable
+  without extra infrastructure; production deployments should swap the store for the project's
+  own user repository.
+category: identity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/sa-token
+license: Apache-2.0
+capabilities:
+  - id: authentication
+    level: implementation
+    selection: primary
+    configurationRequired: true
+    features:
+      - login
+      - logout
+      - token-validation
+      - session-management
+      - login-lockout
+      - password-policy
+requires:
+  - capability: web
+    reason: Token issuance and interception require a Spring MVC web application.
+  - capability: orm
+    reason: Login credentials are persisted in a small user table.
+dependencies:
+  - groupId: cn.dev33
+    artifactId: sa-token-spring-boot3-starter
+    versionRef: sa-token
+    reason: Sa-Token integration for Spring Boot 3.
+  - groupId: org.springframework.security
+    artifactId: spring-security-crypto
+    versionRef: spring-security-crypto
+    reason: BCrypt password hashing (no Spring Security filter chain).
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+conflicts:
+  - type: mutual-exclusion
+    with:
+      providerId: org.forgex.auth.spring-security
+      capabilityId: authentication
+      selection: primary
+    severity: error
+    message: >-
+      Sa-Token and Spring Security are both full-stack authentication implementations; selecting
+      both would install two competing session models and filter chains.
+    remediation: >-
+      Keep one authentication primary. Sa-Token suits lightweight token-style sessions; Spring
+      Security suits projects that want the Spring ecosystem session/filter model.
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - dependencies
+    - application-config
+    - source
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/sa-token.yml.ftl
+      strategy: structured-merge
+    - slot: source
+      source: templates/source/SaTokenAuthenticationConfig.java.ftl
+      target: "${packagePath}/auth/SaTokenAuthenticationConfig.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenLoginController.java.ftl
+      target: "${packagePath}/auth/SaTokenLoginController.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAccount.java.ftl
+      target: "${packagePath}/auth/SaTokenAccount.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAccountRepository.java.ftl
+      target: "${packagePath}/auth/SaTokenAccountRepository.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAccountService.java.ftl
+      target: "${packagePath}/auth/SaTokenAccountService.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenAccountBootstrap.java.ftl
+      target: "${packagePath}/auth/SaTokenAccountBootstrap.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SaTokenExceptionHandler.java.ftl
+      target: "${packagePath}/auth/SaTokenExceptionHandler.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.6.0 <1.0.0"

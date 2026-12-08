@@ -1,0 +1,41 @@
+schemaVersion: "1"
+description: >-
+  Resolver conformance fixture: the MyBatis-Plus data-scope provider requires the MyBatis-Plus
+  ORM provider, but the project selects JPA. The resolver must name both selections and block.
+projectSpec:
+  schemaVersion: "1"
+  template:
+    id: org.forgex.template.spring-boot-enterprise
+    versionRange: "1.0.0"
+  project:
+    groupId: com.acme
+    artifactId: bad-scope
+    name: Bad Scope
+    packageName: com.acme.badscope
+    version: 0.1.0-SNAPSHOT
+    javaVersion: "21"
+  build:
+    system: maven
+  capabilities:
+    - capability: orm
+      selection: primary
+      provider:
+        id: org.forgex.orm.jpa
+        versionRange: "1.0.0"
+    - capability: data-scope
+      selection: primary
+      provider:
+        id: org.forgex.data-scope.mybatis-plus
+        versionRange: "1.0.0"
+    - capability: database
+      selection: primary
+      provider:
+        id: org.forgex.database.postgresql
+        versionRange: "1.0.0"
+expected:
+  status: blocked
+  diagnostics:
+    - code: PROVIDER_REQUIREMENT_UNSATISFIED
+      severity: blocked
+      message: Provider 'org.forgex.data-scope.mybatis-plus' requires the 'orm' capability to be satisfied by org.forgex.orm.mybatis-plus, but it is satisfied by org.forgex.orm.jpa.
+      remediation: Select the MyBatis-Plus ORM provider for this data-scope provider, or choose a data-scope provider that supports JPA.

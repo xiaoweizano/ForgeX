@@ -1,0 +1,157 @@
+# ForgeX
+
+**Build projects. Compose capabilities. Extend without limits.**
+
+ForgeX is an extensible project-generation platform built around **templates**, **capabilities**,
+**providers**, deterministic compatibility resolution and reproducible output. It is not a fixed
+Java scaffold and not a Spring Initializr clone.
+
+- **Capability** describes what a generated project can do (authentication, RBAC, data scope…).
+- **Provider** supplies a declarative implementation of one or more capabilities.
+- **Template** defines the project shape, build files and named extension slots.
+- **Resolver** validates versions, compatibility and conflicts before anything is rendered.
+- **Generator** renders, composes and packages the final project deterministically.
+- **Web UI** configures and previews through backend APIs; it never owns generation logic.
+
+![ForgeX Sprint 1 dashboard](docs/assets/sprint1-dashboard.png)
+
+## Status
+
+| Area | State |
+|---|---|
+| Sprint 0 — specification freeze | **Complete.** JSON Schemas, ADRs, compatibility baseline, example packages, resolver rules, API contract and CI are frozen. See [`specs/SPRINT0_FREEZE.md`](specs/SPRINT0_FREEZE.md). |
+| Sprint 1 — platform foundation | **Implemented.** Modular backend, SQLite/PostgreSQL migrations, envelope/trace/error handling, system diagnostics, server-mode fail-closed guard, dashboard and settings UI. |
+| Sprint 2 — package registry | **Implemented.** Safe ZIP import, manifest schema + semantic validation, archive safety limits, immutable versions with idempotent identical re-import, enable/disable/rollback/tombstone lifecycle, OFFICIAL builtin packages, live catalog pages. |
+| Sprint 3 — resolver | **Implemented.** Seeded capability taxonomy and compatibility catalog, deterministic version/range resolution, capability and implied-provider expansion, dependency version-conflict detection, slot/file-collision diagnostics, immutable hashed generation plans. |
+| Sprint 4 — generator | **Implemented.** Restricted FreeMarker rendering, YAML/POM structured merges, managed documentation blocks, plan-inventory verification, deterministic report + byte-identical ZIP; generated Spring Boot + Sa-Token project verified with a real Maven build and runtime boot. |
+| Sprint 5 — web workflow | **Implemented.** Persisted generation jobs with immutable plan snapshots, preview and ZIP download APIs, `POST /generations` with idempotency, generation report, and a live History page with artifact links and file preview. |
+| Sprint 6 — verification and enterprise providers | **Implemented.** Local build verification (sandboxed Maven, sanitized logs, API + UI) and a complete Sa-Token authentication provider plus a JPA template, verified by real generated-project builds and a live login/logout lifecycle. |
+| Sprint 7 — project wizard | **Implemented.** Ten-step capability-first wizard (template → metadata → runtime → infrastructure → capabilities → providers → schema-driven configuration → resolver review → preview → generate), saved/resumable profiles, package-bundled configuration schema endpoints, and a result panel with download, plan hash and derived preview. Verified end to end in a real browser, and the wizard's ZIP builds with Maven. |
+
+![ForgeX project wizard — resolver review](docs/assets/sprint7-wizard-review.png)
+
+| Sprint 8 — RBAC and data scope | **Implemented.** MyBatis-Plus enterprise stack (`sa-token` 2.2.0, `rbac` 1.2.0, `data-scope` 1.1.0) delivered as real, buildable, behavior-verified packages: five row-level strategies through a data-permission interceptor (exempting identity tables, fail-closed by default), RBAC admin API with idempotent grants, and a generated-project strategy test. Verified end to end: generated `scoped-service` builds with Maven and the runtime HTTP flow (login, permission checks, grant idempotency, logout revocation) behaves correctly. |
+| Sprint 9 — import UX, Docker and security suite | **Implemented.** Package import flow in the catalog pages (ZIP → validation report → explicit enable, per the frozen wireframe), Docker deployment files (backend image, nginx frontend, compose profiles for local SQLite and server PostgreSQL), a security test suite completing the mandatory V1 control coverage, the official Java Basic template (second built-in), a MySQL database profile for the MyBatis-Plus template, and the scheduled artifact retention cleanup. Docker image builds and the two new family acceptance builds still need one validation pass on a host with Docker/working Central access. |
+| Sprint 10 — Spring Security authentication | **Implemented.** The second authentication provider (`org.forgex.auth.spring-security` 1.0.0, session-based, JPA templates) completing the dual-implementation matrix; both providers declare their mutual exclusion, and a resolver parsing bug that silently deduplicated competing primaries was fixed — the dual-primary conflict now blocks correctly through the real API (acceptance scenario 10). Also delivered the remaining roadmap providers — springdoc API documentation, an authentication-agnostic HTTP audit trail, and Caffeine caching — all generated and integration-tested. |
+| Sprint 11 — rate limits and browser E2E | **Implemented.** Sliding-window rate limits on imports and generation (429 `RATE_LIMITED`, closing the last unimplemented SECURITY.md control) and an automated Playwright E2E of the full browser wizard (`scripts/run-e2e.sh`, headless Edge). |
+| Sprint 12 — Web+JPA and multi-module templates | **Implemented.** `spring-boot-web-jpa` (web + JPA + embedded H2, reusing every existing provider) and `java-multi-module` (aggregator + core + app) templates, both generated and integration-tested; the multi-module test also covers nested-layout output determinism and `projectKind` gained an additive schema value. |
+| Sprint 13 — enterprise template and ORM-mismatch acceptance | **Implemented.** The `spring-boot-enterprise` template (HikariCP pool, graceful shutdown, Actuator probes, Dockerfile, CI) now composes the full V1 capability set with deterministic output, and acceptance scenario 11 (data scope on a non-MyBatis-Plus ORM is blocked) is covered through the real API. Seven templates ship: java-basic, java-multi-module, spring-boot-web, spring-boot-web-jpa, spring-boot-jpa, spring-boot-mybatis and spring-boot-enterprise. |
+| Sprint 14 — author tooling | **Implemented.** `forge-cli` validates a provider/template ZIP or source directory offline with the server's exact pipeline (exit codes + JSON report for CI), and `docs/PROVIDER_AUTHOR_GUIDE.md` documents authoring, validation and import — the V1.1 exit criterion. |
+| Sprint 15 — E2E capability/provider coverage | **Implemented.** The Playwright suite now also drives capability selection → provider assignment → schema-driven configuration → review → generation and asserts the provider-contributed sources appear in the preview (2/2 scenarios). |
+| Sprint 16 — package signature groundwork | **Implemented.** Manifests may declare a detached signature (publisher id, key id, JCA algorithm) over the canonical manifest; the import pipeline verifies it against publisher keys registered under `forgex.publishers` and blocks invalid signatures. Unsigned packages still import (mandatory enforcement lands in V2.1 with a full trust model). |
+| Sprint 18 — template inheritance | **Implemented.** Limited, deterministic single-level inheritance: `extends` layers child files/slots/dependencies on top of an installed parent (child wins per target, parent-only base preserved), the plan records the parent digest for integrity, double-level inheritance is blocked, and an example child template (`spring-boot-web-plus`) demonstrates the feature. |
+| Sprint 19 — compatibility harness | **Implemented.** A fixture-driven harness resolves and generates every project fixture in `examples/projects` automatically (importing the needed packages, enabling the fixture's exact versions, writing artifacts for acceptance builds). New combinations join the suite by adding a fixture file. |
+| Release candidate | Not cut yet: Docker build validation on a Docker host, the two remaining family acceptance builds (blocked by the corporate proxy), published checksums and release notes are the remaining release-management steps. Rate limits (SECURITY.md §3) and an automated browser E2E of the full wizard (`scripts/run-e2e.sh`) are in place. |
+
+What runs today:
+
+- `GET /api/v1/system/health`, `/info`, `/storage` and `GET /api/v1/settings`.
+- Package registry: `POST /api/v1/packages/{providers|templates}/import`, catalog lists and versions under `GET /api/v1/templates...` / `GET /api/v1/providers...`, and lifecycle `validate`/`enable`/`disable`/`rollback`/`DELETE` with audit events.
+- Resolver: `POST /api/v1/generations/resolve` returns valid/warning/blocked diagnostics plus a hashed immutable plan; `GET /api/v1/capabilities` and `GET /api/v1/compatibility` serve the seeded catalogs.
+- Generation jobs: `POST /api/v1/generations` (idempotent by `clientRequestId`), list/detail, `/preview`, `/download` (ZIP + `X-Artifact-SHA256`) and `/report`.
+- Build verification: `POST /api/v1/generations/{id}/verify-build` and `GET …/build-verification` (local mode; server mode disabled).
+- Uniform `{code, message, data, traceId}` envelope, trace propagation, validation/exception mapping
+  and security headers.
+- SQLite local mode and PostgreSQL migrations (checksummed migration runner, advisory lock).
+- Local loopback binding; server-mode API fails closed until authentication exists.
+- Vue 3 dashboard, settings and live Templates/Providers/Capabilities catalog pages backed by backend APIs;
+  planned features are honest placeholders, not fake data.
+- OpenAPI UI at `/swagger-ui.html` (Springdoc) and the frozen contract in
+  [`specs/openapi/forgex-v1.yaml`](specs/openapi/forgex-v1.yaml).
+
+## Technology baseline (frozen)
+
+Java 21 · Spring Boot 3.5.16 · Maven 3.9.16 (wrapper) · SQLite 3.54.1.0 / PostgreSQL 42.7.11 ·
+FreeMarker 2.3.34 · Vue 3.5.47 · TypeScript 5.9.3 · Vite 7.3.8 · Element Plus 2.14.9 · Pinia 3.0.4
+· Vitest 3.2.7. The machine-readable pin list is [`catalog/compatibility.yaml`](catalog/compatibility.yaml).
+
+## Quick start
+
+Prerequisites: JDK 21 on `JAVA_HOME`, Node.js 22.14, npm 10.
+
+```bash
+# Backend (localhost:8080)
+cd backend
+./mvnw -B -DskipTests package
+"$JAVA_HOME/bin/java" -jar forge-app/target/forge-app-0.1.0-SNAPSHOT.jar
+
+# Frontend (second terminal, localhost:5173)
+cd frontend
+npm ci
+npm run dev
+```
+
+Open <http://127.0.0.1:5173>. Vite proxies `/api` to `http://127.0.0.1:8080`. Local data is stored
+under `./data` relative to the backend process; override with `FORGEX_DATA_DIR`.
+
+### Tests
+
+```bash
+cd backend && ./mvnw -B verify
+cd frontend && npm run lint && npm run typecheck && npm run test -- --run && npm run build
+```
+
+PostgreSQL migration tests use Testcontainers and skip cleanly when Docker is unavailable. Do not
+treat a skipped test as a pass.
+
+### Server mode
+
+Server mode is not production-ready until authentication is implemented. It is wired for PostgreSQL
+and fails closed: only liveness health is reachable.
+
+```bash
+SPRING_PROFILES_ACTIVE=server \
+FORGEX_DB_URL=jdbc:postgresql://localhost:5432/forgex \
+FORGEX_DB_USERNAME=forgex \
+FORGEX_DB_PASSWORD=... \
+"$JAVA_HOME/bin/java" -jar forge-app/target/forge-app-0.1.0-SNAPSHOT.jar
+```
+
+## Repository layout
+
+```text
+backend/            Modular monolith: common, core, repository, storage, api, app, cli, test
+frontend/           Vue 3 feature-oriented application
+schemas/            Frozen JSON Schemas (manifests, catalogs, spec, plan)
+catalog/            Official capability taxonomy and pinned compatibility catalog
+examples/           Specification example packages, project fixture and conflict fixtures
+specs/              ADRs, domain model, resolver rules, API contract, OpenAPI, Sprint 0 freeze
+docs/               Product, architecture, provider/template specs, security, operations, development
+roadmap/            Product roadmap and release gates
+```
+
+Dependency direction is inward: `common <- core <- {repository, storage, api} <- app`. ArchUnit tests
+in `forge-app` enforce framework-free core/common and no upward adapter dependencies.
+
+## Documentation
+
+| Start here | Purpose |
+|---|---|
+| [`CLAUDE.md`](CLAUDE.md) | Non-negotiable implementation contract |
+| [`specs/SPRINT0_FREEZE.md`](specs/SPRINT0_FREEZE.md) | Frozen Sprint 0 baseline and evidence |
+| [`specs/DECISIONS.md`](specs/DECISIONS.md) | ADR-001…025, resolved open decisions |
+| [`specs/DOMAIN_MODEL.md`](specs/DOMAIN_MODEL.md) | Aggregates, states, trust, invariants |
+| [`specs/RESOLVER_RULES.md`](specs/RESOLVER_RULES.md) | Deterministic resolution and diagnostics |
+| [`specs/UI_WIREFRAMES.md`](specs/UI_WIREFRAMES.md) | Frozen navigation, wizard, resolver and preview wireframes |
+| [`schemas/README.md`](schemas/README.md) | Schema validation and versioning policy |
+| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Coding standards, commands, CI |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Module boundaries and ports/adapters |
+| [`docs/PROVIDER_SPEC.md`](docs/PROVIDER_SPEC.md) · [`docs/TEMPLATE_SPEC.md`](docs/TEMPLATE_SPEC.md) · [`docs/PROVIDER_AUTHOR_GUIDE.md`](docs/PROVIDER_AUTHOR_GUIDE.md) | Package author contracts and the step-by-step author guide (with the offline validation CLI) |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model and mandatory V1 controls |
+| [`docs/TESTING_ACCEPTANCE.md`](docs/TESTING_ACCEPTANCE.md) | V1 acceptance gates |
+| [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) · [`roadmap/RELEASE_PLAN.md`](roadmap/RELEASE_PLAN.md) | Delivery sequence |
+| [`CHANGELOG.md`](CHANGELOG.md) | Delivered changes by sprint |
+
+## Security posture
+
+Package content is untrusted data. ForgeX validates archive paths, manifests and output paths,
+never executes package scripts, and resolves versions only through the central compatibility
+catalog. Generated dependencies are pinned; generated projects never receive real secrets. Build
+verification runs only on explicit user action, in a disposable workspace with a scrubbed
+environment, timeout and sanitized logs, and stays disabled in server mode until a sandbox worker
+exists. Server mode fails closed until authentication lands.
+
+## License
+
+ForgeX is licensed under the [Apache License 2.0](LICENSE). Generated project code is owned by the
+user; see ADR-019 in [`specs/DECISIONS.md`](specs/DECISIONS.md).

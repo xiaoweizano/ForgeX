@@ -1,0 +1,13 @@
+.git
+.github
+.idea
+.vscode
+node_modules
+**/node_modules
+**/dist
+**/target
+*.log
+docs/assets
+examples
+roadmap
+specs

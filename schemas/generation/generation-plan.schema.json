@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:schema:generation-plan:1",
+  "title": "ForgeX Generation Plan (schemaVersion 1)",
+  "description": "Immutable, fully resolved generation plan. The same plan drives preview, rendering, ZIP assembly and the generation report. planHash is computed over canonical JSON (RFC 8785) excluding planId and createdAt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "planId",
+    "planHash",
+    "generatorVersion",
+    "catalogVersion",
+    "createdAt",
+    "template",
+    "project",
+    "capabilities",
+    "dependencies",
+    "files",
+    "slots",
+    "diagnostics",
+    "build",
+    "environmentRequirements",
+    "requiredConfiguration"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "planId": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "planHash": { "$ref": "#/$defs/sha256" },
+    "generatorVersion": { "$ref": "#/$defs/exactVersion" },
+    "catalogVersion": {
+      "type": "string",
+      "pattern": "^[0-9]{4}\\.[0-9]{2}\\.[0-9]+$"
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "parameters": {
+      "type": "object",
+      "description": "Normalized template parameters frozen with the plan; the generator renders with exactly these values."
+    },
+    "template": { "$ref": "#/$defs/selectedPackage" },
+    "parentTemplate": {
+      "description": "Present only when the selected template extends another template (single-level inheritance). The parent archive digest lets the generator verify integrity.",
+      "$ref": "#/$defs/selectedPackage"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groupId", "artifactId", "name", "packageName", "version", "javaVersion", "buildSystem"],
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "artifactId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "packageName": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "javaVersion": { "type": "string", "const": "21" },
+        "buildSystem": { "type": "string", "const": "maven" },
+        "buildToolVersion": { "$ref": "#/$defs/exactVersion" }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["capability", "selection", "providedBy"],
+        "properties": {
+          "capability": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "selection": { "type": "string", "enum": ["primary", "supporting"] },
+          "providedBy": { "type": "string", "enum": ["template", "provider"] },
+          "provider": { "$ref": "#/$defs/selectedPackage" },
+          "configuration": {
+            "type": "object",
+            "description": "Normalized provider configuration frozen with the plan after schema validation and defaults."
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["groupId", "artifactId", "version", "scope", "requestedBy"],
+        "properties": {
+          "groupId": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "artifactId": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "version": { "$ref": "#/$defs/exactVersion" },
+          "scope": {
+            "type": "string",
+            "enum": ["compile", "runtime", "provided", "test", "import"]
+          },
+          "type": { "type": "string", "enum": ["jar", "pom"] },
+          "classifier": { "type": "string", "maxLength": 100 },
+          "optional": { "type": "boolean", "default": false },
+          "catalogKey": { "type": "string", "maxLength": 100 },
+          "exclusions": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["groupId", "artifactId"],
+              "properties": {
+                "groupId": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "artifactId": { "type": "string", "minLength": 1, "maxLength": 200 }
+              }
+            }
+          },
+          "requestedBy": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": { "$ref": "#/$defs/packageReference" }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "strategy", "owner"],
+        "properties": {
+          "path": { "$ref": "#/$defs/projectRelativePath" },
+          "strategy": {
+            "type": "string",
+            "enum": ["create", "replace", "append-block", "structured-merge"]
+          },
+          "slot": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "owner": { "$ref": "#/$defs/packageReference" }
+        }
+      }
+    },
+    "slots": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "merge", "contributionCount"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["maven-dependencies", "config-yaml", "files", "documentation"]
+          },
+          "target": { "$ref": "#/$defs/projectRelativePath" },
+          "targetRoot": { "$ref": "#/$defs/projectRelativePath" },
+          "merge": {
+            "type": "string",
+            "enum": ["structured-merge", "create", "append-block"]
+          },
+          "contributionCount": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "severity", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[A-Z][A-Z0-9_]{2,79}$"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["blocked", "warning", "info"]
+          },
+          "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "impact": { "type": "string", "maxLength": 1000 },
+          "remediation": { "type": "string", "maxLength": 1000 },
+          "relatedSelections": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "capability": { "type": "string", "maxLength": 64 },
+                "providerId": { "type": "string", "maxLength": 160 },
+                "templateId": { "type": "string", "maxLength": 160 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "command"],
+      "properties": {
+        "system": { "type": "string", "const": "maven" },
+        "javaVersion": { "type": "string", "const": "21" },
+        "mavenVersion": { "$ref": "#/$defs/exactVersion" },
+        "springBootVersion": { "$ref": "#/$defs/exactVersion" },
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": { "type": "string", "maxLength": 100 },
+          "description": "Display/verification command, for example [\"./mvnw\", \"-B\", \"verify\"]."
+        }
+      }
+    },
+    "environmentRequirements": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Z_][A-Z0-9_]{0,63}$"
+          },
+          "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "required": { "type": "boolean", "default": false },
+          "sensitive": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    "requiredConfiguration": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "description"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "sensitive": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    "acknowledgedWarnings": {
+      "type": "array",
+      "maxItems": 200,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "^[A-Z][A-Z0-9_]{2,79}$"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "exactVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "projectRelativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*/$)[A-Za-z0-9._/-]+$"
+    },
+    "selectedPackage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "packageSha256", "trustLevel"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^(?!.*\\.\\.)[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+        },
+        "packageSha256": { "$ref": "#/$defs/sha256" },
+        "trustLevel": {
+          "type": "string",
+          "enum": ["OFFICIAL", "USER_APPROVED", "UNTRUSTED"]
+        }
+      }
+    },
+    "packageReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "version"],
+      "properties": {
+        "type": { "type": "string", "enum": ["template", "provider"] },
+        "id": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "version": { "$ref": "#/$defs/exactVersion" }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+schemaVersion: "1"
+selection:
+  template: org.forgex.template.spring-boot-jpa@1.0.0
+  provider: org.forgex.authorization.rbac@1.0.0
+config:
+  permissionCacheSeconds: 60
+  adminPermission: "rbac:admin"
+expected:
+  files:
+    - path: src/main/java/com/acme/secure/rbac/RbacStpInterface.java
+      contains:
+        - "implements StpInterface"
+        - "getPermissionList"
+    - path: src/main/java/com/acme/secure/rbac/RbacAdminController.java
+      contains:
+        - "SaCheckPermission"
+        - "/api/admin/rbac"
+    - path: src/main/java/com/acme/secure/rbac/RbacBootstrap.java
+      contains:
+        - "ADMIN"

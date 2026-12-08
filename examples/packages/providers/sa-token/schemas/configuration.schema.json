@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:forgex:example:provider:sa-token:configuration:1",
+  "title": "Sa-Token provider configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tokenName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$",
+      "default": "forge-token",
+      "description": "HTTP header and cookie name used for tokens."
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 300,
+      "maximum": 2592000,
+      "default": 86400,
+      "description": "Token lifetime in seconds."
+    },
+    "isConcurrent": {
+      "type": "boolean",
+      "default": true,
+      "description": "Allow a user to hold more than one valid token."
+    },
+    "isShare": {
+      "type": "boolean",
+      "default": true,
+      "description": "Allow multiple clients to share the same token."
+    },
+    "tokenStyle": {
+      "type": "string",
+      "enum": ["uuid", "simple-uuid", "random-32", "random-64"],
+      "default": "uuid"
+    },
+    "isLog": {
+      "type": "boolean",
+      "default": false,
+      "description": "Enable Sa-Token operational logging. Keep disabled unless needed."
+    }
+  },
+  "required": []
+}

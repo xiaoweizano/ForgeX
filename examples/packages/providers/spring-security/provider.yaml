@@ -1,0 +1,114 @@
+schemaVersion: "1"
+id: org.forgex.auth.spring-security
+name: Spring Security Authentication
+version: 1.0.0
+description: >-
+  Session-based authentication provider built on Spring Security 6 for Spring Boot 3: JSON login
+  with an authenticated HTTP session, logout with session invalidation, session validation and a
+  BCrypt password hash with failed-attempt lockout. Credentials live in a small JPA-backed
+  repository so the generated project is runnable without extra infrastructure; production
+  deployments should swap the store for the project's own user repository.
+category: identity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/spring-security
+license: Apache-2.0
+capabilities:
+  - id: authentication
+    level: implementation
+    selection: primary
+    configurationRequired: true
+    features:
+      - login
+      - logout
+      - token-validation
+      - session-management
+      - login-lockout
+      - password-policy
+requires:
+  - capability: web
+    reason: The security filter chain and session handling require a servlet web application.
+  - capability: orm
+    reason: Login credentials are persisted in a small JPA user table.
+dependencies:
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-security
+    versionRef: spring-boot-starter-security
+    reason: Security filter chain, session management and the BCrypt password encoder.
+conflicts:
+  - type: mutual-exclusion
+    with:
+      providerId: org.forgex.auth.sa-token
+      capabilityId: authentication
+      selection: primary
+    severity: error
+    message: >-
+      Spring Security and Sa-Token are both full-stack authentication implementations; selecting
+      both would install two competing filter chains and session stores.
+    remediation: >-
+      Keep one authentication primary. Spring Security suits projects that want the Spring
+      ecosystem session/filter model; Sa-Token suits lightweight token-style sessions.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - dependencies
+    - application-config
+    - source
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/security.yml.ftl
+      strategy: structured-merge
+    - slot: source
+      source: templates/source/SpringSecurityAuthenticationConfig.java.ftl
+      target: "${packagePath}/auth/SpringSecurityAuthenticationConfig.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SpringSecurityLoginController.java.ftl
+      target: "${packagePath}/auth/SpringSecurityLoginController.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SpringSecurityAccount.java.ftl
+      target: "${packagePath}/auth/SpringSecurityAccount.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SpringSecurityAccountRepository.java.ftl
+      target: "${packagePath}/auth/SpringSecurityAccountRepository.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SpringSecurityAccountService.java.ftl
+      target: "${packagePath}/auth/SpringSecurityAccountService.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SpringSecurityAccountBootstrap.java.ftl
+      target: "${packagePath}/auth/SpringSecurityAccountBootstrap.java"
+      strategy: create
+    - slot: source
+      source: templates/source/SpringSecurityExceptionHandler.java.ftl
+      target: "${packagePath}/auth/SpringSecurityExceptionHandler.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

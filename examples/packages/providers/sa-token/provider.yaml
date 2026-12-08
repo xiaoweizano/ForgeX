@@ -1,0 +1,64 @@
+schemaVersion: "1"
+id: org.forgex.auth.sa-token
+name: Sa-Token Authentication
+version: 1.0.0
+description: >-
+  Specification example of a declarative authentication provider built on Sa-Token.
+  It contributes token validation and session management to a Spring Boot web template.
+  It intentionally does not claim login, logout or password handling; the production
+  enterprise provider is implemented in Sprint 6.
+category: identity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/sa-token
+license: Apache-2.0
+capabilities:
+  - id: authentication
+    level: implementation
+    selection: primary
+    features:
+      - token-validation
+      - session-management
+    configurationRequired: true
+requires:
+  - capability: web
+    reason: Token interception requires a Spring MVC web application.
+dependencies:
+  - groupId: cn.dev33
+    artifactId: sa-token-spring-boot3-starter
+    versionRef: sa-token
+    reason: Sa-Token integration for Spring Boot 3.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web
+      versions:
+        - ">=1.0.0 <2.0.0"
+configurationSchema: schemas/configuration.schema.json
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - dependencies
+    - application-config
+    - source
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/sa-token.yml.ftl
+      strategy: structured-merge
+    - slot: source
+      source: templates/source/SaTokenAuthenticationConfig.java.ftl
+      target: "${packagePath}/auth/SaTokenAuthenticationConfig.java"
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=0.1.0 <1.0.0"

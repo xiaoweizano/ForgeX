@@ -1,0 +1,53 @@
+schemaVersion: "1"
+id: org.forgex.template.spring-boot-web-plus
+name: Spring Boot Web Plus
+version: 1.0.0
+description: >-
+  Example of limited template inheritance: extends org.forgex.template.spring-boot-web, keeps its
+  files and providers, overrides the README and adds an operations runbook plus a Dockerfile.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/spring-boot-web-plus
+projectKind: spring-boot-web
+buildSystems:
+  - maven
+extends:
+  id: org.forgex.template.spring-boot-web
+  versionRange: ">=1.0.0 <2.0.0"
+providesCapabilities:
+  - web
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+dependencies: []
+files:
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/Dockerfile.ftl
+    target: Dockerfile
+    strategy: create
+  - source: files/OPERATIONS.md.ftl
+    target: OPERATIONS.md
+    strategy: create
+slots:
+  - id: operations-documentation
+    kind: documentation
+    target: OPERATIONS.md
+    merge: append-block
+    description: Documentation blocks appended to the runbook.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=0.7.0 <1.0.0"

@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:sqlite:${forgex.storage.root}/forgex.db?busy_timeout=5000&foreign_keys=true&journal_mode=WAL
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 1
+      minimum-idle: 0
+      connection-timeout: 10000
+      initialization-fail-timeout: -1
+
+forgex:
+  runtime:
+    mode: local
+
+server:
+  address: 127.0.0.1

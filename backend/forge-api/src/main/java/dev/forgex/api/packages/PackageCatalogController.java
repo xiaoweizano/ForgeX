@@ -1,0 +1,167 @@
+package dev.forgex.api.packages;
+
+import dev.forgex.api.web.ApiEnvelope;
+import dev.forgex.api.web.TraceContext;
+import dev.forgex.common.error.ApiErrorCode;
+import dev.forgex.common.error.ForgeXException;
+import dev.forgex.core.packages.PackageCatalogService;
+import dev.forgex.core.packages.PackageType;
+import dev.forgex.core.shared.Page;
+import dev.forgex.core.shared.PageRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Read-side catalog endpoints over installed, enabled packages (ADR-014). */
+@RestController
+@RequestMapping("/api/v1")
+@Tag(name = "Catalog")
+public class PackageCatalogController {
+
+    private static final Set<String> PROJECT_KINDS = Set.of(
+            "java-basic",
+            "java-multi-module",
+            "spring-boot-web",
+            "spring-boot-mybatis",
+            "spring-boot-web-jpa",
+            "spring-boot-jpa",
+            "spring-boot-enterprise");
+    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle");
+    private static final Set<String> CATEGORIES = Set.of(
+            "identity",
+            "authorization",
+            "data-access",
+            "database",
+            "cache",
+            "system-foundation",
+            "observability",
+            "integration",
+            "developer-productivity",
+            "deployment");
+    private static final Pattern CAPABILITY_PATTERN = Pattern.compile("^[a-z][a-z0-9-]{0,63}$");
+    private static final Pattern PACKAGE_ID_PATTERN = Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$");
+
+    private final PackageCatalogService catalogService;
+    private final PackageDtoMapper mapper;
+
+    public PackageCatalogController(PackageCatalogService catalogService, PackageDtoMapper mapper) {
+        this.catalogService = catalogService;
+        this.mapper = mapper;
+    }
+
+    @GetMapping("/templates")
+    @Operation(summary = "List enabled template packages")
+    public ApiEnvelope<PackageDtos.PageDto<PackageDtos.TemplateSummaryDto>> listTemplates(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String projectKind,
+            @RequestParam(required = false) String buildSystem,
+            @RequestParam(required = false) String q,
+            HttpServletRequest request) {
+        validateChoice("projectKind", projectKind, PROJECT_KINDS);
+        validateChoice("buildSystem", buildSystem, BUILD_SYSTEMS);
+        PageRequest pageRequest = pageRequest(page, size);
+        Page<dev.forgex.core.packages.TemplateSummary> result =
+                catalogService.listTemplates(pageRequest, projectKind, buildSystem, q);
+        List<PackageDtos.TemplateSummaryDto> items =
+                result.items().stream().map(mapper::toDto).toList();
+        return ApiEnvelope.ok(
+                new PackageDtos.PageDto<>(
+                        items,
+                        mapper.toPageMeta(result.number(), result.size(), result.totalItems(), result.totalPages())),
+                TraceContext.from(request));
+    }
+
+    @GetMapping("/templates/{templateId}/versions")
+    @Operation(summary = "List versions of a template package")
+    public ApiEnvelope<PackageDtos.PageDto<PackageDtos.PackageVersionDto>> listTemplateVersions(
+            @PathVariable String templateId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return versions(PackageType.TEMPLATE, templateId, page, size, request);
+    }
+
+    @GetMapping("/providers")
+    @Operation(summary = "List enabled provider packages")
+    public ApiEnvelope<PackageDtos.PageDto<PackageDtos.ProviderSummaryDto>> listProviders(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String capability,
+            @RequestParam(required = false) String q,
+            HttpServletRequest request) {
+        validateChoice("category", category, CATEGORIES);
+        if (capability != null && !CAPABILITY_PATTERN.matcher(capability).matches()) {
+            throw invalid("capability");
+        }
+        PageRequest pageRequest = pageRequest(page, size);
+        Page<dev.forgex.core.packages.ProviderSummary> result =
+                catalogService.listProviders(pageRequest, category, capability, q);
+        List<PackageDtos.ProviderSummaryDto> items =
+                result.items().stream().map(mapper::toDto).toList();
+        return ApiEnvelope.ok(
+                new PackageDtos.PageDto<>(
+                        items,
+                        mapper.toPageMeta(result.number(), result.size(), result.totalItems(), result.totalPages())),
+                TraceContext.from(request));
+    }
+
+    @GetMapping("/providers/{providerId}/versions")
+    @Operation(summary = "List versions of a provider package")
+    public ApiEnvelope<PackageDtos.PageDto<PackageDtos.PackageVersionDto>> listProviderVersions(
+            @PathVariable String providerId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return versions(PackageType.PROVIDER, providerId, page, size, request);
+    }
+
+    private ApiEnvelope<PackageDtos.PageDto<PackageDtos.PackageVersionDto>> versions(
+            PackageType type, String packageId, int page, int size, HttpServletRequest request) {
+        if (!PACKAGE_ID_PATTERN.matcher(packageId).matches()) {
+            throw new ForgeXException(ApiErrorCode.NOT_FOUND, "No installed " + type.apiName() + " with that id.");
+        }
+        PageRequest pageRequest = pageRequest(page, size);
+        List<PackageDtos.PackageVersionDto> all = (type == PackageType.TEMPLATE
+                        ? catalogService.templateVersions(packageId)
+                        : catalogService.providerVersions(packageId))
+                .stream().map(mapper::toDto).toList();
+        int from = Math.min(pageRequest.offset(), all.size());
+        int to = Math.min(from + pageRequest.size(), all.size());
+        List<PackageDtos.PackageVersionDto> slice = all.subList(from, to);
+        long totalItems = all.size();
+        int totalPages = (int) ((totalItems + pageRequest.size() - 1) / pageRequest.size());
+        return ApiEnvelope.ok(
+                new PackageDtos.PageDto<>(
+                        slice, mapper.toPageMeta(pageRequest.number(), pageRequest.size(), totalItems, totalPages)),
+                TraceContext.from(request));
+    }
+
+    private static PageRequest pageRequest(int page, int size) {
+        try {
+            return new PageRequest(page, size);
+        } catch (IllegalArgumentException e) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "Page must be >= 1 and size between 1 and 200.");
+        }
+    }
+
+    private static void validateChoice(String field, String value, Set<String> allowed) {
+        if (value != null && !allowed.contains(value.toLowerCase(Locale.ROOT))) {
+            throw invalid(field);
+        }
+    }
+
+    private static ForgeXException invalid(String field) {
+        return new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "Unsupported filter value for '" + field + "'.");
+    }
+}
