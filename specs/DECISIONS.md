@@ -76,9 +76,22 @@ The ADRs below resolve every open decision listed in the initial draft. The mach
 - Server mode: only an authenticated administrator may enable packages; the role system is implemented with server authentication before server mode is declared production-ready.
 - Trust is never inferred from manifest content. Official packages ship `OFFICIAL` and `ENABLED`; self-hosted operators may disable them.
 
-## ADR-015: Git package import deferred
-**Status:** Accepted  
-V1 accepts provider/template ZIP uploads only. Git source import pinned to an immutable commit is a V1.1 feature. The `package_source` table and API model reserve the source type, but no Git fetch code is implemented in V1.
+## ADR-015: Git package import pinned to commits
+**Status:** Accepted (V1.1 — implemented in Sprint 20)  
+V1 accepted provider/template ZIP uploads only; the `package_source` table and API model reserved the
+source type. V1.1 adds Git import with these constraints:
+- Sources are `https://` URLs, or `file://` in local runtime mode only (server mode never reads local
+  paths). Embedded credentials, query strings and fragments are rejected so the URL is safe to store
+  in provenance and audit records.
+- The revision must be a full 40- or 64-hex commit SHA; branches, tags and short SHAs are rejected so
+  the import always pins immutable content.
+- The fetch runs `git` in a constrained subprocess (scrubbed environment, no credential prompts, per
+  -command timeout, output cap, working-tree size limits, process-tree termination, workspace
+  cleanup). Nothing from the repository is executed; the checkout is packed deterministically and
+  enters the unchanged untrusted import pipeline.
+- The fetched HEAD is verified against the requested SHA; provenance records source type `GIT` with
+  the URL and commit. No submodule recursion, no credential handling — public repositories and
+  operator-configured git credential helpers only.
 
 ## ADR-016: Build verification isolation
 **Status:** Accepted  
@@ -157,7 +170,7 @@ V1 accepts provider/template ZIP uploads only. Git source import pinned to an im
 | Maven/Gradle and Java matrix | Maven 3.9.16, Java 21 only, Gradle blocked (ADR-012, ADR-010) |
 | Provider manifest schema and signature strategy | Schema v1 frozen in `schemas/manifest/`; no signatures in V1, reserved for v2 (ADR-013) |
 | Package trust states and approval | OFFICIAL / USER_APPROVED / UNTRUSTED; import disabled, explicit enable (ADR-014) |
-| Git import in V1 | No; ZIP only, Git in V1.1 (ADR-015) |
+| Git import in V1 | No; ZIP only. V1.1: https:// sources pinned to a full commit SHA, constrained subprocess, file:// local mode only (ADR-015) |
 | Build verification isolation | Constrained local subprocess; server mode disabled pending sandbox worker (ADR-016) |
 | Authentication in local vs server mode | Local: none (loopback bind); server: mandatory and currently fails closed (ADR-017) |
 | Artifact retention defaults | 30 days, metadata retained indefinitely, referenced blobs protected (ADR-018) |

@@ -34,6 +34,9 @@ public class ForgeXProperties {
     private BuildSettings build = new BuildSettings();
 
     @Valid
+    private GitSettings git = new GitSettings();
+
+    @Valid
     private RateLimitSettings rateLimit = new RateLimitSettings();
 
     @Valid
@@ -85,6 +88,14 @@ public class ForgeXProperties {
 
     public void setBuild(BuildSettings build) {
         this.build = build;
+    }
+
+    public GitSettings getGit() {
+        return git;
+    }
+
+    public void setGit(GitSettings git) {
+        this.git = git;
     }
 
     public RateLimitSettings getRateLimit() {
@@ -269,6 +280,63 @@ public class ForgeXProperties {
 
         public void setMaxEntries(int maxEntries) {
             this.maxEntries = maxEntries;
+        }
+    }
+
+    /** Git package import (ADR-015). file:// sources are only accepted in local runtime mode. */
+    public static class GitSettings {
+        private boolean enabled = true;
+
+        @Min(1)
+        private int timeoutSeconds = 120;
+
+        @NotBlank
+        private String executable = "git";
+
+        @Min(1)
+        private int maxFiles = 20_000;
+
+        @Min(1)
+        private long maxTotalBytes = 256L * 1024 * 1024;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public int getTimeoutSeconds() {
+            return timeoutSeconds;
+        }
+
+        public void setTimeoutSeconds(int timeoutSeconds) {
+            this.timeoutSeconds = timeoutSeconds;
+        }
+
+        public String getExecutable() {
+            return executable;
+        }
+
+        public void setExecutable(String executable) {
+            this.executable = executable;
+        }
+
+        public int getMaxFiles() {
+            return maxFiles;
+        }
+
+        public void setMaxFiles(int maxFiles) {
+            this.maxFiles = maxFiles;
+        }
+
+        public long getMaxTotalBytes() {
+            return maxTotalBytes;
+        }
+
+        public void setMaxTotalBytes(long maxTotalBytes) {
+            this.maxTotalBytes = maxTotalBytes;
         }
     }
 

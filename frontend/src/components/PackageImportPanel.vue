@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { enablePackage, importPackage, type PackageType } from '@/api/packages'
+import {
+  enablePackage,
+  importPackage,
+  importPackageFromGit,
+  type PackageType,
+} from '@/api/packages'
 import type { PackageReport } from '@/api/catalog-types'
 
 const props = defineProps<{ type: PackageType; typeLabel: string }>()
@@ -14,6 +19,11 @@ const importing = ref(false)
 const enabling = ref(false)
 const report = ref<PackageReport | null>(null)
 const error = ref<{ code: string; message: string } | null>(null)
+
+const gitOpen = ref(false)
+const gitUrl = ref('')
+const gitCommit = ref('')
+const gitImporting = ref(false)
 
 function pick(): void {
   fileInput.value?.click()
@@ -46,6 +56,28 @@ async function doImport(selected: File): Promise<void> {
   }
 }
 
+async function doGitImport(): Promise<void> {
+  const repositoryUrl = gitUrl.value.trim()
+  const commit = gitCommit.value.trim()
+  if (!repositoryUrl || !commit) {
+    return
+  }
+  gitImporting.value = true
+  error.value = null
+  try {
+    report.value = await importPackageFromGit(props.type, repositoryUrl, commit)
+    emit('imported', report.value.id)
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    error.value = {
+      code: apiError.code ?? 'UNKNOWN',
+      message: apiError.message ?? 'Git import failed.',
+    }
+  } finally {
+    gitImporting.value = false
+  }
+}
+
 async function enable(): Promise<void> {
   if (!report.value) {
     return
@@ -70,6 +102,8 @@ function reset(): void {
   file.value = null
   report.value = null
   error.value = null
+  gitUrl.value = ''
+  gitCommit.value = ''
   if (fileInput.value) {
     fileInput.value.value = ''
   }
@@ -84,9 +118,9 @@ const severityTone = computed(() => (report.value ? 'success' : 'neutral'))
       <div class="import-copy">
         <p class="fx-eyebrow">Import a {{ typeLabel }} package</p>
         <p class="import-note">
-          Upload a package ZIP to validate it. Imported versions always start
-          <strong>disabled and untrusted</strong>; enabling is an explicit operator action. V1
-          packages are declarative — ForgeX never executes scripts from a package.
+          Upload a package ZIP or fetch a Git repository pinned to a commit to validate it. Imported
+          versions always start <strong>disabled and untrusted</strong>; enabling is an explicit
+          operator action. Packages are declarative — ForgeX never executes scripts from a package.
         </p>
       </div>
       <div class="import-actions">
@@ -99,17 +133,52 @@ const severityTone = computed(() => (report.value ? 'success' : 'neutral'))
           @change="onFileChange"
         />
         <el-button plain :loading="importing" @click="pick">Choose ZIP…</el-button>
+        <el-button plain :type="gitOpen ? 'primary' : undefined" @click="gitOpen = !gitOpen">
+          From Git…
+        </el-button>
         <el-button v-if="report || error" plain @click="reset">Clear</el-button>
       </div>
     </div>
+
+    <div v-if="gitOpen" class="git-form">
+      <el-input
+        v-model="gitUrl"
+        class="git-input"
+        placeholder="Repository URL — https://… or file:///path (local mode only)"
+        :aria-label="`Repository URL for the ${typeLabel} package`"
+      />
+      <el-input
+        v-model="gitCommit"
+        class="git-input git-commit"
+        placeholder="Full commit SHA (40 or 64 hex)"
+        :aria-label="`Commit SHA for the ${typeLabel} package`"
+      />
+      <el-button
+        type="primary"
+        plain
+        :loading="gitImporting"
+        :disabled="!gitUrl.trim() || !gitCommit.trim()"
+        @click="doGitImport"
+      >
+        Fetch &amp; validate
+      </el-button>
+    </div>
+    <p v-if="gitOpen" class="git-note">
+      The repository is cloned read-only in a constrained subprocess and checked out at the pinned
+      commit; nothing from it is executed. The resolved SHA is verified and recorded as provenance.
+    </p>
 
     <div v-if="error" class="import-error" role="alert">
       <StatusBadge tone="danger" :label="error.code" />
       <p>{{ error.message }}</p>
     </div>
 
-    <div v-else-if="importing" class="import-loading" role="status">
-      Validating the archive and manifest…
+    <div v-else-if="importing || gitImporting" class="import-loading" role="status">
+      {{
+        gitImporting
+          ? 'Fetching the pinned commit and validating the package…'
+          : 'Validating the archive and manifest…'
+      }}
     </div>
 
     <div v-else-if="report" class="report">
@@ -218,6 +287,33 @@ const severityTone = computed(() => (report.value ? 'success' : 'neutral'))
 .import-loading {
   font-size: 12.5px;
   color: var(--fx-muted);
+}
+
+.git-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.git-input {
+  flex: 1 1 320px;
+}
+
+.git-input.git-commit {
+  flex: 0 1 340px;
+}
+
+.git-commit :deep(input) {
+  font-family: var(--fx-mono, monospace);
+  font-size: 12px;
+}
+
+.git-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--fx-muted);
+  line-height: 1.5;
 }
 
 .import-error {

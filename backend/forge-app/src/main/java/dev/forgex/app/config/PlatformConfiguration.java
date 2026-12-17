@@ -169,6 +169,27 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.packages.ports.GitPackageFetcher gitPackageFetcher(ForgeXProperties properties) {
+        var git = properties.getGit();
+        return new dev.forgex.app.packages.GitCliPackageFetcher(
+                git.getExecutable(), git.getTimeoutSeconds(), git.getMaxFiles(), git.getMaxTotalBytes());
+    }
+
+    @Bean
+    public dev.forgex.core.packages.git.GitPackageImportService gitPackageImportService(
+            dev.forgex.core.packages.ports.GitPackageFetcher gitPackageFetcher,
+            dev.forgex.core.packages.PackageImportService packageImportService,
+            ForgeXProperties properties) {
+        // file:// repositories read local paths, so they are restricted to single-user local mode.
+        boolean allowFileScheme = properties.getRuntime().getMode() == dev.forgex.core.platform.RuntimeMode.LOCAL;
+        return new dev.forgex.core.packages.git.GitPackageImportService(
+                gitPackageFetcher,
+                packageImportService,
+                new dev.forgex.core.packages.git.GitImportSettings(
+                        properties.getGit().isEnabled(), allowFileScheme));
+    }
+
+    @Bean
     public dev.forgex.core.packages.PackageLifecycleService packageLifecycleService(
             dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
             dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,

@@ -41,12 +41,13 @@ Spring Initializr。
 | Sprint 16 — 包签名基础 | **已实现。** Manifest 可声明分离签名（发布者 ID、密钥 ID、JCA 算法），签名覆盖去掉 signing 块后的 canonical manifest；导入流水线用 `forgex.publishers` 注册的发布者公钥验证，无效签名阻断导入。无签名包仍可导入（V2.1 配合完整信任模型改为强制）。 |
 | Sprint 18 — 模板继承 | **已实现。** 受限的确定性单层继承：`extends` 将子模板的文件/slot/依赖叠加到已安装的父模板之上（同目标子覆盖、父独有保留基座），计划记录父模板摘要用于完整性校验，双层继承被阻断，并附带示例子模板（`spring-boot-web-plus`）演示该特性。 |
 | Sprint 19 — 兼容性测试底座 | **已实现。** 基于 fixture 驱动的底座自动解析并生成 `examples/projects` 下的每个项目 fixture（自动导入所需包、启用 fixture 指定的精确版本、写出制品供验收构建）。新增组合只需添加一个 fixture 文件即可自动进入该测试套件。 |
+| Sprint 20 — Git 源导入 | **已实现。** Provider/template 可直接从固定到完整 commit SHA 的 Git 仓库导入（`POST /api/v1/packages/git-import`，ADR-015）：受约束的 `git` 子进程（禁止凭据交互、超时、体积限制、进程树终止）、校验解析出的 SHA、确定性归档进入原有校验流水线、记录 `GIT` 来源信息，目录页新增 "From Git…" 导入流程。`file://` 源仅限本地模式。 |
 | 发布候选 | 尚未发布：Docker 构建验证、剩余两个 family 的验收构建（受企业代理阻塞）、发布校验和与 release notes 是剩余的发布管理步骤。限流（SECURITY.md §3）与完整向导的浏览器 E2E 自动化（`scripts/run-e2e.sh`）已就位。 |
 
 当前可运行内容：
 
 - `GET /api/v1/system/health`、`/info`、`/storage`，以及 `GET /api/v1/settings`。
-- 包注册中心：`POST /api/v1/packages/{providers|templates}/import`，`GET /api/v1/templates...` / `GET /api/v1/providers...` 目录与版本接口，以及 `validate`/`enable`/`disable`/`rollback`/`DELETE` 生命周期接口（含审计事件）。
+- 包注册中心：`POST /api/v1/packages/{providers|templates}/import`、`POST /api/v1/packages/git-import`（固定到完整 commit SHA），`GET /api/v1/templates...` / `GET /api/v1/providers...` 目录与版本接口，以及 `validate`/`enable`/`disable`/`rollback`/`DELETE` 生命周期接口（含审计事件）。
 - Resolver：`POST /api/v1/generations/resolve` 返回 valid/warning/blocked 诊断与可哈希的不可变计划；`GET /api/v1/capabilities`、`GET /api/v1/compatibility` 提供已落库的目录数据。
 - 生成任务：`POST /api/v1/generations`（按 `clientRequestId` 幂等）、列表/详情、`/preview`、`/download`（ZIP + `X-Artifact-SHA256`）与 `/report`。
 - 构建验证：`POST /api/v1/generations/{id}/verify-build` 与 `GET …/build-verification`（本地模式；Server 模式禁用）。

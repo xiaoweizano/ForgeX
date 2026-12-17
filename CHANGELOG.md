@@ -3,6 +3,61 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 20: Git Source Import (Pinned Commits)
+
+### Backend — constrained Git fetch feeding the regular import pipeline (ADR-015)
+
+- Providers and templates can now be imported directly from a Git repository pinned to an immutable
+  commit: `POST /api/v1/packages/git-import` with `{type, repositoryUrl, commit}`. The fetcher does
+  a full clone (`--no-checkout`) in a fresh temp workspace, does a detached checkout of the pinned
+  SHA, verifies `git rev-parse HEAD` against the requested SHA, packs the working tree (excluding
+  `.git` and non-regular files) with the deterministic ZIP builder, and hands the archive to the
+  unchanged import pipeline — archive inspection, manifest/schema validation, signing verification
+  and immutability all apply as for an upload. Provenance is recorded with source type `GIT`, the
+  repository URL and the pinned commit (`package_source`), plus an audit event.
+- Source policy (`GitSource`): only `https://` and — in local runtime mode only — `file://` are
+  accepted; embedded credentials (`user:pass@host`), query strings and fragments are rejected so
+  URLs stay safe to store in provenance and audit records. The commit must be a full 40- or
+  64-character hexadecimal SHA (branch names, tags and short SHAs are rejected with remediation
+  hints). Server mode additionally rejects `file://` (local path reads).
+- Fetch constraints (`GitCliPackageFetcher`): scrubbed subprocess environment (`GIT_TERMINAL_PROMPT=0`
+  so git can never hang on a credential prompt, `GIT_CONFIG_NOSYSTEM=1`, proxy variables only),
+  strict per-command timeout, capped output capture with a stderr tail in the error, working-tree
+  file-count and total-size limits, process-tree termination and unconditional workspace cleanup.
+  Nothing from the repository is ever executed.
+- Configuration: `forgex.git.enabled` (default `true`), `forgex.git.timeout-seconds` (default 120),
+  `forgex.git.executable` (default `git`), `forgex.git.max-files` (default 20 000),
+  `forgex.git.max-total-bytes` (default 256 MB). New API error code `GIT_SOURCE_UNAVAILABLE` (503)
+  for unreachable repositories, unknown commits, timeouts and size-limit rejections.
+- The runtime Docker image now includes `git`.
+
+### Frontend
+
+- The package import panel gains a "From Git…" mode next to the ZIP upload: repository URL and
+  commit inputs, a fetch-and-validate action with the same report/diagnostics/enable flow as the
+  upload path, and a note explaining that the fetch is read-only, sandboxed and never executes
+  repository content.
+
+### Tests
+
+- `GitSourceTest` (core): scheme allow-list, credential/query rejection, SHA-format enforcement,
+  `file://` mode gating.
+- `GitPackageImportServiceTest` (core): disabled feature, source validation before fetching,
+  fetched-HEAD mismatch, source normalization before the fetch.
+- `GitCliPackageFetcherTest` (app, real git, hermetic): deterministic archive for a pinned commit
+  (identical bytes across two fetches), case-insensitive SHA handling, unknown commit and
+  non-repository targets mapping to `GIT_SOURCE_UNAVAILABLE`.
+- `GitPackageImportApiIntegrationTest` (app): end-to-end provider and template imports from local
+  git repositories through the API with `GIT` provenance assertions on `package_source`, plus the
+  branch-name, plain-http, unknown-type and unknown-commit rejections.
+
+### Verification (2026-12-17)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 216 tests, 0 failures, 0 errors, 2 skipped**
+  (spotless clean; new git tests: 16 in forge-core, 10 in forge-app).
+- **Frontend: vitest 59 tests passed (14 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean** with `--max-warnings=0`.
+
 ## Unreleased — Sprint 19: Compatibility Test Harness
 
 ### Backend — fixture-driven compatibility harness

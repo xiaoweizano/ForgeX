@@ -13,9 +13,10 @@ RUN cd backend && ./mvnw -q -B clean package -DskipTests
 FROM eclipse-temurin:21-jre AS runtime
 
 # ForgeX runs build verification as a subprocess in local mode (ADR-016), so Maven must be present
-# inside the runtime image. curl serves the container health check.
+# inside the runtime image. git serves Git package import pinned to commits (ADR-015). curl serves
+# the container health check.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends maven curl \
+    && apt-get install -y --no-install-recommends maven git curl \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --create-home --shell /usr/sbin/nologin forgex \

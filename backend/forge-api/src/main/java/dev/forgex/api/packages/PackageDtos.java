@@ -72,4 +72,7 @@ public final class PackageDtos {
             Instant updatedAt) {}
 
     public record PackageActionRequest(String version) {}
+
+    /** Git package import request (ADR-015): repository URL pinned to a full commit SHA. */
+    public record GitImportRequest(String type, String repositoryUrl, String commit) {}
 }

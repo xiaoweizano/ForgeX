@@ -17,6 +17,21 @@ export function importPackage(type: PackageType, file: File): Promise<PackageRep
   })
 }
 
+/**
+ * Imports a package from a Git repository pinned to a full commit SHA. Runs the same validation
+ * pipeline as a ZIP upload; provenance records the repository URL and commit.
+ */
+export function importPackageFromGit(
+  type: PackageType,
+  repositoryUrl: string,
+  commit: string,
+): Promise<PackageReport> {
+  return apiRequest<PackageReport>('/api/v1/packages/git-import', {
+    method: 'POST',
+    body: JSON.stringify({ type, repositoryUrl, commit }),
+  })
+}
+
 export function validatePackage(
   type: PackageType,
   id: string,

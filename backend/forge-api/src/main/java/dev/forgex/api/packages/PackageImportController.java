@@ -8,11 +8,14 @@ import dev.forgex.core.packages.ImportCommand;
 import dev.forgex.core.packages.PackageImportService;
 import dev.forgex.core.packages.PackageSourceType;
 import dev.forgex.core.packages.PackageType;
+import dev.forgex.core.packages.git.GitPackageImportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -26,10 +29,13 @@ import org.springframework.web.multipart.MultipartFile;
 public class PackageImportController {
 
     private final PackageImportService importService;
+    private final GitPackageImportService gitImportService;
     private final PackageDtoMapper mapper;
 
-    public PackageImportController(PackageImportService importService, PackageDtoMapper mapper) {
+    public PackageImportController(
+            PackageImportService importService, GitPackageImportService gitImportService, PackageDtoMapper mapper) {
         this.importService = importService;
+        this.gitImportService = gitImportService;
         this.mapper = mapper;
     }
 
@@ -47,6 +53,34 @@ public class PackageImportController {
     public ApiEnvelope<PackageDtos.PackageReportDto> importTemplate(
             @RequestParam("file") MultipartFile file, HttpServletRequest request) {
         return importPackage(PackageType.TEMPLATE, file, request);
+    }
+
+    @PostMapping(value = "/git-import", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            summary = "Import a provider or template from a Git repository pinned to a full commit SHA",
+            description = "Clones the repository in a constrained subprocess, checks out the pinned commit and runs"
+                    + " the same archive/manifest validation as a ZIP upload. Source provenance records the"
+                    + " repository URL and commit.")
+    public ApiEnvelope<PackageDtos.PackageReportDto> importFromGit(
+            @RequestBody PackageDtos.GitImportRequest body, HttpServletRequest request) {
+        if (body == null) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A request body is required.");
+        }
+        PackageType type = parseType(body.type());
+        var result = gitImportService.importFromGit(
+                type, body.repositoryUrl(), body.commit(), "local-operator", TraceContext.from(request));
+        return ApiEnvelope.ok(mapper.toReportDto(result, type), TraceContext.from(request));
+    }
+
+    private static PackageType parseType(String type) {
+        if ("provider".equals(type)) {
+            return PackageType.PROVIDER;
+        }
+        if ("template".equals(type)) {
+            return PackageType.TEMPLATE;
+        }
+        throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "type must be 'provider' or 'template'.");
     }
 
     private ApiEnvelope<PackageDtos.PackageReportDto> importPackage(

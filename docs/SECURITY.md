@@ -49,7 +49,24 @@ Trust boundaries:
   `RATE_LIMITED`; configurable under `forgex.rate-limit`).
 - Audit package lifecycle and build verification actions.
 
-## 4. Build verification isolation
+## 4. Git package import isolation
+
+Git import (ADR-015) fetches untrusted repository content, so it is constrained end to end:
+
+- Sources are `https://` URLs (or `file://` in local runtime mode only) without embedded
+  credentials, query strings or fragments; the revision must be a full 40- or 64-hex commit SHA.
+- The fetch runs `git` in a constrained subprocess: scrubbed environment (`GIT_TERMINAL_PROMPT=0`,
+  `GIT_CONFIG_NOSYSTEM=1`, proxy variables only), strict per-command timeout, capped output
+  capture, process-tree termination and unconditional workspace cleanup.
+- Nothing from the repository is executed. The checked-out tree is read as data, packed into a
+  deterministic ZIP and passed through the same archive inspection, manifest validation and
+  signature checks as an uploaded package.
+- Working-tree size and file-count limits bound the checkout; the fetched HEAD is verified against
+  the requested SHA.
+- The repository URL and pinned commit are recorded as provenance (`package_source`) and in audit
+  events; package versions remain immutable afterwards.
+
+## 5. Build verification isolation
 
 Build verification is a high-risk operation because Maven/Gradle plugins can execute code. Requirements:
 - Explicit user action.
@@ -62,7 +79,7 @@ Build verification is a high-risk operation because Maven/Gradle plugins can exe
 - Sanitized logs.
 - In server mode, use a container/sandbox worker rather than the main API process before enabling untrusted build verification at scale.
 
-## 5. Future executable extensions
+## 6. Future executable extensions
 
 Not part of V1. If introduced:
 - Separate worker process/container.

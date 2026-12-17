@@ -73,11 +73,29 @@ published archive. Use `--json` in CI and fail the build on a non-zero exit.
 
 ## 5. Import and test on a running platform
 
-1. Import the ZIP on **Templates** or **Providers** (validation report is shown).
+1. Import the ZIP on **Templates** or **Providers** (validation report is shown). Alternatively use
+   **From Git…** to import straight from your repository — see §5.1.
 2. The version arrives `DISABLED` + `UNTRUSTED`; **Enable** it explicitly.
 3. Use it in the **Create Project** wizard; read resolver diagnostics on the review step.
 4. Build the generated project (`mvn -B verify`) and, for providers with behavior, exercise it at
    runtime. Record the evidence; only then is the family/provider "verified".
+
+### 5.1 Importing from a Git repository
+
+You can skip the manual ZIP step by importing a package directly from a Git repository pinned to a
+commit (ADR-015):
+
+- The commit must be a **full 40- or 64-character hexadecimal SHA** — resolve your branch or tag
+  first (`git rev-parse HEAD`) and pin that. Branch names, tags and short SHAs are rejected so the
+  imported content is always immutable.
+- `https://` repositories work everywhere; `file://` URLs are accepted in local runtime mode only.
+- URLs must not embed credentials (`user:pass@host`) — configure a git credential helper for the
+  ForgeX service user instead. Public repositories need no configuration.
+- The platform clones read-only in a constrained subprocess with a timeout and size limits, checks
+  out the pinned commit, verifies the resolved SHA and runs the same validation pipeline as a ZIP
+  upload. Nothing in the repository is executed.
+- Every pushed commit needs a manual import: versions are immutable, so a new commit that changes
+  the manifest `version` is a new package version, and re-importing the same commit is idempotent.
 
 ## 6. Compatibility and verification
 
