@@ -117,9 +117,67 @@ class GenerationWorkflowTest {
     }
 
     @Test
+    void comparesTwoGenerationPlanSnapshots() throws Exception {
+        MvcResult first = mockMvc.perform(post("/api/v1/generations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody(null, "client-compare-1")))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andReturn();
+        String firstId = objectMapper
+                .readTree(first.getResponse().getContentAsString())
+                .get("data")
+                .get("id")
+                .asText();
+
+        // A different provider configuration changes the frozen capability configuration, so the
+        // second plan differs while the template stays unchanged.
+        var yaml = new org.yaml.snakeyaml.Yaml();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> spec = yaml.load(Files.readString(FIXTURE));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> capability = (Map<String, Object>) ((java.util.List<?>) spec.get("capabilities")).get(0);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> configuration = (Map<String, Object>) capability.get("configuration");
+        configuration.put("tokenName", "different-token");
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("spec", spec);
+        body.put("acknowledgedWarnings", java.util.List.of("CAPABILITY_FEATURE_GAP"));
+        body.put("clientRequestId", "client-compare-2");
+        MvcResult second = mockMvc.perform(post("/api/v1/generations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andReturn();
+        String secondId = objectMapper
+                .readTree(second.getResponse().getContentAsString())
+                .get("data")
+                .get("id")
+                .asText();
+
+        mockMvc.perform(get("/api/v1/generations/" + firstId + "/compare/" + secondId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.identical").value(false))
+                .andExpect(jsonPath("$.data.template.kind").value("unchanged"))
+                .andExpect(jsonPath("$.data.capabilities[0].kind").value("changed"))
+                .andExpect(jsonPath("$.data.capabilities[0].capability").value("authentication"))
+                .andExpect(jsonPath("$.data.capabilities[0].leftConfiguration")
+                        .value(org.hamcrest.Matchers.containsString("forge-token")))
+                .andExpect(jsonPath("$.data.capabilities[0].rightConfiguration")
+                        .value(org.hamcrest.Matchers.containsString("different-token")))
+                // Spring's jsonPath().value(emptyList) unwraps an empty JSONArray to null; length()
+                // asserts are deterministic for the empty-diff case.
+                .andExpect(jsonPath("$.data.dependencies.length()").value(0))
+                .andExpect(jsonPath("$.data.files.length()").value(0));
+
+        mockMvc.perform(get("/api/v1/generations/" + firstId + "/compare/01BBBBBBBBBBBBBBBBBBBBBBBB"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void createIsIdempotentByClientRequestId() throws Exception {
         String body = requestBody(null, "client-req-idem");
-
         MvcResult first = mockMvc.perform(post("/api/v1/generations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))

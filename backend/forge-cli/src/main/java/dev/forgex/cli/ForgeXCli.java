@@ -57,6 +57,9 @@ public final class ForgeXCli {
         if ("generate".equals(args[0])) {
             return GenerateCommand.run(rest(args), out, err);
         }
+        if ("compare-plans".equals(args[0])) {
+            return ComparePlansCommand.run(rest(args), out, err);
+        }
         if (!"validate".equals(args[0])) {
             err.println("Unknown command: " + args[0]);
             usage(err);
@@ -213,12 +216,14 @@ public final class ForgeXCli {
                   forge-cli scaffold --type provider --id org.example.myprovider <target-dir>
                   forge-cli scaffold --type template --id org.example.mytemplate <target-dir>
                   forge-cli generate --template <dir|zip> [--provider <dir|zip>]... \\
-                      --spec <spec.json> [--out <project.zip>] [--json]
+                      --spec <spec.json> [--out <project.zip>] [--emit-plan <plan.json>] [--json]
+                  forge-cli compare-plans <left-plan.json> <right-plan.json> [--json]
 
                 Commands:
-                  validate  run the same archive and manifest checks as the server import
-                  scaffold  generate a starter-kit package skeleton that validates as-is
-                  generate  render a project ZIP from local packages with the core engine
+                  validate      run the same archive and manifest checks as the server import
+                  scaffold      generate a starter-kit package skeleton that validates as-is
+                  generate      render a project ZIP from local packages with the core engine
+                  compare-plans report the structural differences between two generation plans
 
                 Exit codes: 0 success/valid, 1 invalid/blocked, 2 usage or I/O error.
                 Nothing is installed and no code from a package is ever executed.

@@ -49,6 +49,7 @@ final class GenerateCommand {
         List<Path> providers = new ArrayList<>();
         Path specFile = null;
         Path output = null;
+        Path emitPlan = null;
         boolean json = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -77,6 +78,12 @@ final class GenerateCommand {
                         return 2;
                     }
                 }
+                case "--emit-plan" -> {
+                    emitPlan = pathOf(args, ++i, err);
+                    if (emitPlan == null) {
+                        return 2;
+                    }
+                }
                 case "--json" -> json = true;
                 case "--help", "-h" -> {
                     usage(out);
@@ -96,7 +103,7 @@ final class GenerateCommand {
         }
 
         try {
-            return generate(template, providers, specFile, output, json, out, err);
+            return generate(template, providers, specFile, output, emitPlan, json, out, err);
         } catch (GenerationException e) {
             e.diagnostics()
                     .forEach(diagnostic -> err.println(
@@ -113,6 +120,7 @@ final class GenerateCommand {
             List<Path> providers,
             Path specFile,
             Path output,
+            Path emitPlan,
             boolean json,
             java.io.PrintStream out,
             java.io.PrintStream err)
@@ -140,6 +148,20 @@ final class GenerateCommand {
         if (!"valid".equals(resolution.status()) && !"warning".equals(resolution.status())) {
             err.println("Resolution status: " + resolution.status() + " — generation is blocked.");
             return 1;
+        }
+        if (emitPlan != null) {
+            // The resolved plan is written verbatim (pretty-printed) so two runs can be compared
+            // with `compare-plans`; the plan document is the same immutable snapshot the server
+            // stores for a generation job.
+            if (Files.exists(emitPlan)) {
+                err.println("The plan file already exists and is never overwritten: " + emitPlan);
+                return 2;
+            }
+            Files.createDirectories(emitPlan.toAbsolutePath().getParent());
+            Files.writeString(
+                    emitPlan,
+                    Json.mapper().writerWithDefaultPrettyPrinter().writeValueAsString(resolution.plan()),
+                    StandardCharsets.UTF_8);
         }
 
         Generator generator = new Generator(
@@ -220,13 +242,14 @@ final class GenerateCommand {
 
                 Usage:
                   forge-cli generate --template <dir|zip> [--provider <dir|zip>]... \\
-                      --spec <spec.json> [--out <project.zip>] [--json]
+                      --spec <spec.json> [--out <project.zip>] [--emit-plan <plan.json>] [--json]
 
                 Options:
                   --template  the template package (required)
                   --provider  provider packages, repeatable
                   --spec      project specification JSON (frozen project-spec schema)
                   --out       output ZIP path (default: <artifactId>.zip); never overwritten
+                  --emit-plan write the resolved plan JSON for later `compare-plans` runs
                   --json      machine-readable summary
 
                 The resolver runs with the bundled capability and compatibility catalogs, so the

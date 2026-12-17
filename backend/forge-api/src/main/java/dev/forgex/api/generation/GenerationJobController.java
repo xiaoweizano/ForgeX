@@ -163,6 +163,31 @@ public class GenerationJobController {
                 .body(zip);
     }
 
+    @GetMapping("/{generationId}/compare/{otherGenerationId}")
+    @Operation(
+            summary = "Compare the plan snapshots of two generation jobs",
+            description = "Structural diff over the immutable plan snapshots: template, selected capabilities with"
+                    + " their frozen configuration, Maven dependencies and output files (V1.2).")
+    public ApiEnvelope<JsonNode> compare(
+            @PathVariable String generationId, @PathVariable String otherGenerationId, HttpServletRequest request) {
+        requireValidJobId(generationId);
+        requireValidJobId(otherGenerationId);
+        dev.forgex.core.generation.PlanSnapshotRecord left = snapshotRepository
+                .findByJobId(generationId)
+                .orElseThrow(() -> new ForgeXException(ApiErrorCode.NOT_FOUND, "Generation job not found."));
+        dev.forgex.core.generation.PlanSnapshotRecord right = snapshotRepository
+                .findByJobId(otherGenerationId)
+                .orElseThrow(() -> new ForgeXException(ApiErrorCode.NOT_FOUND, "Generation job not found."));
+        JsonNode diff;
+        try {
+            diff = objectMapper.valueToTree(dev.forgex.core.generation.PlanDiff.diff(
+                    objectMapper.readTree(left.planJson()), objectMapper.readTree(right.planJson())));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new ForgeXException(ApiErrorCode.INTERNAL_ERROR, "A stored plan snapshot is unreadable.", e);
+        }
+        return ApiEnvelope.ok(diff, TraceContext.from(request));
+    }
+
     @GetMapping("/{generationId}/report")
     @Operation(summary = "Generation report")
     public ApiEnvelope<JsonNode> report(@PathVariable String generationId, HttpServletRequest request) {

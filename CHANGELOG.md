@@ -3,6 +3,48 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 26: Generation Plan Comparison
+
+### Core — structural `PlanDiff`
+
+- `PlanDiff.diff(left, right)` compares two immutable plan documents structurally: the template
+  (id/version), selected capabilities keyed by `capability|selection` (with their frozen
+  configuration compared as canonical JSON), Maven dependencies keyed by
+  `groupId:artifactId[:classifier]` (version/scope/optional changes reported), and output files
+  keyed by path (strategy/slot changes reported). Pure function over the two documents; plan ids
+  and diagnostic ordering are ignored. Each change carries `added`/`removed`/`changed` — the same
+  logic will back the regeneration diff preview (V1.2) and the compare API.
+
+### API — `GET /generations/{id}/compare/{otherId}`
+
+- Compares the immutable plan snapshots of two generation jobs through `PlanDiff` and returns the
+  structured diff (identical flag, template, capabilities, dependencies, files). Missing snapshots
+  return 404.
+
+### forge-cli — `compare-plans` and `generate --emit-plan`
+
+- `generate --emit-plan <plan.json>` writes the resolved plan verbatim (pretty-printed, never
+  overwritten) alongside the artifact.
+- `forge-cli compare-plans <left.json> <right.json> [--json]` reports the structural differences in
+  a human-readable line list or machine-readable JSON. Exit codes: 0 identical, 1 different, 2
+  usage/IO.
+
+### Tests
+
+- `PlanDiffTest` (core): identical plans, template + dependency changes, added/removed dependencies
+  and files, configuration changes as capability changes.
+- `GenerateCommandTest` (cli): `--emit-plan` + `compare-plans` end-to-end — identical plans exit 0,
+  a different provider configuration exits 1 with a `CAPABILITY CHANGED` line, and `--json` emits
+  `identical:false`.
+- `GenerationWorkflowTest` (app): two jobs with different frozen configurations compare with the
+  template unchanged, the capability changed (left/right configuration asserted) and empty
+  dependency/file diffs; an unknown job id returns 404.
+
+### Verification (2026-12-17)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 238 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 88, repository 26, storage 7, api 10, app 83, cli 12, contract 12; spotless clean).
+
 ## Unreleased — Sprint 25: CLI Project Generation (V1.2)
 
 ### forge-cli — `generate` command

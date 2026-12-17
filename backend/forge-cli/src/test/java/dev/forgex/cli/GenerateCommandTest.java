@@ -89,6 +89,66 @@ class GenerateCommandTest {
         assertThat(run("generate", "--spec", "x").exit).isEqualTo(2);
     }
 
+    @Test
+    void emittedPlansCanBeCompared() throws IOException {
+        Path planOne = tempDir.resolve("plan-1.json");
+        Path planTwo = tempDir.resolve("plan-2.json");
+        String template = repo("examples/packages/templates/spring-boot-web").toString();
+        String provider = repo("examples/packages/providers/sa-token").toString();
+
+        Result first = run(
+                "generate",
+                "--template",
+                template,
+                "--provider",
+                provider,
+                "--emit-plan",
+                planOne.toString(),
+                "--spec",
+                writeSpecWithToken("cli-token").toString(),
+                "--out",
+                tempDir.resolve("one.zip").toString());
+        Result second = run(
+                "generate",
+                "--template",
+                template,
+                "--provider",
+                provider,
+                "--emit-plan",
+                planTwo.toString(),
+                "--spec",
+                writeSpecWithToken("other-token").toString(),
+                "--out",
+                tempDir.resolve("two.zip").toString());
+        assertThat(first.exit).isZero();
+        assertThat(second.exit).isZero();
+        assertThat(Files.exists(planOne)).isTrue();
+
+        Result identical = run("compare-plans", planOne.toString(), planOne.toString());
+        assertThat(identical.exit).isZero();
+        assertThat(identical.out).contains("IDENTICAL");
+
+        Result different = run("compare-plans", planOne.toString(), planTwo.toString());
+        assertThat(different.exit).isEqualTo(1);
+        assertThat(different.out).contains("CAPABILITY CHANGED", "authentication", "DIFFERENT");
+
+        Result json = run("compare-plans", "--json", planOne.toString(), planTwo.toString());
+        assertThat(json.exit).isEqualTo(1);
+        assertThat(json.out).contains("\"identical\":false");
+    }
+
+    private Path writeSpecWithToken(String tokenName) throws IOException {
+        Path spec = tempDir.resolve("spec-" + tokenName + ".json");
+        Files.writeString(spec, """
+                {"schemaVersion":"1",
+                 "template":{"id":"org.forgex.template.spring-boot-web","versionRange":"1.0.0"},
+                 "project":{"groupId":"com.acme","artifactId":"cli-demo","name":"CLI Demo","packageName":"com.acme.clidemo","version":"0.1.0","javaVersion":"21"},
+                 "build":{"system":"maven"},
+                 "capabilities":[{"capability":"authentication","selection":"primary","provider":{"id":"org.forgex.auth.sa-token","versionRange":"1.0.0"},"configuration":{"tokenName":"%s"}}]}
+                """.formatted(tokenName), StandardCharsets.UTF_8);
+        return spec;
+    }
+
     private Path writeSpec() throws IOException {
         Path spec = tempDir.resolve("spec.json");
         Files.writeString(spec, """
