@@ -46,6 +46,7 @@ Spring Initializr。
 | Sprint 22 — profile 导出/导入 | **已实现。** 向导草稿可导出为独立版本化的 JSON 文档（`format: forgex.profile`，版本 1），导入时走与直接保存一致的 Schema 校验，可选 `name` 覆盖解决重名冲突——跨实例迁移草稿无需接触数据库。 |
 | Sprint 23 — starter kits 与诊断增强 | **已实现。** `forge-cli scaffold` 生成开箱即可通过校验的最小 provider/template 骨架（注释引导修改、绝不覆盖已有目录），补全"脚手架 → 校验 → git → 导入"的作者闭环。Manifest 诊断修复了消息语言跟随主机 JVM 的缺陷（固定为英文），并为缺字段给出按字段的修复提示、为 id/version 给出格式示例、为未知字段给出拼写建议。 |
 | Sprint 24 — properties 合并适配器 | **已实现。** 新增第三个结构化合并 slot 类型 `config-properties`（面向 Java `.properties`，schema v1 加法变更）：确定性键排序合并、后片段覆盖语义、标准转义，贯通 manifest schema、生成计划 schema、resolver 与 generator，非法内容以 `MERGE_FAILED` 阻断。V1.1 特性清单至此全部完成。 |
+| Sprint 25 — CLI 项目生成（V1.2） | **已实现。** `forge-cli generate` 用与服务器相同的 resolver、generator 和内置目录，从本地模板/provider 包与 spec 文件离线渲染项目 ZIP：spec 走 frozen schema 校验、逐行打印 resolver 诊断、阻断时退出码 1、输出文件绝不覆盖、`--json` 摘要便于脚本化。 |
 | 发布候选 | 尚未发布：Docker 构建验证、剩余两个 family 的验收构建（受企业代理阻塞）、发布校验和与 release notes 是剩余的发布管理步骤。限流（SECURITY.md §3）与完整向导的浏览器 E2E 自动化（`scripts/run-e2e.sh`）已就位。 |
 
 当前可运行内容：

@@ -54,6 +54,9 @@ public final class ForgeXCli {
         if ("scaffold".equals(args[0])) {
             return ScaffoldCommand.run(rest(args), out, err);
         }
+        if ("generate".equals(args[0])) {
+            return GenerateCommand.run(rest(args), out, err);
+        }
         if (!"validate".equals(args[0])) {
             err.println("Unknown command: " + args[0]);
             usage(err);
@@ -209,12 +212,15 @@ public final class ForgeXCli {
                   forge-cli validate --type template <package.zip|package-dir> [--json]
                   forge-cli scaffold --type provider --id org.example.myprovider <target-dir>
                   forge-cli scaffold --type template --id org.example.mytemplate <target-dir>
+                  forge-cli generate --template <dir|zip> [--provider <dir|zip>]... \\
+                      --spec <spec.json> [--out <project.zip>] [--json]
 
                 Commands:
                   validate  run the same archive and manifest checks as the server import
                   scaffold  generate a starter-kit package skeleton that validates as-is
+                  generate  render a project ZIP from local packages with the core engine
 
-                Exit codes: 0 success/valid, 1 invalid, 2 usage or I/O error.
+                Exit codes: 0 success/valid, 1 invalid/blocked, 2 usage or I/O error.
                 Nothing is installed and no code from a package is ever executed.
                 """);
     }

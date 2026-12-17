@@ -3,6 +3,35 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 25: CLI Project Generation (V1.2)
+
+### forge-cli — `generate` command
+
+- `forge-cli generate --template <dir|zip> [--provider <dir|zip>]... --spec <spec.json> [--out
+  <project.zip>] [--json]` renders a project ZIP locally with the **same core engine as the
+  server**: local packages are validated through the exact archive/manifest pipeline, held in an
+  in-memory store (`LocalPackageStore`), resolved against the bundled capability and compatibility
+  catalogs (so compatibility rules match the platform), and rendered by the same generator into a
+  deterministic ZIP.
+- The spec file is validated against the frozen `project-spec.schema.json` (with the same explicit
+  US-locale diagnostics) before `ProjectSpec.parse`; resolver diagnostics are printed line by line
+  and a blocked resolution exits 1. The output file is never overwritten (exit 2); `--json` emits a
+  machine-readable summary (artifact path, file count, SHA-256, plan hash).
+- No database, no persistence, nothing from a package is executed — the CLI is the first V1.2
+  lifecycle entry point and stays fully offline.
+
+### Tests
+
+- `GenerateCommandTest`: end-to-end generation from the shipped spring-boot-web template +
+  sa-token provider and a spec file (asserting the ZIP entries and the summary output), refusal to
+  overwrite an existing artifact, an incompatible template/provider combination resolving to
+  `blocked` with exit 1, and usage errors exiting 2.
+
+### Verification (2026-12-17)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 232 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 84, repository 26, storage 7, api 10, app 82, cli 11, contract 12; spotless clean).
+
 ## Unreleased — Sprint 24: Properties Structured-Merge Adapter
 
 ### Core — `config-properties` slot kind (V1.1 merge adapters)
