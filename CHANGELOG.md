@@ -3,6 +3,43 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 23: Starter Kits and Manifest Diagnostics
+
+### forge-cli — `scaffold` command (starter kits)
+
+- `forge-cli scaffold --type provider|template --id <package-id> <target-dir>` generates a minimal
+  package skeleton that passes `validate` as-is: a commented manifest (id, name, capability
+  declaration, compatibility, one documentation-slot contribution), the referenced template files
+  and, for templates, a parameters schema. Options `--name`, `--capability`,
+  `--project-kind` prefill the rest; the target directory is never overwritten. The generated
+  README walks the author through edit → validate → git commit → "From Git…" import — completing
+  the author loop scaffold → validate → git → platform import.
+- Usage errors (bad id format, unknown project kind, occupied target) exit 2.
+
+### Backend — actionable manifest diagnostics
+
+- **Locale fix:** the schema library localized its validation messages to the JVM default locale
+  (e.g. Chinese on zh_CN hosts), so diagnostic text drifted per host. The validator now pins the
+  locale to US English explicitly — reports and CLI output are stable everywhere.
+- Schema violations now carry a concrete fix instead of a generic "align with schema v1":
+  missing required fields name the field plus a field-specific hint (version → SemVer example,
+  category → the taxonomy list, parametersSchema → a path example, …); malformed `id`/`version`
+  patterns get format examples; unknown top-level fields get an edit-distance spelling suggestion
+  ("Did you mean 'capabilities'?"). The raw schema message is kept as the diagnostic message, so
+  nothing is lost. `forge-cli validate` and the server import report both benefit.
+
+### Tests
+
+- `ForgeXCliTest`: scaffolded provider and template skeletons validate with exit 0 (the core
+  acceptance — the kit must be valid as generated); non-empty targets and bad input exit 2.
+- `ManifestValidatorTest`: concrete remediation for a missing `version` and a spelling suggestion
+  for `capabilitiez`.
+
+### Verification (2026-12-17)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 223 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 79, repository 26, storage 7, api 10, app 82, cli 8, contract 12; spotless clean).
+
 ## Unreleased — Sprint 22: Project Profile Export/Import
 
 ### Backend — portable profile documents

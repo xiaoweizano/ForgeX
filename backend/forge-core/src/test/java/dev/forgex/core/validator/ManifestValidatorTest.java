@@ -102,6 +102,33 @@ class ManifestValidatorTest {
     }
 
     @Test
+    void suggestsConcreteRemediationForMissingRequiredFields() {
+        String manifest = providerManifest("a.yml").replace("version: 1.0.0\n", "");
+        Map<String, byte[]> contents = baseProviderContents(manifest, CONFIG_SCHEMA);
+
+        ManifestValidationResult result = validator.validate(PackageType.PROVIDER, manifest.getBytes(), contents);
+
+        assertThat(result.report().diagnostics())
+                .filteredOn(d -> d.code().equals("MANIFEST_SCHEMA_INVALID")
+                        && d.message().contains("version"))
+                .first()
+                .satisfies(d -> assertThat(d.remediation()).contains("SemVer 2.0.0"));
+    }
+
+    @Test
+    void suggestsSpellingFixesForUnknownTopLevelFields() {
+        String manifest = providerManifest("a.yml").replace("compatibility:", "capabilitiez:\ncompatibility:");
+        Map<String, byte[]> contents = baseProviderContents(manifest, CONFIG_SCHEMA);
+
+        ManifestValidationResult result = validator.validate(PackageType.PROVIDER, manifest.getBytes(), contents);
+
+        assertThat(result.report().diagnostics())
+                .filteredOn(d -> d.remediation() != null && d.remediation().contains("Did you mean"))
+                .first()
+                .satisfies(d -> assertThat(d.remediation()).contains("'capabilities'"));
+    }
+
+    @Test
     void acceptsValidTemplateManifest() {
         String manifest = templateManifest(false, false, false);
         Map<String, byte[]> contents = templateContents(manifest);

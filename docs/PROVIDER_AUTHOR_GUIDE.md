@@ -51,7 +51,7 @@ Start from a shipped example that matches your target family:
 - To emit a literal `${...}` in a generated file use `${"$"}{...}` or `<#noparse>`.
 - Generated projects must contain real implementations — no TODOs or placeholder endpoints.
 
-## 4. Validate offline (the CLI)
+## 4. Generate a starter kit (the CLI)
 
 Build the CLI once:
 
@@ -59,7 +59,21 @@ Build the CLI once:
 cd backend && ./mvnw -q package -DskipTests -pl forge-cli -am
 ```
 
-Then run it against your source directory or a ZIP:
+Generate a minimal, valid package skeleton instead of starting from a blank directory:
+
+```bash
+java -jar backend/forge-cli/target/forge-cli-0.1.0-SNAPSHOT.jar scaffold --type provider \
+    --id org.example.capability.myprovider ./my-provider
+java -jar backend/forge-cli/target/forge-cli-0.1.0-SNAPSHOT.jar scaffold --type template \
+    --id org.example.template.mytemplate ./my-template
+```
+
+Options: `--name` (display name; derived from the id otherwise), `--capability` (the capability id
+the provider implements, default `api-documentation`), `--project-kind` (template project kind,
+default `java-basic`). The skeleton passes `validate` as-is, carries comments pointing at the
+fields to customize, and never overwrites a non-empty directory.
+
+## 5. Validate offline (the CLI)
 
 ```bash
 java -jar backend/forge-cli/target/forge-cli-0.1.0-SNAPSHOT.jar validate --type provider ./my-provider
@@ -71,16 +85,16 @@ manifest pipeline as the server import — no database, no installation, no code
 directory is packed with the deterministic ZIP builder, so validating a source tree matches the
 published archive. Use `--json` in CI and fail the build on a non-zero exit.
 
-## 5. Import and test on a running platform
+## 6. Import and test on a running platform
 
 1. Import the ZIP on **Templates** or **Providers** (validation report is shown). Alternatively use
-   **From Git…** to import straight from your repository — see §5.1.
+   **From Git…** to import straight from your repository — see §6.1.
 2. The version arrives `DISABLED` + `UNTRUSTED`; **Enable** it explicitly.
 3. Use it in the **Create Project** wizard; read resolver diagnostics on the review step.
 4. Build the generated project (`mvn -B verify`) and, for providers with behavior, exercise it at
    runtime. Record the evidence; only then is the family/provider "verified".
 
-### 5.1 Importing from a Git repository
+### 6.1 Importing from a Git repository
 
 You can skip the manual ZIP step by importing a package directly from a Git repository pinned to a
 commit (ADR-015):
@@ -97,7 +111,7 @@ commit (ADR-015):
 - Every pushed commit needs a manual import: versions are immutable, so a new commit that changes
   the manifest `version` is a new package version, and re-importing the same commit is idempotent.
 
-## 6. Compatibility and verification
+## 7. Compatibility and verification
 
 - Declare the templates your provider supports under `compatibility.templates`. A provider on an
   undeclared template is blocked (`PROVIDER_COMPATIBILITY_MISMATCH`).
@@ -105,7 +119,7 @@ commit (ADR-015):
   acceptance build before claiming verification.
 - Do not use `latest` versions — reference the compatibility catalog's pinned versions.
 
-## 7. Security checklist for authors
+## 8. Security checklist for authors
 
 - Never embed secrets; reference environment variables and list secret names with
   `sensitive: true`.

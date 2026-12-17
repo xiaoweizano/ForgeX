@@ -51,6 +51,9 @@ public final class ForgeXCli {
             usage(out);
             return args.length == 0 ? 2 : 0;
         }
+        if ("scaffold".equals(args[0])) {
+            return ScaffoldCommand.run(rest(args), out, err);
+        }
         if (!"validate".equals(args[0])) {
             err.println("Unknown command: " + args[0]);
             usage(err);
@@ -187,26 +190,32 @@ public final class ForgeXCli {
                         : "Result: VALID (" + warnings.size() + " warning(s))");
     }
 
+    private static String[] rest(String[] args) {
+        String[] rest = new String[args.length - 1];
+        System.arraycopy(args, 1, rest, 0, rest.length);
+        return rest;
+    }
+
     private static boolean isHelp(String arg) {
         return "--help".equals(arg) || "-h".equals(arg) || "help".equals(arg.toLowerCase(Locale.ROOT));
     }
 
     private static void usage(PrintStream stream) {
         stream.println("""
-                ForgeX CLI — offline package validation for provider/template authors
+                ForgeX CLI — offline package tooling for provider/template authors
 
                 Usage:
                   forge-cli validate --type provider <package.zip|package-dir> [--json]
                   forge-cli validate --type template <package.zip|package-dir> [--json]
+                  forge-cli scaffold --type provider --id org.example.myprovider <target-dir>
+                  forge-cli scaffold --type template --id org.example.mytemplate <target-dir>
 
-                Options:
-                  --type   provider | template (required)
-                  --json   emit the report as JSON
-                  --help   show this help
+                Commands:
+                  validate  run the same archive and manifest checks as the server import
+                  scaffold  generate a starter-kit package skeleton that validates as-is
 
-                Exit codes: 0 valid, 1 invalid, 2 usage or I/O error.
-                Validation runs the same archive and manifest checks as the server import;
-                nothing is installed and no code from the package is executed.
+                Exit codes: 0 success/valid, 1 invalid, 2 usage or I/O error.
+                Nothing is installed and no code from a package is ever executed.
                 """);
     }
 }

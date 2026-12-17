@@ -29,8 +29,20 @@ public final class ManifestValidator {
     private static final ObjectMapper MAPPER = Json.mapper();
     private static final JsonSchemaFactory SCHEMA_FACTORY =
             JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
-    private static final JsonSchema PROVIDER_SCHEMA = load("/schemas/manifest/provider-manifest.schema.json");
-    private static final JsonSchema TEMPLATE_SCHEMA = load("/schemas/manifest/template-manifest.schema.json");
+    /**
+     * Diagnostics are an English-language product surface; without an explicit locale the schema
+     * library localizes messages to the JVM default (e.g. Chinese on zh_CN hosts), which would make
+     * server reports and CLI output drift per host.
+     */
+    private static final com.networknt.schema.SchemaValidatorsConfig DIAGNOSTIC_CONFIG =
+            com.networknt.schema.SchemaValidatorsConfig.builder()
+                    .locale(java.util.Locale.US)
+                    .build();
+
+    private static final JsonNode PROVIDER_SCHEMA_NODE = loadNode("/schemas/manifest/provider-manifest.schema.json");
+    private static final JsonNode TEMPLATE_SCHEMA_NODE = loadNode("/schemas/manifest/template-manifest.schema.json");
+    private static final JsonSchema PROVIDER_SCHEMA = SCHEMA_FACTORY.getSchema(PROVIDER_SCHEMA_NODE, DIAGNOSTIC_CONFIG);
+    private static final JsonSchema TEMPLATE_SCHEMA = SCHEMA_FACTORY.getSchema(TEMPLATE_SCHEMA_NODE, DIAGNOSTIC_CONFIG);
 
     public ManifestValidationResult validate(
             PackageType type, byte[] manifestBytes, Map<String, byte[]> archiveContents) {
@@ -64,7 +76,7 @@ public final class ManifestValidator {
                     "MANIFEST_SCHEMA_INVALID",
                     error.getInstanceLocation().toString(),
                     error.getMessage(),
-                    "Align the manifest with schema version 1."));
+                    schemaRemediation(error, type)));
         }
 
         if (type == PackageType.PROVIDER) {
@@ -75,6 +87,120 @@ public final class ManifestValidator {
 
         return new ManifestValidationResult(new PackageValidationReport(diagnostics), manifest);
     }
+
+    /**
+     * Turns the raw schema-library message into a concrete fix. The original message is kept as the
+     * diagnostic message; only the remediation hint is upgraded (V1.1 manifest diagnostics). The
+     * schema library runs with an explicit US locale so these patterns are stable across hosts.
+     */
+    private static String schemaRemediation(ValidationMessage error, PackageType type) {
+        String message = error.getMessage();
+        java.util.regex.Matcher missing = java.util.regex.Pattern.compile("required property '([^']+)' not found")
+                .matcher(message);
+        if (missing.find()) {
+            String field = missing.group(1);
+            String hint = REQUIRED_FIELD_HINTS.get(field);
+            return "Add the required manifest field '" + field + "'. "
+                    + (hint != null ? hint : "See the schema v1 reference in docs/PROVIDER_SPEC.md.");
+        }
+        if (message.contains("does not match pattern")) {
+            String location = String.valueOf(error.getInstanceLocation());
+            if (location.endsWith("/id")) {
+                return "Package ids are reverse-DNS lowercase, e.g. org.example.capability."
+                        + type.apiName()
+                        + ". Segments may contain lowercase letters, digits and dashes.";
+            }
+            if (location.endsWith("/version")) {
+                return "Versions are SemVer 2.0.0, e.g. 1.0.0 or 1.2.0-beta.1. Versions are immutable"
+                        + " once published; publish a new version instead of editing one.";
+            }
+            return "Check the documented format for this field; schema v1 patterns are defined in"
+                    + " schemas/manifest/" + type.manifestFilename() + ".";
+        }
+        java.util.regex.Matcher extra = java.util.regex.Pattern.compile(
+                        "property '([^']+)' is not defined in the schema")
+                .matcher(message);
+        if (extra.find()) {
+            String unknown = extra.group(1);
+            String location = String.valueOf(error.getInstanceLocation());
+            boolean topLevel = location.isEmpty() || "/".equals(location) || "$".equals(location);
+            if (topLevel) {
+                String suggestion = closestField(unknown, type);
+                if (suggestion != null) {
+                    return "Unknown manifest field '" + unknown + "'. Did you mean '" + suggestion
+                            + "'? Schema v1 rejects unknown fields; see docs/PROVIDER_SPEC.md.";
+                }
+            }
+            return "Schema v1 rejects unknown fields; remove '" + unknown
+                    + "' or check the spelling against the schema v1 reference.";
+        }
+        return "Align the manifest with schema version 1; the frozen schemas live in"
+                + " schemas/manifest/ and are documented in docs/PROVIDER_SPEC.md.";
+    }
+
+    /** Suggests the closest known top-level field for a misspelled one (edit distance <= 2). */
+    private static String closestField(String unknown, PackageType type) {
+        JsonNode properties =
+                (type == PackageType.PROVIDER ? PROVIDER_SCHEMA_NODE : TEMPLATE_SCHEMA_NODE).path("properties");
+        String best = null;
+        int bestDistance = 3;
+        for (java.util.Iterator<String> it = properties.fieldNames(); it.hasNext(); ) {
+            String candidate = it.next();
+            int distance = editDistance(unknown.toLowerCase(java.util.Locale.ROOT), candidate);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    private static int editDistance(String left, String right) {
+        int[] previous = new int[right.length() + 1];
+        int[] current = new int[right.length() + 1];
+        for (int j = 0; j <= right.length(); j++) {
+            previous[j] = j;
+        }
+        for (int i = 1; i <= left.length(); i++) {
+            current[0] = i;
+            for (int j = 1; j <= right.length(); j++) {
+                int substitution = previous[j - 1] + (left.charAt(i - 1) == right.charAt(j - 1) ? 0 : 1);
+                current[j] = Math.min(Math.min(current[j - 1] + 1, previous[j] + 1), substitution);
+            }
+            int[] swap = previous;
+            previous = current;
+            current = swap;
+        }
+        return previous[right.length()];
+    }
+
+    /** Concrete fixes for the manifest fields authors most often forget or misspell. */
+    private static final Map<String, String> REQUIRED_FIELD_HINTS = Map.ofEntries(
+            Map.entry("schemaVersion", "Set schemaVersion to the literal string \"1\"."),
+            Map.entry("id", "Use a reverse-DNS lowercase id, e.g. org.example.capability.provider."),
+            Map.entry("version", "Use SemVer 2.0.0, e.g. 1.0.0."),
+            Map.entry("description", "Describe what the package contributes in one or two sentences."),
+            Map.entry(
+                    "category",
+                    "Use one of: identity, authorization, data-access, database, cache,"
+                            + " system-foundation, observability, integration, developer-productivity,"
+                            + " deployment."),
+            Map.entry("maintainers", "List at least one maintainer: maintainers: [{name: ...}]."),
+            Map.entry("license", "Use an SPDX expression such as Apache-2.0."),
+            Map.entry("capabilities", "Declare implementations: capabilities: [{id, level, features: [...]}]."),
+            Map.entry("compatibility", "Declare java and buildTools; add templates/providers entries to narrow usage."),
+            Map.entry("generation", "Declare templateRoot and at least one contribution (slot, source, strategy)."),
+            Map.entry("minimumForgeXVersion", "Use a version range such as \">=0.7.0 <1.0.0\"."),
+            Map.entry(
+                    "projectKind",
+                    "Use one of: java-basic, java-multi-module, spring-boot-web, spring-boot-mybatis,"
+                            + " spring-boot-web-jpa, spring-boot-jpa, spring-boot-enterprise."),
+            Map.entry("buildSystems", "Use [maven] for V1; Gradle is blocked until verified."),
+            Map.entry(
+                    "parametersSchema",
+                    "Point at the package-relative JSON Schema, e.g. schemas/parameters.schema.json."),
+            Map.entry("files", "Declare outputs: files: [{source, target, strategy}]."),
+            Map.entry("slots", "Declare the extension slots providers may contribute to."));
 
     private void validateProvider(
             JsonNode manifest, Map<String, byte[]> contents, List<ValidationDiagnostic> diagnostics) {
@@ -289,13 +415,12 @@ public final class ManifestValidator {
         }
     }
 
-    private static JsonSchema load(String resource) {
+    private static JsonNode loadNode(String resource) {
         try (InputStream stream = ManifestValidator.class.getResourceAsStream(resource)) {
             if (stream == null) {
                 throw new IllegalStateException("Missing bundled schema resource: " + resource);
             }
-            JsonNode node = MAPPER.readTree(stream);
-            return SCHEMA_FACTORY.getSchema(node);
+            return MAPPER.readTree(stream);
         } catch (IOException e) {
             throw new IllegalStateException("Could not load bundled schema resource: " + resource, e);
         }

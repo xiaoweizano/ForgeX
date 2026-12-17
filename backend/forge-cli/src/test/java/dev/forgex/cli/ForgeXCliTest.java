@@ -69,6 +69,63 @@ class ForgeXCliTest {
         assertThat(run("--help").exit).isZero();
     }
 
+    @Test
+    void scaffoldedProviderValidatesAsIs() {
+        Path target = tempDir.resolve("my-provider");
+
+        Result scaffold = run("scaffold", "--type", "provider", "--id", "org.example.my-provider", target.toString());
+        assertThat(scaffold.exit).isZero();
+        assertThat(scaffold.out).contains("Scaffolded a provider starter kit", "org.example.my-provider");
+
+        Result validation = run("validate", "--type", "provider", target.toString());
+        assertThat(validation.exit).isZero();
+        assertThat(validation.out).contains("Result: VALID");
+    }
+
+    @Test
+    void scaffoldedTemplateValidatesAsIs() {
+        Path target = tempDir.resolve("my-template");
+
+        Result scaffold = run("scaffold", "--type", "template", "--id", "org.example.my-template", target.toString());
+        assertThat(scaffold.exit).isZero();
+
+        Result validation = run("validate", "--type", "template", target.toString());
+        assertThat(validation.exit).isZero();
+        assertThat(validation.out).contains("Result: VALID");
+    }
+
+    @Test
+    void scaffoldNeverOverwritesAndRejectsBadInput() throws IOException {
+        Path target = tempDir.resolve("occupied");
+        Files.createDirectories(target);
+        Files.writeString(target.resolve("keep.txt"), "existing", StandardCharsets.UTF_8);
+
+        Result overwrite = run("scaffold", "--type", "provider", "--id", "org.example.provider", target.toString());
+        assertThat(overwrite.exit).isEqualTo(2);
+        assertThat(Files.exists(target.resolve("keep.txt"))).isTrue();
+
+        assertThat(run(
+                                "scaffold",
+                                "--type",
+                                "provider",
+                                "--id",
+                                "NOT-A-PACKAGE-ID",
+                                tempDir.resolve("x").toString())
+                        .exit)
+                .isEqualTo(2);
+        assertThat(run(
+                                "scaffold",
+                                "--type",
+                                "template",
+                                "--id",
+                                "org.example.t",
+                                "--project-kind",
+                                "rails",
+                                tempDir.resolve("z").toString())
+                        .exit)
+                .isEqualTo(2);
+    }
+
     private static Map<String, byte[]> directory(Path root) throws IOException {
         Map<String, byte[]> files = new LinkedHashMap<>();
         try (var walk = Files.walk(root)) {

@@ -44,6 +44,7 @@ Spring Initializr。
 | Sprint 20 — Git 源导入 | **已实现。** Provider/template 可直接从固定到完整 commit SHA 的 Git 仓库导入（`POST /api/v1/packages/git-import`，ADR-015）：受约束的 `git` 子进程（禁止凭据交互、超时、体积限制、进程树终止）、校验解析出的 SHA、确定性归档进入原有校验流水线、记录 `GIT` 来源信息，目录页新增 "From Git…" 导入流程。`file://` 源仅限本地模式。 |
 | Sprint 21 — 包更新/回滚 UX | **已实现。** 目录摘要改为反映实际生效的版本（启用中的那个），而不是最新安装的版本；摘要新增 `installedVersions` 与 `updateAvailable`（存在更新的有效待启用版本）。目录页显示 "Update available" 徽标、每卡 `Versions (N)` 按钮，以及带两步确认 Enable/Roll-back 的版本面板——只暴露既有单启用版本生命周期，未把任何规则搬进前端。 |
 | Sprint 22 — profile 导出/导入 | **已实现。** 向导草稿可导出为独立版本化的 JSON 文档（`format: forgex.profile`，版本 1），导入时走与直接保存一致的 Schema 校验，可选 `name` 覆盖解决重名冲突——跨实例迁移草稿无需接触数据库。 |
+| Sprint 23 — starter kits 与诊断增强 | **已实现。** `forge-cli scaffold` 生成开箱即可通过校验的最小 provider/template 骨架（注释引导修改、绝不覆盖已有目录），补全"脚手架 → 校验 → git → 导入"的作者闭环。Manifest 诊断修复了消息语言跟随主机 JVM 的缺陷（固定为英文），并为缺字段给出按字段的修复提示、为 id/version 给出格式示例、为未知字段给出拼写建议。 |
 | 发布候选 | 尚未发布：Docker 构建验证、剩余两个 family 的验收构建（受企业代理阻塞）、发布校验和与 release notes 是剩余的发布管理步骤。限流（SECURITY.md §3）与完整向导的浏览器 E2E 自动化（`scripts/run-e2e.sh`）已就位。 |
 
 当前可运行内容：
