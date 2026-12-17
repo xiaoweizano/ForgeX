@@ -1059,7 +1059,7 @@ public class Resolver {
     private static boolean strategyAllowedForKind(String kind, String strategy) {
         return switch (kind) {
             case "files" -> "create".equals(strategy) || "replace".equals(strategy);
-            case "maven-dependencies", "config-yaml" -> "structured-merge".equals(strategy);
+            case "maven-dependencies", "config-yaml", "config-properties" -> "structured-merge".equals(strategy);
             case "documentation" -> "append-block".equals(strategy);
             default -> false;
         };

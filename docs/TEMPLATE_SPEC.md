@@ -65,7 +65,9 @@ Templates expose stable slots. Providers contribute to those slots. A template m
 - test slot
 - documentation slot
 
-Do not rely on fragile textual replacement of arbitrary files. Use structured merge adapters for Maven XML and YAML where possible.
+Do not rely on fragile textual replacement of arbitrary files. Use structured merge adapters for
+Maven XML (`maven-dependencies`), YAML (`config-yaml`) and Java `.properties` files
+(`config-properties`) where possible.
 
 ## 7. Inheritance and versioning
 

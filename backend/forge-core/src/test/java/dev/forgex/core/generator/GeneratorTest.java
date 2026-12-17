@@ -93,6 +93,14 @@ class GeneratorTest {
         assertThat(yml).contains("acme-token");
         assertThat(yml).contains("sa-token:");
 
+        // The config-properties slot merges base keys with the provider fragment, keys sorted.
+        String props = text(first.files().get("src/main/resources/application.properties"));
+        assertThat(props).contains("server.port=8080");
+        assertThat(props).contains("spring.application.name=demo-service");
+        assertThat(props).contains("sa-token.enabled=true");
+        assertThat(props).contains("sa-token.token-name=acme-token");
+        assertThat(props.indexOf("sa-token.enabled")).isLessThan(props.indexOf("server.port"));
+
         String config = text(first.files().get("src/main/java/com/acme/demo/auth/SaTokenAuthenticationConfig.java"));
         assertThat(config).contains("package com.acme.demo.auth;");
         assertThat(config).contains("SaInterceptor");
@@ -231,11 +239,13 @@ class GeneratorTest {
                 {"source": "files/.gitignore", "target": ".gitignore", "strategy": "create"},
                 {"source": "files/src/main/java/Application.java.ftl", "target": "src/main/java/${packagePath}/Application.java", "strategy": "create"},
                 {"source": "files/src/main/resources/application.yml.ftl", "target": "src/main/resources/application.yml", "strategy": "create"},
+                {"source": "files/src/main/resources/application.properties.ftl", "target": "src/main/resources/application.properties", "strategy": "create"},
                 {"source": "files/README.md.ftl", "target": "README.md", "strategy": "create"}
               ],
               "slots": [
                 {"id": "dependencies", "kind": "maven-dependencies", "target": "pom.xml", "merge": "structured-merge"},
                 {"id": "application-config", "kind": "config-yaml", "target": "src/main/resources/application.yml", "merge": "structured-merge"},
+                {"id": "application-config-properties", "kind": "config-properties", "target": "src/main/resources/application.properties", "merge": "structured-merge"},
                 {"id": "source", "kind": "files", "targetRoot": "src/main/java", "merge": "create"},
                 {"id": "documentation", "kind": "documentation", "target": "README.md", "merge": "append-block"}
               ],
@@ -273,6 +283,7 @@ class GeneratorTest {
                 "templateRoot": "templates",
                 "contributions": [
                   {"slot": "application-config", "source": "templates/config/sa-token.yml.ftl", "strategy": "structured-merge"},
+                  {"slot": "application-config-properties", "source": "templates/config/sa-token.properties.ftl", "strategy": "structured-merge"},
                   {"slot": "source", "source": "templates/source/SaTokenAuthenticationConfig.java.ftl", "target": "${packagePath}/auth/SaTokenAuthenticationConfig.java", "strategy": "create"},
                   {"slot": "documentation", "source": "templates/documentation/README.snippet.md.ftl", "strategy": "append-block"}
                 ]
@@ -297,6 +308,10 @@ class GeneratorTest {
         files.put(
                 "files/src/main/resources/application.yml.ftl",
                 "server:\n  port: ${parameters.serverPort}\n".getBytes(StandardCharsets.UTF_8));
+        files.put(
+                "files/src/main/resources/application.properties.ftl",
+                "server.port=${parameters.serverPort}\nspring.application.name=${project.artifactId}\n"
+                        .getBytes(StandardCharsets.UTF_8));
         files.put("files/README.md.ftl", "# ${project.name}\n".getBytes(StandardCharsets.UTF_8));
         return files;
     }
@@ -335,6 +350,9 @@ class GeneratorTest {
                 "templates/config/sa-token.yml.ftl",
                 "sa-token:\n  token-name: ${config.tokenName}\n  timeout: ${config.timeoutSeconds}\n"
                         .getBytes(StandardCharsets.UTF_8));
+        files.put(
+                "templates/config/sa-token.properties.ftl",
+                "sa-token.enabled=true\nsa-token.token-name=${config.tokenName}\n".getBytes(StandardCharsets.UTF_8));
         files.put(
                 "templates/source/SaTokenAuthenticationConfig.java.ftl",
                 "package ${project.packageName}.auth;\n\nimport cn.dev33.satoken.interceptor.SaInterceptor;\n"

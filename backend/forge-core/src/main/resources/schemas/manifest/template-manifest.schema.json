@@ -323,7 +323,7 @@
         "id": { "$ref": "#/$defs/slotId" },
         "kind": {
           "type": "string",
-          "enum": ["maven-dependencies", "config-yaml", "files", "documentation"]
+          "enum": ["maven-dependencies", "config-yaml", "config-properties", "files", "documentation"]
         },
         "target": {
           "$ref": "#/$defs/outputPath",
@@ -358,6 +358,13 @@
         {
           "if": {
             "properties": { "kind": { "const": "config-yaml" } },
+            "required": ["kind"]
+          },
+          "then": { "properties": { "merge": { "const": "structured-merge" } } }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "config-properties" } },
             "required": ["kind"]
           },
           "then": { "properties": { "merge": { "const": "structured-merge" } } }

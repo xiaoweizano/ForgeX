@@ -3,6 +3,42 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 24: Properties Structured-Merge Adapter
+
+### Core — `config-properties` slot kind (V1.1 merge adapters)
+
+- Templates can now declare a third structured-merge slot kind: `config-properties`, for Java
+  `.properties` targets (the standard Spring Boot `application.properties` shape). Providers
+  contribute FreeMarker-rendered properties fragments; the generator merges base and fragments
+  deterministically — keys sorted, later fragments overriding earlier values (standard properties
+  override semantics, matching the YAML slot's scalar handling), standard
+  `java.util.Properties` escaping (backslashes, control characters, delimiters; every space in a
+  key escaped, a leading space in values), comments and blank lines not preserved. Malformed
+  `\uXXXX` escapes block generation with `MERGE_FAILED`.
+- Additive schema change (schema v1): the template manifest and generation plan schemas accept
+  `config-properties` beside `config-yaml`; the manifest constrains the kind to the
+  `structured-merge` strategy, and the resolver rejects any other strategy for it.
+- The generator previously escaped only a leading space in keys; the merge implementation now
+  escapes every space in keys (unescaped spaces would silently truncate the key on re-parse) —
+  covered by a round-trip test.
+- Frozen schemas updated in both copies (authoring source and the runtime bundle the validator
+  loads); the drift contract test guards the sync.
+
+### Tests
+
+- `PropertiesMergeSupportTest`: override semantics with sorted deterministic output, byte-identical
+  repeat merges, escaping round-trip (delimiters, newlines, spaced keys), malformed `\uXXXX`
+  rejection, empty base.
+- `GeneratorTest.rendersPlanIntoDeterministicProjectZip`: the fixture template gains an
+  `application.properties` base file and a `config-properties` slot, the fixture provider
+  contributes a properties fragment; the generated file contains base keys (rendered parameters),
+  provider keys and key-sorted ordering.
+
+### Verification (2026-12-17)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 229 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 84, repository 26, storage 7, api 10, app 82, cli 8, contract 12; spotless clean).
+
 ## Unreleased — Sprint 23: Starter Kits and Manifest Diagnostics
 
 ### forge-cli — `scaffold` command (starter kits)

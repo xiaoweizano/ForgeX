@@ -146,6 +146,7 @@ public class Generator {
         templateManifest.path("slots").forEach(slot -> slots.put(slot.path("id").asText(), slot));
 
         Map<String, List<byte[]>> configFragments = new LinkedHashMap<>();
+        Map<String, List<byte[]>> propertiesFragments = new LinkedHashMap<>();
         Map<String, List<String[]>> documentationBlocks = new LinkedHashMap<>();
 
         List<ProviderSource> orderedProviders = new ArrayList<>(providers.values());
@@ -202,6 +203,13 @@ public class Generator {
                                 .computeIfAbsent(target, key -> new ArrayList<>())
                                 .add(renderBytes(source, content, model));
                     }
+                    case "config-properties" -> {
+                        String target = expandPath(slot.path("target").asText(), plan.path("project"));
+                        requireSafePath(target);
+                        propertiesFragments
+                                .computeIfAbsent(target, key -> new ArrayList<>())
+                                .add(renderBytes(source, content, model));
+                    }
                     case "documentation" -> {
                         String target = expandPath(slot.path("target").asText(), plan.path("project"));
                         requireSafePath(target);
@@ -228,6 +236,16 @@ public class Generator {
                         "Make sure the template creates the target file.");
             }
             files.put(entry.getKey(), YamlMergeSupport.merge(entry.getKey(), base, entry.getValue()));
+        }
+        for (Map.Entry<String, List<byte[]>> entry : propertiesFragments.entrySet()) {
+            byte[] base = files.get(entry.getKey());
+            if (base == null) {
+                throw GenerationException.blocked(
+                        "OUTPUT_PATH_INVALID",
+                        "Configuration slot target '" + entry.getKey() + "' does not exist.",
+                        "Make sure the template creates the target file.");
+            }
+            files.put(entry.getKey(), PropertiesMergeSupport.merge(entry.getKey(), base, entry.getValue()));
         }
         for (Map.Entry<String, List<String[]>> entry : documentationBlocks.entrySet()) {
             byte[] base = files.get(entry.getKey());
@@ -546,7 +564,7 @@ public class Generator {
     private static boolean strategyAllowed(String kind, String strategy) {
         return switch (kind) {
             case "files" -> "create".equals(strategy) || "replace".equals(strategy);
-            case "maven-dependencies", "config-yaml" -> "structured-merge".equals(strategy);
+            case "maven-dependencies", "config-yaml", "config-properties" -> "structured-merge".equals(strategy);
             case "documentation" -> "append-block".equals(strategy);
             default -> false;
         };
