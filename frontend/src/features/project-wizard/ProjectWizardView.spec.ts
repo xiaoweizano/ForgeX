@@ -30,6 +30,8 @@ vi.mock('@/api/profiles', () => ({
   getProfile: vi.fn(),
   updateProfile: vi.fn(),
   deleteProfile: vi.fn(),
+  importProfile: vi.fn(),
+  profileExportUrl: vi.fn((id: string) => `/api/v1/projects/${id}/export`),
 }))
 
 const api = vi.mocked(catalogApi)
@@ -321,6 +323,28 @@ describe('ProjectWizardView', () => {
       id: template.id,
       versionRange: '1.0.0',
     })
+    wrapper.unmount()
+  })
+
+  it('imports a draft from an export document and refreshes the list', async () => {
+    profApi.importProfile.mockResolvedValue({
+      id: '01IMPORTEDPROFILEPROFILE',
+      name: 'imported-draft',
+      spec: {},
+      createdAt: '2026-12-17T09:00:00Z',
+      updatedAt: '2026-12-17T09:00:00Z',
+    })
+    const wrapper = await mountWizard()
+    const input = wrapper.find('input[aria-label="Import a draft export file"]')
+    expect(input.exists()).toBe(true)
+    const file = new File(['{}'], 'forgex-profile.json', { type: 'application/json' })
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+
+    expect(profApi.importProfile).toHaveBeenCalledTimes(1)
+    expect(profApi.importProfile.mock.calls[0][0]).toBe(file)
+    expect(wrapper.text()).toContain('Draft "imported-draft" imported.')
     wrapper.unmount()
   })
 })

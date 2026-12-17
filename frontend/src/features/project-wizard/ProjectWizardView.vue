@@ -41,7 +41,9 @@ import {
   createProfile,
   deleteProfile,
   getProfile,
+  importProfile,
   listProfiles,
+  profileExportUrl,
   updateProfile,
   type ProfileSummary,
 } from '@/api/profiles'
@@ -425,6 +427,40 @@ async function saveDraft(): Promise<void> {
   }
 }
 
+const profileImportInput = ref<HTMLInputElement | null>(null)
+
+function pickProfileImport(): void {
+  profileImportInput.value?.click()
+}
+
+async function onProfileImportFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0] ?? null
+  input.value = ''
+  if (!file) {
+    return
+  }
+  profileError.value = null
+  profileMessage.value = null
+  try {
+    const created = await importProfile(file)
+    profileMessage.value = `Draft "${created.name}" imported.`
+    await loadProfileList()
+  } catch (cause) {
+    const apiError = cause as ApiError
+    profileError.value = apiError.message ?? 'Importing the draft failed.'
+  }
+}
+
+function exportProfile(id: string): void {
+  const link = document.createElement('a')
+  link.href = profileExportUrl(id)
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
 function applyProfile(summary: ProfileSummary, spec: Record<string, unknown>): void {
   const nextDraft = emptyDraft()
   const template = spec['template'] as Record<string, unknown> | undefined
@@ -615,8 +651,21 @@ watch(
               {{ currentProfileId ? 'Update draft' : 'Save draft' }}
             </el-button>
             <el-button plain size="small" @click="startNewDraft">New</el-button>
+            <el-button plain size="small" @click="pickProfileImport">Import…</el-button>
+            <input
+              ref="profileImportInput"
+              type="file"
+              accept=".json,application/json"
+              class="fx-visually-hidden"
+              aria-label="Import a draft export file"
+              @change="onProfileImportFile"
+            />
           </div>
         </div>
+        <p class="draft-hint">
+          Drafts export as a portable <span class="fx-mono">forgex.profile</span> JSON document
+          (version 1) that can be imported on any ForgeX instance.
+        </p>
         <p v-if="profileMessage" class="draft-note ok" role="status">{{ profileMessage }}</p>
         <p v-if="profileError" class="draft-note error" role="alert">{{ profileError }}</p>
         <ul v-if="profiles.length" class="draft-list">
@@ -627,14 +676,24 @@ watch(
                 {{ profile.artifactId ?? '—' }} · {{ profile.templateId?.split('.').pop() ?? '—' }}
               </span>
             </button>
-            <button
-              class="draft-delete"
-              type="button"
-              :aria-label="`Delete draft ${profile.name}`"
-              @click="removeProfile(profile.id)"
-            >
-              ✕
-            </button>
+            <span class="draft-item-actions">
+              <button
+                class="draft-export"
+                type="button"
+                :aria-label="`Export draft ${profile.name}`"
+                @click="exportProfile(profile.id)"
+              >
+                Export
+              </button>
+              <button
+                class="draft-delete"
+                type="button"
+                :aria-label="`Delete draft ${profile.name}`"
+                @click="removeProfile(profile.id)"
+              >
+                ✕
+              </button>
+            </span>
           </li>
         </ul>
       </section>

@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,10 +28,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Saved wizard profiles: named, validated project specifications. The specification document is
  * validated on every write; drafts and generations share the same schema (v1 additive API).
+ * Profiles export to a versioned JSON document ({@code format: forgex.profile}) and import back
+ * through the same spec validation as a direct save (Sprint 22, V1.1).
  */
 @RestController
 @RequestMapping("/api/v1/projects")
@@ -38,6 +42,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProjectProfileController {
 
     private static final Pattern PROFILE_ID_PATTERN = Pattern.compile("^[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}$");
+
+    /** Marker and version of the profile export document; unknown versions are rejected. */
+    static final String EXPORT_FORMAT = "forgex.profile";
+
+    static final int EXPORT_FORMAT_VERSION = 1;
+    private static final long MAX_IMPORT_BYTES = 1024 * 1024;
 
     private final ProjectProfileService profileService;
     private final ProjectSpecValidator specValidator;
@@ -110,6 +120,79 @@ public class ProjectProfileController {
     public void delete(@PathVariable String profileId) {
         requireValidProfileId(profileId);
         profileService.delete(profileId);
+    }
+
+    /**
+     * Exports a profile as a bare, versioned JSON document (not the API envelope) so the file can
+     * be imported into any ForgeX instance without unwrapping.
+     */
+    @GetMapping("/{profileId}/export")
+    @Operation(summary = "Export a project profile as a portable JSON document")
+    public org.springframework.http.ResponseEntity<java.util.Map<String, Object>> export(
+            @PathVariable String profileId) {
+        requireValidProfileId(profileId);
+        ProjectProfile profile = profileService.findById(profileId);
+        java.util.Map<String, Object> document = new java.util.LinkedHashMap<>();
+        document.put("format", EXPORT_FORMAT);
+        document.put("formatVersion", EXPORT_FORMAT_VERSION);
+        document.put("exportedAt", java.time.Instant.now().toString());
+        document.put("name", profile.name());
+        document.put("spec", parseSpec(profile.specJson()));
+        String filename = "forgex-profile-" + profile.id() + ".json";
+        String disposition = org.springframework.http.ContentDisposition.attachment()
+                .filename(filename)
+                .build()
+                .toString();
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, disposition)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(document);
+    }
+
+    /** Imports an exported profile document. The spec passes the same validation as a direct save. */
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            summary = "Import a project profile from an exported JSON document",
+            description = "Accepts a forgex.profile export document; the optional `name` request part overrides the"
+                    + " name inside the document, which is useful when the original name already exists.")
+    public ApiEnvelope<ProfileDto> importProfile(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(name = "name", required = false) String nameOverride,
+            HttpServletRequest request) {
+        if (file == null || file.isEmpty()) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A profile export file is required.");
+        }
+        if (file.getSize() > MAX_IMPORT_BYTES) {
+            throw new ForgeXException(ApiErrorCode.PAYLOAD_TOO_LARGE, "Profile exports are limited to 1 MiB.");
+        }
+        JsonNode document;
+        try {
+            document = objectMapper.readTree(file.getBytes());
+        } catch (java.io.IOException e) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "The profile export file could not be read.");
+        }
+        if (document == null || !document.isObject()) {
+            throw invalidExport("The file is not a JSON object.");
+        }
+        if (!EXPORT_FORMAT.equals(document.path("format").asText())) {
+            throw invalidExport("The file is missing the forgex.profile format marker.");
+        }
+        if (document.path("formatVersion").asInt(-1) != EXPORT_FORMAT_VERSION) {
+            throw invalidExport(
+                    "Unknown export format version; this instance supports version " + EXPORT_FORMAT_VERSION + ".");
+        }
+        JsonNode specNode = document.path("spec");
+        String specJson = validatedSpecJson(specNode.isMissingNode() ? null : specNode);
+        String name = nameOverride != null && !nameOverride.isBlank()
+                ? nameOverride
+                : document.path("name").asText(null);
+        ProjectProfile profile = profileService.create(name, specJson);
+        return ApiEnvelope.ok(toDto(profile), TraceContext.from(request));
+    }
+
+    private static ForgeXException invalidExport(String message) {
+        return new ForgeXException(ApiErrorCode.VALIDATION_FAILED, message);
     }
 
     private String validatedSpecJson(JsonNode spec) {

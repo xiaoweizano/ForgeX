@@ -48,3 +48,21 @@ export function updateProfile(id: string, request: SaveProfileRequest): Promise<
 export function deleteProfile(id: string): Promise<void> {
   return apiRequest(`/api/v1/projects/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
+
+/** Browser download URL for a profile export document (Content-Disposition sets the filename). */
+export function profileExportUrl(id: string): string {
+  return `/api/v1/projects/${encodeURIComponent(id)}/export`
+}
+
+/**
+ * Imports a profile from an exported `forgex.profile` JSON document. The name inside the
+ * document is used unless overridden; conflicting names are rejected with CONFLICT.
+ */
+export function importProfile(file: File, name?: string): Promise<ProjectProfile> {
+  const form = new FormData()
+  form.append('file', file)
+  if (name) {
+    form.append('name', name)
+  }
+  return apiRequest('/api/v1/projects/import', { method: 'POST', body: form })
+}

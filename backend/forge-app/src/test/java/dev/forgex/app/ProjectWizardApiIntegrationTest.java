@@ -2,6 +2,7 @@ package dev.forgex.app;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -148,6 +149,104 @@ class ProjectWizardApiIntegrationTest {
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/v1/providers/NotAValidId/configuration-schema"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void profileExportImportRoundTripCreatesIndependentProfile() throws Exception {
+        String unique = Long.toHexString(System.nanoTime());
+        String name = "export-roundtrip-" + unique;
+
+        MvcResult created = mockMvc.perform(post("/api/v1/projects")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(name, spec("export" + unique))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String id = objectMapper(created).get("data").get("id").asText();
+
+        // The export is a bare versioned document, not the API envelope.
+        MvcResult export = mockMvc.perform(get("/api/v1/projects/" + id + "/export"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.format").value("forgex.profile"))
+                .andExpect(jsonPath("$.formatVersion").value(1))
+                .andExpect(jsonPath("$.name").value(name))
+                .andExpect(jsonPath("$.spec.schemaVersion").value("1"))
+                .andExpect(jsonPath("$.spec.project.artifactId").value("export" + unique))
+                .andReturn();
+        org.assertj.core.api.Assertions.assertThat(export.getResponse().getHeader("Content-Disposition"))
+                .contains("forgex-profile-" + id + ".json");
+
+        // Re-importing with the same name conflicts; the optional name part overrides it.
+        byte[] document = export.getResponse().getContentAsByteArray();
+        mockMvc.perform(multipart("/api/v1/projects/import").file(profileFile(document)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+
+        MvcResult imported = mockMvc.perform(multipart("/api/v1/projects/import")
+                        .file(profileFile(document))
+                        .param("name", name + "-imported"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.name").value(name + "-imported"))
+                .andExpect(jsonPath("$.data.spec.project.artifactId").value("export" + unique))
+                .andReturn();
+        String importedId = objectMapper(imported).get("data").get("id").asText();
+        org.assertj.core.api.Assertions.assertThat(importedId).isNotEqualTo(id);
+
+        mockMvc.perform(delete("/api/v1/projects/" + importedId)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/v1/projects/" + id)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void invalidProfileImportsAreRejected() throws Exception {
+        String unique = Long.toHexString(System.nanoTime());
+
+        mockMvc.perform(multipart("/api/v1/projects/import")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "file", "empty.json", "application/json", new byte[0])))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(multipart("/api/v1/projects/import")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "file", "text.json", "application/json", "not json".getBytes())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+        mockMvc.perform(multipart("/api/v1/projects/import")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "file",
+                                "wrong.json",
+                                "application/json",
+                                "{\"format\":\"other.tool\",\"formatVersion\":1,\"name\":\"x\",\"spec\":{}}"
+                                        .getBytes())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("The file is missing the forgex.profile format marker."));
+
+        mockMvc.perform(multipart("/api/v1/projects/import")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "file",
+                                "future.json",
+                                "application/json",
+                                "{\"format\":\"forgex.profile\",\"formatVersion\":99,\"name\":\"x\",\"spec\":{}}"
+                                        .getBytes())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Unknown export format version; this instance supports version 1."));
+
+        mockMvc.perform(multipart("/api/v1/projects/import")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "file",
+                                "badspec.json",
+                                "application/json",
+                                ("{\"format\":\"forgex.profile\",\"formatVersion\":1,\"name\":\"bad-"
+                                                + unique
+                                                + "\",\"spec\":{\"schemaVersion\":\"1\"}}")
+                                        .getBytes())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    private static org.springframework.mock.web.MockMultipartFile profileFile(byte[] document) {
+        return new org.springframework.mock.web.MockMultipartFile(
+                "file", "forgex-profile.json", "application/json", document);
     }
 
     private static String body(String name, String spec) {

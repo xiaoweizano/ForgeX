@@ -3,6 +3,47 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 22: Project Profile Export/Import
+
+### Backend — portable profile documents
+
+- `GET /api/v1/projects/{id}/export` returns a bare, versioned JSON document (`format:
+  forgex.profile`, `formatVersion: 1`, `exportedAt`, `name`, `spec`) — deliberately not the API
+  envelope, so the file is self-contained for exchange between instances — with a
+  `Content-Disposition` attachment filename (`forgex-profile-<ulid>.json`, derived from the ULID id
+  so the header never carries user-controlled text).
+- `POST /api/v1/projects/import` (multipart, max 1 MiB) accepts an export document and creates the
+  profile through the **same** `ProjectSpecValidator` schema validation as a direct save; nothing
+  from the file is trusted as structure. Unknown format markers or format versions are rejected
+  with precise messages. An optional `name` request part overrides the document name, useful when
+  the original name already exists (name conflicts remain `CONFLICT`).
+- Imported profiles get fresh ids and timestamps; the export document carries no identity, so re
+  -importing the same file is intentionally additive (no clobbering of an existing draft).
+
+### Frontend
+
+- The wizard Drafts section gains **Import…** (hidden file input, failures surfaced through the
+  existing draft error line) and an **Export** action on every draft that downloads the export
+  document via the attachment filename. A hint explains that drafts export as portable
+  `forgex.profile` JSON documents importable on any ForgeX instance.
+
+### Tests
+
+- `ProjectWizardApiIntegrationTest.profileExportImportRoundTripCreatesIndependentProfile`: create →
+  export (bare document + attachment header asserted) → same-name import conflicts → import with
+  name override creates an independent profile with the same spec; and
+  `invalidProfileImportsAreRejected`: empty file, non-JSON, wrong format marker, unknown format
+  version, and an invalid spec all rejected with the expected codes.
+- Frontend: wizard spec gains an import scenario (file selection calls `importProfile`, list
+  refreshes, message shown); the profiles API mock factory covers the new functions.
+
+### Verification (2026-12-17)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 219 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 77, repository 26, storage 7, api 10, app 82, cli 5, contract 12; spotless clean).
+- **Frontend: vitest 68 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean.**
+
 ## Unreleased — Sprint 21: Package Update and Rollback UX
 
 ### Backend — catalog summaries reflect the version in effect

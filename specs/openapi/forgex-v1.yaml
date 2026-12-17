@@ -869,6 +869,67 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/projects/{projectId}/export:
+    get:
+      tags: [Profiles]
+      operationId: exportProject
+      summary: Export a project profile as a portable JSON document
+      description: |
+        Returns a bare versioned document ({code}format: forgex.profile, formatVersion: 1) with
+        {code}name and the validated spec — not the API envelope — with a Content-Disposition
+        attachment filename of forgex-profile-{projectId}.json.
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Profile export document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileExportDocument'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/projects/import:
+    post:
+      tags: [Profiles]
+      operationId: importProject
+      summary: Import a project profile from an export document
+      description: |
+        Accepts a forgex.profile export document. The spec passes the same schema validation as a
+        direct save; an optional `name` request part overrides the document name, which is useful
+        when the original name already exists (CONFLICT otherwise).
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The forgex.profile export JSON document (max 1 MiB).
+                name:
+                  type: string
+                  description: Optional override for the profile name.
+      responses:
+        '201':
+          description: Imported project profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+
 components:
   securitySchemes:
     sessionAuth:
@@ -2131,6 +2192,25 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/ProjectProfileDetail'
+
+    ProfileExportDocument:
+      type: object
+      required: [format, formatVersion, name, spec]
+      description: Portable profile export document (bare JSON, not the API envelope).
+      properties:
+        format:
+          type: string
+          const: forgex.profile
+        formatVersion:
+          type: integer
+          description: Export document version; unknown versions are rejected on import.
+        exportedAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+        spec:
+          $ref: '../../schemas/generation/project-spec.schema.json'
 
     ProjectCreateRequest:
       type: object
