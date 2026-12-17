@@ -23,6 +23,10 @@ export interface TemplateSummary {
   providesCapabilities: string[]
   lifecycleStatus: LifecycleStatus
   trustLevel: TrustLevel
+  /** Non-tombstoned installed versions of this package id. */
+  installedVersions: number
+  /** A newer valid, not-yet-enabled version is installed. */
+  updateAvailable: boolean
 }
 
 export interface ProviderSummary {
@@ -34,6 +38,10 @@ export interface ProviderSummary {
   capabilities: string[]
   lifecycleStatus: LifecycleStatus
   trustLevel: TrustLevel
+  /** Non-tombstoned installed versions of this package id. */
+  installedVersions: number
+  /** A newer valid, not-yet-enabled version is installed. */
+  updateAvailable: boolean
 }
 
 export interface PackageVersion {

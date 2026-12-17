@@ -2,7 +2,11 @@ package dev.forgex.core.packages;
 
 import java.util.List;
 
-/** Catalog summary of a template package (latest version). */
+/**
+ * Catalog summary of a template package. The summary reflects the version that is actually in
+ * effect (the enabled one); {@code installedVersions} counts non-tombstoned versions and
+ * {@code updateAvailable} reports a newer valid disabled version (package update UX).
+ */
 public record TemplateSummary(
         String packageId,
         String name,
@@ -12,7 +16,9 @@ public record TemplateSummary(
         List<String> buildSystems,
         List<String> providesCapabilities,
         LifecycleStatus lifecycleStatus,
-        TrustLevel trustLevel) {
+        TrustLevel trustLevel,
+        int installedVersions,
+        boolean updateAvailable) {
 
     public TemplateSummary {
         buildSystems = List.copyOf(buildSystems);

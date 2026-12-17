@@ -46,6 +46,8 @@ const template = {
   providesCapabilities: ['web', 'validation', 'unified-response', 'exception-handling', 'trace-id'],
   lifecycleStatus: 'ENABLED' as const,
   trustLevel: 'OFFICIAL' as const,
+  installedVersions: 1,
+  updateAvailable: false,
 }
 
 const capability = (overrides: Record<string, unknown>) => ({
@@ -89,6 +91,8 @@ const provider = {
   capabilities: ['authentication'],
   lifecycleStatus: 'ENABLED' as const,
   trustLevel: 'OFFICIAL' as const,
+  installedVersions: 1,
+  updateAvailable: false,
 }
 
 const compatibility = {

@@ -105,7 +105,9 @@ public class PackageDtoMapper {
                 summary.buildSystems(),
                 summary.providesCapabilities(),
                 summary.lifecycleStatus().name(),
-                summary.trustLevel().name());
+                summary.trustLevel().name(),
+                summary.installedVersions(),
+                summary.updateAvailable());
     }
 
     public PackageDtos.ProviderSummaryDto toDto(ProviderSummary summary) {
@@ -117,7 +119,9 @@ public class PackageDtoMapper {
                 summary.category(),
                 summary.capabilities(),
                 summary.lifecycleStatus().name(),
-                summary.trustLevel().name());
+                summary.trustLevel().name(),
+                summary.installedVersions(),
+                summary.updateAvailable());
     }
 
     public PackageDtos.PackageVersionDto toDto(PackageVersionView view) {

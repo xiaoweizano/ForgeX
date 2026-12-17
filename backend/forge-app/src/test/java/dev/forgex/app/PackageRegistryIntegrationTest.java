@@ -66,12 +66,15 @@ class PackageRegistryIntegrationTest {
 
     @Test
     void builtinPackagesAreSeeded() throws Exception {
+        // Version-filtered assertions: lifecycle tests in this class may run before this one.
         mockMvc.perform(get("/api/v1/providers").param("capability", "authentication"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.items[0].id").value("org.forgex.auth.sa-token"))
-                .andExpect(jsonPath("$.data.items[0].version").value("1.0.0"))
-                .andExpect(jsonPath("$.data.items[0].lifecycleStatus").value("ENABLED"))
-                .andExpect(jsonPath("$.data.items[0].trustLevel").value("OFFICIAL"));
+                .andExpect(jsonPath("$.data.items[?(@.id=='org.forgex.auth.sa-token')].version")
+                        .value("1.0.0"))
+                .andExpect(jsonPath("$.data.items[?(@.id=='org.forgex.auth.sa-token')].lifecycleStatus")
+                        .value("ENABLED"))
+                .andExpect(jsonPath("$.data.items[?(@.id=='org.forgex.auth.sa-token')].trustLevel")
+                        .value("OFFICIAL"));
 
         MvcResult templates = mockMvc.perform(get("/api/v1/templates"))
                 .andExpect(status().isOk())
@@ -324,6 +327,66 @@ class PackageRegistryIntegrationTest {
             }
         }
         return output.toByteArray();
+    }
+
+    @Test
+    void catalogSummaryReflectsEnabledVersionAndPendingUpdates() throws Exception {
+        String first = "9.9.6-update.1";
+        String second = "9.9.7-update.1";
+        String id = "org.forgex.auth.sa-token";
+
+        importProvider(providerArchive(first), first).andExpect(status().isCreated());
+        enable(id, first);
+
+        // The summary reflects the version in effect (the enabled one), not the newest one.
+        mockMvc.perform(get("/api/v1/providers").param("capability", "authentication"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.data.items[?(@.id=='" + id + "')].version").value(first))
+                .andExpect(jsonPath("$.data.items[?(@.id=='" + id + "')].lifecycleStatus")
+                        .value("ENABLED"))
+                .andExpect(jsonPath("$.data.items[?(@.id=='" + id + "')].installedVersions")
+                        .value(2))
+                .andExpect(jsonPath("$.data.items[?(@.id=='" + id + "')].updateAvailable")
+                        .value(false));
+
+        // Importing a newer version keeps the summary on the enabled version and flags the update.
+        importProvider(providerArchive(second), second).andExpect(status().isCreated());
+        mockMvc.perform(get("/api/v1/providers").param("capability", "authentication"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.data.items[?(@.id=='" + id + "')].version").value(first))
+                .andExpect(jsonPath("$.data.items[?(@.id=='" + id + "')].installedVersions")
+                        .value(3))
+                .andExpect(jsonPath("$.data.items[?(@.id=='" + id + "')].updateAvailable")
+                        .value(true));
+
+        // Rolling back to the official version: the newer valid versions still count as updates.
+        mockMvc.perform(post("/api/v1/packages/provider/" + id + "/rollback")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":\"1.0.0\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/providers").param("capability", "authentication"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.data.items[?(@.id=='" + id + "')].version").value("1.0.0"))
+                .andExpect(jsonPath("$.data.items[?(@.id=='" + id + "')].trustLevel")
+                        .value("OFFICIAL"))
+                .andExpect(jsonPath("$.data.items[?(@.id=='" + id + "')].updateAvailable")
+                        .value(true));
+
+        // Clean up the imported versions so later assertions see the seeded state.
+        mockMvc.perform(delete("/api/v1/packages/provider/" + id).param("version", first))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/v1/packages/provider/" + id).param("version", second))
+                .andExpect(status().isOk());
+    }
+
+    private void enable(String packageId, String version) throws Exception {
+        mockMvc.perform(post("/api/v1/packages/provider/" + packageId + "/enable")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":\"" + version + "\"}"))
+                .andExpect(status().isOk());
     }
 
     private static Path exampleDir() {

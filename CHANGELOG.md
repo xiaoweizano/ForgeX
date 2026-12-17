@@ -3,6 +3,50 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 21: Package Update and Rollback UX
+
+### Backend — catalog summaries reflect the version in effect
+
+- Fixed a misleading summary behavior: catalog listings used to show the **newest** installed
+  version with that version's lifecycle status, so after importing a newer (disabled) version the
+  card displayed the wrong version and a wrong "Disabled" badge while the enabled version was still
+  the one in effect. Summaries now reflect the version actually in effect — the enabled version
+  when one exists, otherwise the latest non-tombstoned one.
+- `TemplateSummary`/`ProviderSummary` (and their DTOs, additive) carry two new fields:
+  `installedVersions` (non-tombstoned versions of the package id) and `updateAvailable` (a newer
+  valid, not-yet-enabled version is installed, compared by SemVer). The catalog lists remain
+  enabled-only (ADR-014); pending updates are discovered through the badge and the versions panel.
+
+### Frontend — versions panel and update badges
+
+- New `PackageVersionsPanel` (Providers and Templates pages): the installed versions of one package
+  with validation/trust/lifecycle status per version, the active version marked, and a two-step
+  inline confirmation before **Enable** (when nothing is enabled) or **Roll back here** (when
+  another version is currently enabled). Failures surface the API error code; every action reloads
+  the list and refreshes the catalog cards.
+- `PackageCard` shows a "Update available" badge next to the trust level when
+  `updateAvailable` is true and a `Versions (N)` button that opens the panel.
+- All backend lifecycle rules are unchanged (single enabled version per id, automatic disable of
+  the others, immutable versions, audit events) — this sprint exposes them in the UI without
+  duplicating any resolver/lifecycle rule in the frontend.
+
+### Tests
+
+- `PackageRegistryIntegrationTest.catalogSummaryReflectsEnabledVersionAndPendingUpdates`: enabled
+  summary version stays put when a newer version is imported (`installedVersions` grows,
+  `updateAvailable` flips), and rollback to the official version reports `updateAvailable=true`
+  while the newer valid version stays installed.
+- Frontend: `PackageVersionsPanel.spec.ts` (5 scenarios: render with active marker, two-step
+  rollback calling `rollbackPackage`, enable path when nothing is enabled, no action for invalid
+  versions, error surfacing) and `PackageCard.spec.ts` (update badge, versions button event).
+
+### Verification (2026-12-17)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 217 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 77, repository 26, storage 7, api 10, app 80, cli 5, contract 12; spotless clean).
+- **Frontend: vitest 67 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean.**
+
 ## Unreleased — Sprint 20: Git Source Import (Pinned Commits)
 
 ### Backend — constrained Git fetch feeding the regular import pipeline (ADR-015)

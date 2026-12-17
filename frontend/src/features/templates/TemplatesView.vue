@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import PackageCard from '@/components/PackageCard.vue'
 import PackageImportPanel from '@/components/PackageImportPanel.vue'
+import PackageVersionsPanel from '@/components/PackageVersionsPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { listTemplates, type TemplateFilters } from '@/api/catalog'
 import type { Page, TemplateSummary } from '@/api/catalog-types'
@@ -24,6 +25,7 @@ const page = ref(1)
 const projectKind = ref('')
 const buildSystem = ref('')
 const q = ref('')
+const versionsTarget = ref<{ id: string; name: string } | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -53,6 +55,11 @@ function search(): void {
   void load()
 }
 
+function onVersionsChanged(): void {
+  versionsTarget.value = null
+  void load()
+}
+
 onMounted(load)
 watch([page, projectKind, buildSystem], load)
 
@@ -72,6 +79,16 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
     </div>
 
     <PackageImportPanel type="template" type-label="template" @imported="load" />
+
+    <PackageVersionsPanel
+      v-if="versionsTarget"
+      type="template"
+      type-label="template"
+      :package-id="versionsTarget.id"
+      :title="versionsTarget.name"
+      @closed="versionsTarget = null"
+      @changed="onVersionsChanged"
+    />
 
     <section class="filters">
       <div class="filter-row">
@@ -111,6 +128,9 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
         :description="template.description"
         :trust-level="template.trustLevel"
         :chips="template.providesCapabilities"
+        :installed-versions="template.installedVersions"
+        :update-available="template.updateAvailable"
+        @show-versions="versionsTarget = { id: template.id, name: template.name }"
       >
         <template #footer>
           <StatusBadge

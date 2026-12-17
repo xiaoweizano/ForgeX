@@ -1364,6 +1364,7 @@ components:
           type: string
         version:
           type: string
+          description: The version in effect (the enabled one), not necessarily the newest one.
         description:
           type: string
         projectKind:
@@ -1382,6 +1383,12 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        installedVersions:
+          type: integer
+          description: Non-tombstoned installed versions of this package id.
+        updateAvailable:
+          type: boolean
+          description: A newer valid, not-yet-enabled version is installed.
 
     TemplateVersion:
       type: object
@@ -1469,6 +1476,12 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        installedVersions:
+          type: integer
+          description: Non-tombstoned installed versions of this package id.
+        updateAvailable:
+          type: boolean
+          description: A newer valid, not-yet-enabled version is installed.
 
     ProviderVersion:
       type: object

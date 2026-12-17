@@ -21,7 +21,9 @@ public final class PackageDtos {
             List<String> buildSystems,
             List<String> providesCapabilities,
             String lifecycleStatus,
-            String trustLevel) {}
+            String trustLevel,
+            int installedVersions,
+            boolean updateAvailable) {}
 
     public record ProviderSummaryDto(
             String id,
@@ -31,7 +33,9 @@ public final class PackageDtos {
             String category,
             List<String> capabilities,
             String lifecycleStatus,
-            String trustLevel) {}
+            String trustLevel,
+            int installedVersions,
+            boolean updateAvailable) {}
 
     public record PackageVersionDto(
             String instanceId,

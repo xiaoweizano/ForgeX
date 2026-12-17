@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import PackageCard from '@/components/PackageCard.vue'
+
+const base = {
+  title: 'Sa-Token Authentication',
+  packageId: 'org.forgex.auth.sa-token',
+  version: '1.0.0',
+  description: 'Session-based authentication provider.',
+  trustLevel: 'OFFICIAL' as const,
+  chips: ['authentication'],
+}
+
+describe('PackageCard', () => {
+  it('renders identity, trust badge and chips', () => {
+    const wrapper = mount(PackageCard, { props: { ...base } })
+
+    expect(wrapper.text()).toContain('Sa-Token Authentication')
+    expect(wrapper.text()).toContain('org.forgex.auth.sa-token@1.0.0')
+    expect(wrapper.text()).toContain('Official')
+    expect(wrapper.text()).toContain('authentication')
+    expect(wrapper.find('.versions-link').exists()).toBe(false)
+  })
+
+  it('shows the update-available badge and the versions count button', async () => {
+    const wrapper = mount(PackageCard, {
+      props: { ...base, installedVersions: 3, updateAvailable: true },
+    })
+
+    expect(wrapper.text()).toContain('Update available')
+    const link = wrapper.find('.versions-link')
+    expect(link.text()).toContain('Versions (3)')
+    await link.trigger('click')
+    expect(wrapper.emitted('show-versions')).toHaveLength(1)
+  })
+
+  it('hides the versions button when no count is provided', () => {
+    const wrapper = mount(PackageCard, {
+      props: { ...base, updateAvailable: false },
+    })
+
+    expect(wrapper.find('.versions-link').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Update available')
+  })
+})

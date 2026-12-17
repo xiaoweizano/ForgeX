@@ -10,7 +10,11 @@ const props = defineProps<{
   description: string
   trustLevel: TrustLevel
   chips: string[]
+  installedVersions?: number
+  updateAvailable?: boolean
 }>()
+
+const emit = defineEmits<{ 'show-versions': [] }>()
 
 const trustTone = computed(() =>
   props.trustLevel === 'OFFICIAL'
@@ -32,15 +36,27 @@ const trustLabel = computed(() =>
   <article class="package-card">
     <div class="card-topline">
       <h3>{{ title }}</h3>
-      <StatusBadge :tone="trustTone" :label="trustLabel" />
+      <span class="topline-badges">
+        <StatusBadge v-if="updateAvailable" tone="warning" label="Update available" />
+        <StatusBadge :tone="trustTone" :label="trustLabel" />
+      </span>
     </div>
     <p class="package-id fx-mono">{{ packageId }}@{{ version }}</p>
     <p class="description">{{ description }}</p>
     <ul v-if="chips.length" class="chips">
       <li v-for="chip in chips" :key="chip" class="chip">{{ chip }}</li>
     </ul>
-    <footer v-if="$slots.footer" class="card-footer">
+    <footer v-if="$slots.footer || installedVersions" class="card-footer">
       <slot name="footer" />
+      <button
+        v-if="installedVersions"
+        class="versions-link fx-mono"
+        type="button"
+        :aria-label="`Manage versions of ${packageId}`"
+        @click="emit('show-versions')"
+      >
+        Versions ({{ installedVersions }})
+      </button>
     </footer>
   </article>
 </template>
@@ -63,6 +79,29 @@ const trustLabel = computed(() =>
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.topline-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.versions-link {
+  margin-left: auto;
+  border: 1px solid var(--fx-line);
+  border-radius: 999px;
+  background: var(--fx-surface-strong);
+  color: var(--fx-ink-soft);
+  font-size: 10px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.versions-link:hover {
+  border-color: var(--fx-ember);
+  color: var(--fx-ink);
 }
 
 h3 {
