@@ -176,6 +176,62 @@ class GenerationWorkflowTest {
     }
 
     @Test
+    void regeneratePreviewsDiffThenCreatesANewJobOnConfirmation() throws Exception {
+        MvcResult first = mockMvc.perform(post("/api/v1/generations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody(null, "client-regen-1")))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andReturn();
+        String jobId = objectMapper
+                .readTree(first.getResponse().getContentAsString())
+                .get("data")
+                .get("id")
+                .asText();
+
+        // Preview: same deterministic resolution, so the diff against the snapshot is identical.
+        mockMvc.perform(post("/api/v1/generations/" + jobId + "/regenerate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.mode").value("preview"))
+                .andExpect(jsonPath("$.data.status").value("warning"))
+                .andExpect(jsonPath("$.data.diff.identical").value(true))
+                .andExpect(jsonPath("$.data.job").doesNotExist());
+
+        // Unknown job id is a 404 in both modes.
+        mockMvc.perform(post("/api/v1/generations/01BBBBBBBBBBBBBBBBBBBBBBBB/regenerate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound());
+
+        // Confirmation executes and creates a fresh job; the old artifact stays intact.
+        MvcResult executed = mockMvc.perform(post("/api/v1/generations/" + jobId + "/regenerate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("confirmed", true, "clientRequestId", "client-regen-2"))))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.mode").value("executed"))
+                .andExpect(jsonPath("$.data.diff.identical").value(true))
+                .andExpect(jsonPath("$.data.job.id").isNotEmpty())
+                .andReturn();
+        String regeneratedId = objectMapper
+                .readTree(executed.getResponse().getContentAsString())
+                .get("data")
+                .get("job")
+                .get("id")
+                .asText();
+        assertThat(regeneratedId).isNotEqualTo(jobId);
+
+        mockMvc.perform(get("/api/v1/generations/" + regeneratedId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"));
+        mockMvc.perform(get("/api/v1/generations/" + jobId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"));
+    }
+
+    @Test
     void createIsIdempotentByClientRequestId() throws Exception {
         String body = requestBody(null, "client-req-idem");
         MvcResult first = mockMvc.perform(post("/api/v1/generations")

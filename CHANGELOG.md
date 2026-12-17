@@ -3,6 +3,47 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 27: Regeneration with Diff Preview
+
+### Core — two-phase regeneration on the job service
+
+- `GenerationJobService.regenerate(jobId, confirmed, ...)`: re-resolves the job's **persisted spec**
+  against the current packages/catalogs and diffs the new resolution against the job's immutable
+  plan snapshot through `PlanDiff`. `confirmed=false` (the default) is a pure preview — nothing is
+  created; `confirmed=true` executes through the regular create path (idempotent by
+  `clientRequestId`, blocked resolutions recorded as blocked jobs) and the new job carries the same
+  diff. Artifacts are immutable, so the previous generation always stays available as the backup;
+  the diff lists every file the new plan would change — the basis for per-file decisions when
+  regeneration writes into existing projects (V1.3). Both phases write audit events
+  (`generation.regenerate.preview` / `generation.regenerate.executed`).
+
+### API — `POST /generations/{id}/regenerate`
+
+- Body `{confirmed?: boolean, acknowledgedWarnings?: string[], clientRequestId?: string}`;
+  preview by default. Returns `{mode, status, diff, job?, diagnostics}` — `diff` is null when the
+  old job has no snapshot or the new resolution is blocked (the diagnostics then explain why).
+
+### Frontend — regenerate flow in generation history
+
+- The job detail panel gains a Regenerate section: **Preview regeneration** renders the plan diff
+  as a plain line list (template/capability/dependency/file changes) or states that the plan is
+  unchanged/blocked; **Confirm regenerate** (only after a preview and only when not blocked)
+  executes, refreshes the history and selects the new job.
+
+### Tests
+
+- `GenerationWorkflowTest.regeneratePreviewsDiffThenCreatesANewJobOnConfirmation`: preview returns
+  mode/status/identical diff without a job, unknown ids 404, confirmation creates a fresh COMPLETED
+  job while the original stays intact.
+- Frontend: vitest/build/lint green (68 tests, 16 files).
+
+### Verification (2026-12-17)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 239 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 88, repository 26, storage 7, api 10, app 84, cli 12, contract 12; spotless clean).
+- **Frontend: vitest 68 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean.**
+
 ## Unreleased — Sprint 26: Generation Plan Comparison
 
 ### Core — structural `PlanDiff`

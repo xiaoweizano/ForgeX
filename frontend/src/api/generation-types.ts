@@ -123,3 +123,51 @@ export interface BuildVerification {
   finishedAt: string | null
   logExcerpt: string
 }
+
+export interface PlanTemplateChange {
+  kind: 'unchanged' | 'changed'
+  leftId: string | null
+  rightId: string | null
+  leftVersion: string | null
+  rightVersion: string | null
+}
+
+export interface PlanCapabilityChange {
+  kind: 'added' | 'removed' | 'changed'
+  capability: string
+  selection: string
+  leftProvider: string | null
+  rightProvider: string | null
+}
+
+export interface PlanDependencyChange {
+  kind: 'added' | 'removed' | 'changed'
+  groupId: string
+  artifactId: string
+  leftVersion: string | null
+  rightVersion: string | null
+}
+
+export interface PlanFileChange {
+  kind: 'added' | 'removed' | 'changed'
+  path: string
+  leftStrategy: string | null
+  rightStrategy: string | null
+}
+
+/** Structural comparison of two immutable generation plans (Sprint 26). */
+export interface PlanDiff {
+  identical: boolean
+  template: PlanTemplateChange
+  capabilities: PlanCapabilityChange[]
+  dependencies: PlanDependencyChange[]
+  files: PlanFileChange[]
+}
+
+export interface RegenerateResult {
+  mode: 'preview' | 'executed'
+  status: 'valid' | 'warning' | 'blocked'
+  diff: PlanDiff | null
+  job: GenerationJob | null
+  diagnostics: GenerationDiagnostic[]
+}

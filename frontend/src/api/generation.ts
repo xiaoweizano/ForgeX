@@ -5,6 +5,7 @@ import type {
   GenerationJob,
   GenerationPreview,
   GenerationJobStatus,
+  RegenerateResult,
   ResolutionResult,
 } from './generation-types'
 
@@ -85,4 +86,22 @@ export function getBuildVerification(id: string): Promise<BuildVerification> {
 
 export function downloadGeneration(id: string): string {
   return `${API_BASE}/api/v1/generations/${encodeURIComponent(id)}/download`
+}
+
+/**
+ * Regenerates a job's project from its persisted spec: the default call is a preview that never
+ * mutates anything; confirmed=true executes and creates a new job (V1.2).
+ */
+export function regenerateGeneration(
+  id: string,
+  confirmed: boolean,
+  clientRequestId?: string,
+): Promise<RegenerateResult> {
+  return apiRequest<RegenerateResult>(
+    `/api/v1/generations/${encodeURIComponent(id)}/regenerate`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ confirmed, clientRequestId }),
+    },
+  )
 }

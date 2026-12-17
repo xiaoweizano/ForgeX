@@ -8,6 +8,7 @@ import {
   getBuildVerification,
   getGenerationPreview,
   listGenerations,
+  regenerateGeneration,
   verifyBuild,
 } from '@/api/generation'
 import type {
@@ -15,6 +16,7 @@ import type {
   GenerationJob,
   GenerationJobStatus,
   GenerationPreview,
+  RegenerateResult,
 } from '@/api/generation-types'
 import type { Page } from '@/api/catalog-types'
 import { formatBytes, formatDateTime } from '@/utils/format'
@@ -34,6 +36,10 @@ const previewError = ref<{ code: string; message: string } | null>(null)
 const buildVerification = ref<BuildVerification | null>(null)
 const verifying = ref(false)
 const verifyError = ref<string | null>(null)
+const regeneration = ref<RegenerateResult | null>(null)
+const regenerating = ref(false)
+const regenerateError = ref<string | null>(null)
+const confirmingRegeneration = ref(false)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -61,6 +67,8 @@ async function openPreview(job: GenerationJob): Promise<void> {
   previewError.value = null
   buildVerification.value = null
   verifyError.value = null
+  regeneration.value = null
+  regenerateError.value = null
   if (!job.previewAvailable) {
     return
   }
@@ -81,6 +89,48 @@ async function openPreview(job: GenerationJob): Promise<void> {
     buildVerification.value = await getBuildVerification(job.id)
   } catch {
     buildVerification.value = null
+  }
+}
+
+async function previewRegeneration(): Promise<void> {
+  if (!selected.value) {
+    return
+  }
+  regenerating.value = true
+  regenerateError.value = null
+  regeneration.value = null
+  try {
+    regeneration.value = await regenerateGeneration(selected.value.id, false)
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    regenerateError.value = apiError.message ?? 'The regeneration preview failed.'
+  } finally {
+    regenerating.value = false
+  }
+}
+
+async function confirmRegeneration(): Promise<void> {
+  if (!selected.value) {
+    return
+  }
+  confirmingRegeneration.value = true
+  regenerateError.value = null
+  try {
+    const result = await regenerateGeneration(
+      selected.value.id,
+      true,
+      `regenerate-${selected.value.id}-${Date.now()}`,
+    )
+    regeneration.value = null
+    await load()
+    if (result.job) {
+      await openPreview(result.job)
+    }
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    regenerateError.value = apiError.message ?? 'The regeneration failed.'
+  } finally {
+    confirmingRegeneration.value = false
   }
 }
 
@@ -273,6 +323,79 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
           </div>
           <div v-else-if="previewLoading" class="preview-loading">Loading plan preview…</div>
           <GenerationPreviewPanel v-else-if="preview" :preview="preview" />
+
+          <section class="regenerate">
+            <div class="verification-heading">
+              <h4>Regenerate</h4>
+              <StatusBadge
+                v-if="regeneration"
+                :tone="regeneration.status === 'blocked' ? 'danger' : 'neutral'"
+                :label="regeneration.mode === 'preview' ? 'Preview' : 'Executed'"
+              />
+            </div>
+            <p class="verification-note">
+              Re-resolves this job's saved specification against the current packages and reports
+              the plan differences. The preview never changes anything; only an explicit confirmation
+              creates a new job, and the previous artifact always stays available.
+            </p>
+            <el-button plain :loading="regenerating" @click="previewRegeneration">
+              Preview regeneration
+            </el-button>
+            <p v-if="regenerateError" class="regenerate-error" role="alert">{{ regenerateError }}</p>
+            <template v-if="regeneration">
+              <p v-if="regeneration.status === 'blocked'" class="regenerate-note">
+                The new resolution is blocked — the diagnostics below explain why. Confirming would
+                record a blocked job.
+              </p>
+              <p
+                v-else-if="regeneration.diff && regeneration.diff.identical"
+                class="regenerate-note"
+              >
+                The regeneration resolves to the same plan.
+              </p>
+              <ul v-else-if="regeneration.diff" class="regenerate-diff">
+                <li
+                  v-if="regeneration.diff.template.kind === 'changed'"
+                  class="fx-mono"
+                >
+                  template {{ regeneration.diff.template.leftId }}@{{
+                    regeneration.diff.template.leftVersion
+                  }}
+                  → {{ regeneration.diff.template.rightId }}@{{
+                    regeneration.diff.template.rightVersion
+                  }}
+                </li>
+                <li
+                  v-for="change in regeneration.diff.capabilities"
+                  :key="change.kind + change.capability"
+                  class="fx-mono"
+                >
+                  capability {{ change.kind }} · {{ change.capability }} ({{ change.selection }})
+                </li>
+                <li
+                  v-for="change in regeneration.diff.dependencies"
+                  :key="change.kind + change.groupId + change.artifactId"
+                  class="fx-mono"
+                >
+                  dependency {{ change.kind }} · {{ change.groupId }}:{{ change.artifactId }}
+                  {{ change.leftVersion === null ? '' : change.leftVersion + ' → '
+                  }}{{ change.rightVersion ?? '' }}
+                </li>
+                <li v-for="change in regeneration.diff.files" :key="change.kind + change.path" class="fx-mono">
+                  file {{ change.kind }} · {{ change.path }}
+                </li>
+              </ul>
+              <el-button
+                v-if="regeneration.mode === 'preview' && regeneration.status !== 'blocked'"
+                type="primary"
+                plain
+                :loading="confirmingRegeneration"
+                @click="confirmRegeneration"
+              >
+                Confirm regenerate
+              </el-button>
+            </template>
+          </section>
 
           <section v-if="selected.status === 'COMPLETED'" class="verification">
             <div class="verification-heading">
@@ -644,6 +767,36 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
   font-size: 11.5px;
   color: var(--fx-muted);
   line-height: 1.5;
+}
+
+.regenerate {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.regenerate-error {
+  font-size: 12px;
+  color: var(--fx-rust);
+}
+
+.regenerate-note {
+  font-size: 12px;
+  color: var(--fx-muted);
+}
+
+.regenerate-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--fx-line);
+  border-radius: 8px;
+  background: var(--fx-surface-muted);
+  list-style: none;
+  font-size: 11px;
+  color: var(--fx-ink-soft);
 }
 
 .verification-meta {

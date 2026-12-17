@@ -64,6 +64,12 @@ public class GenerationJobController {
 
     public record CreateRequestDto(JsonNode spec, List<String> acknowledgedWarnings, String clientRequestId) {}
 
+    /** Regenerate request: preview by default; confirmed=true executes and creates a new job. */
+    public record RegenerateRequestDto(Boolean confirmed, List<String> acknowledgedWarnings, String clientRequestId) {}
+
+    public record RegenerateDto(
+            String mode, String status, JsonNode diff, JobDto job, List<DiagnosticDto> diagnostics) {}
+
     public record JobDto(
             String id,
             String status,
@@ -161,6 +167,32 @@ public class GenerationJobController {
                 .header("X-Artifact-SHA256", artifact.sha256())
                 .contentType(MediaType.parseMediaType("application/zip"))
                 .body(zip);
+    }
+
+    @PostMapping("/{generationId}/regenerate")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(
+            summary = "Regenerate a job's project from its persisted spec",
+            description = "Re-resolves the persisted spec and diffs the new plan against the job's immutable snapshot."
+                    + " Default is a preview (nothing is created); confirmed=true executes and creates a new job"
+                    + " while the old artifact stays available (V1.2).")
+    public ApiEnvelope<RegenerateDto> regenerate(
+            @PathVariable String generationId,
+            @RequestBody(required = false) RegenerateRequestDto body,
+            HttpServletRequest request) {
+        requireValidJobId(generationId);
+        boolean confirmed = body != null && Boolean.TRUE.equals(body.confirmed());
+        List<String> acknowledged =
+                body == null || body.acknowledgedWarnings() == null ? List.of() : body.acknowledgedWarnings();
+        String clientRequestId = body == null ? null : body.clientRequestId();
+        var result = jobService.regenerate(
+                generationId, confirmed, acknowledged, clientRequestId, "local-operator", TraceContext.from(request));
+        JsonNode diff = result.diff() == null ? null : objectMapper.valueToTree(result.diff());
+        JobDto job = result.job() == null ? null : toDto(result.job());
+        List<DiagnosticDto> diagnostics =
+                result.diagnostics().stream().map(this::toDiagnostic).toList();
+        return ApiEnvelope.ok(
+                new RegenerateDto(result.mode(), result.status(), diff, job, diagnostics), TraceContext.from(request));
     }
 
     @GetMapping("/{generationId}/compare/{otherGenerationId}")

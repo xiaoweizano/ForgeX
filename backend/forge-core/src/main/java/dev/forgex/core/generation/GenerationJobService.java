@@ -27,6 +27,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -184,6 +185,52 @@ public class GenerationJobService {
 
     public Optional<GenerationJobResult> findById(String jobId) {
         return jobRepository.findById(jobId).map(job -> resultFor(job, List.of(), false));
+    }
+
+    /**
+     * Regeneration (V1.2): re-resolves the job's persisted spec and reports the structural
+     * difference against the job's plan snapshot. The two-phase contract enforces the safety rule —
+     * the preview never mutates anything, and only an explicit {@code confirmed} call creates the
+     * new job. Artifacts are immutable, so the old generation stays available as the backup; the
+     * diff lists every file the new plan would change, the basis for per-file decisions when a
+     * later version writes into existing projects.
+     */
+    public RegenerateResult regenerate(
+            String jobId,
+            boolean confirmed,
+            List<String> acknowledgedWarnings,
+            String clientRequestId,
+            String actor,
+            String traceId) {
+        GenerationJobRecord previous = require(jobId);
+        Optional<PlanSnapshotRecord> oldSnapshot = snapshotRepository.findByJobId(jobId);
+        JsonNode specNode = Json.parseJson(previous.specJson());
+        ProjectSpec spec = ProjectSpec.parse(specNode);
+        ResolutionOutcome outcome = resolver.resolve(spec, allowUncatalogedVersions);
+        PlanDiff diff = oldSnapshot.isPresent() && outcome.plan() != null
+                ? PlanDiff.diff(Json.parseJson(oldSnapshot.get().planJson()), outcome.plan())
+                : null;
+        if (!confirmed) {
+            audit(jobId, "generation.regenerate.preview", actor, traceId, clock.instant());
+            return new RegenerateResult("preview", outcome.status(), diff, null, outcome.diagnostics());
+        }
+        // Same deterministic input as the preview resolve; create re-runs it and owns persistence.
+        GenerationJobResult jobResult = create(specNode, acknowledgedWarnings, clientRequestId, actor, traceId);
+        audit(jobId, "generation.regenerate.executed", actor, traceId, clock.instant());
+        return new RegenerateResult("executed", jobResult.job().status(), diff, jobResult, jobResult.diagnostics());
+    }
+
+    /**
+     * One regeneration step. {@code diff} is null when the old job has no plan snapshot or the new
+     * resolution is blocked; {@code job} is present only in the executed mode.
+     */
+    public record RegenerateResult(
+            String mode, String status, PlanDiff diff, GenerationJobResult job, List<PlanDiagnostic> diagnostics) {
+        public RegenerateResult {
+            Objects.requireNonNull(mode, "mode");
+            Objects.requireNonNull(status, "status");
+            diagnostics = List.copyOf(diagnostics);
+        }
     }
 
     public dev.forgex.core.shared.Page<GenerationJobRecord> list(

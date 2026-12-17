@@ -48,6 +48,7 @@ Spring Initializr。
 | Sprint 24 — properties 合并适配器 | **已实现。** 新增第三个结构化合并 slot 类型 `config-properties`（面向 Java `.properties`，schema v1 加法变更）：确定性键排序合并、后片段覆盖语义、标准转义，贯通 manifest schema、生成计划 schema、resolver 与 generator，非法内容以 `MERGE_FAILED` 阻断。V1.1 特性清单至此全部完成。 |
 | Sprint 25 — CLI 项目生成（V1.2） | **已实现。** `forge-cli generate` 用与服务器相同的 resolver、generator 和内置目录，从本地模板/provider 包与 spec 文件离线渲染项目 ZIP：spec 走 frozen schema 校验、逐行打印 resolver 诊断、阻断时退出码 1、输出文件绝不覆盖、`--json` 摘要便于脚本化。 |
 | Sprint 26 — 计划对比 | **已实现。** 对两个不可变计划文档做结构化 `PlanDiff`（模板、含冻结配置的 capability、依赖、文件）；通过 `GET /api/v1/generations/{id}/compare/{otherId}` 与 `forge-cli compare-plans`（配合 `generate --emit-plan`）暴露，为"再生成 diff 预览"打好地基。 |
+| Sprint 27 — 带差异预览的再生成 | **已实现。** 基于 job 持久化的 spec 两阶段再生成：预览阶段重新解析并输出计划差异（不创建任何东西），确认阶段走常规创建路径、旧 artifact 作为备份保留；历史 UI 逐文件展示差异。写入既有项目的再生成仍是 V1.3 Local Agent 的能力。 |
 | 发布候选 | 尚未发布：Docker 构建验证、剩余两个 family 的验收构建（受企业代理阻塞）、发布校验和与 release notes 是剩余的发布管理步骤。限流（SECURITY.md §3）与完整向导的浏览器 E2E 自动化（`scripts/run-e2e.sh`）已就位。 |
 
 当前可运行内容：
