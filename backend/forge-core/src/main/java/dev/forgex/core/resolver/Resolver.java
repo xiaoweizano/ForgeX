@@ -205,7 +205,7 @@ public class Resolver {
             }
         }
 
-        checkBuildSystemAndJava(spec, templateManifest, diagnostics, templateRef);
+        checkBuildSystemAndJava(spec, templateManifest, catalog, diagnostics, templateRef);
 
         CapabilityResolution capabilities = resolveCapabilities(spec, templateRecord, templateManifest, diagnostics);
         Map<String, SelectedProvider> selected = capabilities.selected;
@@ -416,20 +416,41 @@ public class Resolver {
     private void checkBuildSystemAndJava(
             ProjectSpec spec,
             JsonNode templateManifest,
+            CompatibilityCatalog catalog,
             List<PlanDiagnostic> diagnostics,
             List<PlanDiagnostic.RelatedSelection> templateRef) {
         if ("gradle".equals(spec.buildSystem())) {
-            diagnostics.add(PlanDiagnostic.blocked(
-                    "GRADLE_UNSUPPORTED",
-                    "Gradle is declared but the V1 resolver only supports Maven.",
-                    null,
-                    "Select the Maven build system or wait for a verified Gradle combination.",
-                    templateRef));
+            // ADR-010: Gradle is allowed only for combinations the compatibility catalog records
+            // (a non-blocked Gradle family); every other Gradle request stays blocked.
+            boolean gradleCombination = catalog.projectFamilies().values().stream()
+                    .anyMatch(family -> "gradle".equals(family.buildSystem()) && !family.isBlocked());
+            if (!gradleCombination) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "GRADLE_UNSUPPORTED",
+                        "Gradle is declared but no Gradle combination is recorded in the compatibility catalog.",
+                        null,
+                        "Use a recorded Gradle template family, or select the Maven build system (ADR-010).",
+                        templateRef));
+            }
         } else if (!"maven".equals(spec.buildSystem())) {
             diagnostics.add(PlanDiagnostic.blocked(
                     "BUILD_SYSTEM_UNSUPPORTED",
                     "Unsupported build system: " + spec.buildSystem(),
-                    "ForgeX V1 supports Maven only.",
+                    "ForgeX supports Maven and catalog-verified Gradle combinations.",
+                    null,
+                    templateRef));
+        }
+        boolean buildSystemDeclared = false;
+        for (JsonNode declared : templateManifest.path("buildSystems")) {
+            if (spec.buildSystem().equals(declared.asText())) {
+                buildSystemDeclared = true;
+            }
+        }
+        if (!templateManifest.path("buildSystems").isEmpty() && !buildSystemDeclared) {
+            diagnostics.add(PlanDiagnostic.blocked(
+                    "BUILD_SYSTEM_MISMATCH",
+                    "Template does not support the '" + spec.buildSystem() + "' build system.",
+                    "Select a template that declares '" + spec.buildSystem() + "' in buildSystems.",
                     null,
                     templateRef));
         }

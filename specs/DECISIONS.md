@@ -39,8 +39,10 @@ ZIP delivery is the simplest safe V1 output. Direct filesystem writes require a 
 Data scope is separate from authentication and ORM-agnostic claims must not be made without implementation-specific validation.
 
 ## ADR-010: Maven-first delivery
-**Status:** Accepted (frozen Sprint 0)  
+**Status:** Accepted (frozen Sprint 0); Gradle enablement implemented in Sprint 33  
 Maven 3.9.x is the only supported V1 build system. Gradle may be represented in package metadata but the resolver blocks it in V1. Gradle is enabled only after verified compatibility entries exist in a later release.
+
+*Update (V1.2, Sprint 33):* Gradle specs are accepted only when the compatibility catalog records a non-blocked Gradle family (first: `spring-boot-web-gradle`, verified by a real Gradle 8.14.2 build). The resolver additionally requires the selected template to declare the spec's build system (`BUILD_SYSTEM_MISMATCH` otherwise). Dependency injection into `build.gradle` is marker-based (`GradleBuildSupport`); BOM imports are not supported through the slot.
 
 ---
 
@@ -167,7 +169,7 @@ source type. V1.1 adds Git import with these constraints:
 | Decision | Resolution |
 |---|---|
 | Spring Boot 3.x baseline | 3.5.16, Java 21 (ADR-011) |
-| Maven/Gradle and Java matrix | Maven 3.9.16, Java 21 only, Gradle blocked (ADR-012, ADR-010) |
+| Maven/Gradle and Java matrix | Maven 3.9.16, Java 21; Gradle 8.14.2 for catalog-verified Gradle families only (ADR-012, ADR-010) |
 | Provider manifest schema and signature strategy | Schema v1 frozen in `schemas/manifest/`; no signatures in V1, reserved for v2 (ADR-013) |
 | Package trust states and approval | OFFICIAL / USER_APPROVED / UNTRUSTED; import disabled, explicit enable (ADR-014) |
 | Git import in V1 | No; ZIP only. V1.1: https:// sources pinned to a full commit SHA, constrained subprocess, file:// local mode only (ADR-015) |

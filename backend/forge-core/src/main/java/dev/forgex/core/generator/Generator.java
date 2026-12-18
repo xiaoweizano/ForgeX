@@ -640,14 +640,21 @@ public class Generator {
                 continue;
             }
             String target = expandPath(slot.path("target").asText(), plan.path("project"));
-            byte[] pom = files.get(target);
-            if (pom == null) {
+            byte[] buildFile = files.get(target);
+            if (buildFile == null) {
                 throw GenerationException.blocked(
                         "OUTPUT_PATH_INVALID",
-                        "Maven dependency slot target '" + target + "' does not exist.",
-                        "Make sure the template creates the target POM.");
+                        "Dependency slot target '" + target + "' does not exist.",
+                        "Make sure the template creates the target build file.");
             }
-            files.put(target, MavenPomSupport.injectDependencies(pom, dependencies));
+            // The BuildSystem-specific adapter is chosen by the target file (ADR-010): Gradle build
+            // files take the marker-based merge, everything else the Maven POM merge.
+            boolean gradle = target.endsWith(".gradle") || target.endsWith(".gradle.kts");
+            files.put(
+                    target,
+                    gradle
+                            ? GradleBuildSupport.injectDependencies(buildFile, dependencies)
+                            : MavenPomSupport.injectDependencies(buildFile, dependencies));
             injected = true;
         }
         if (!injected) {

@@ -3,6 +3,44 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 33: Gradle Build Coverage (ADR-010)
+
+### Engine — catalog-gated Gradle support and a Gradle dependency adapter
+
+- Build systems: the spec schema, generation-plan schema and resolver accept `gradle` when — and
+  only when — the compatibility catalog records a non-blocked Gradle family (ADR-010). A new
+  `BUILD_SYSTEM_MISMATCH` diagnostic rejects specs whose build system the selected template does
+  not declare (`buildSystems`), so Maven templates can no longer be paired with a Gradle spec by
+  accident.
+- `GradleBuildSupport` (new adapter): resolved plan dependencies merge into the template's
+  `build.gradle` at a `// FORGEX_DEPENDENCIES` marker — sorted by coordinates, scopes mapped to
+  Gradle configurations (`implementation`/`runtimeOnly`/`testImplementation`/`compileOnly`),
+  exclusions rendered as `exclude` blocks, classifiers appended to coordinates. Missing/duplicate
+  markers and BOM imports fail with `GRADLE_MERGE_FAILED`. The generator dispatches by target file
+  (`.gradle` → Gradle adapter, anything else → the Maven POM adapter), so dependency injection is
+  build-system aware without touching the slot model.
+
+### Template + catalog — the first verified Gradle family
+
+- New `org.forgex.template.spring-boot-web-gradle` 1.0.0: the Spring Boot Web family built with
+  Gradle — `build.gradle` (Spring Boot plugin, Java 21 toolchain, marker-based dependency slot),
+  `settings.gradle`, and the same sources/tests/config as the Maven variant; `buildSystems:
+  [gradle]`, compatibility `gradle 8.x`.
+- Catalog: `spring-boot-web-gradle` family added and marked **verified** after a real Gradle
+  8.14.2 build of the generated project; fixture `spring-boot-web-gradle.yaml` joins the
+  compatibility harness (12 fixtures).
+
+### Verification (2026-12-18)
+
+- **Gradle smoke build**: the generated Gradle project built with Gradle 8.14.2 — `compileJava`,
+  `test` (`contextLoads`) and `bootJar` all passed (`BUILD SUCCESSFUL`, 7 tasks). The generated
+  `build.gradle` was asserted (sorted, scope-mapped dependency block replacing the marker).
+- `GradleBuildSupportTest` (core): marker replacement, scope mapping, determinism, exclusions,
+  missing/duplicate marker and BOM-import rejections.
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 250 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 92, repository 26, storage 7, api 10, app 88, cli 15, contract 12; the harness now
+  covers 12 fixtures).
+
 ## Unreleased — Sprint 32: CRUD Scaffolding from Schema Metadata
 
 ### Engine — table metadata flows through the plan to provider templates

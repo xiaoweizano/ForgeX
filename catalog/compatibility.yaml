@@ -518,6 +518,16 @@ projectFamilies:
     springBootVersion: 3.5.16
     status: declared
 
+  - id: spring-boot-web-gradle
+    template:
+      id: org.forgex.template.spring-boot-web-gradle
+      version: 1.0.0
+    buildSystem: gradle
+    javaVersion: "21"
+    springBootVersion: 3.5.16
+    status: verified
+    notes: Gradle variant of the web family (ADR-010). Verified by a real Gradle 8.14.2 build of the generated project (build/test/bootJar) on 2026-12-18.
+
   - id: spring-boot-mybatis
     template:
       id: org.forgex.template.spring-boot-mybatis

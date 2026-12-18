@@ -1,0 +1,10 @@
+schemaVersion: "1"
+files:
+  - path: .editorconfig
+  - path: .gitignore
+  - path: README.md
+  - path: build.gradle
+  - path: settings.gradle
+  - path: src/main/java/com/acme/demo/Application.java
+  - path: src/main/resources/application.yml
+  - path: src/test/java/com/acme/demo/ApplicationTests.java

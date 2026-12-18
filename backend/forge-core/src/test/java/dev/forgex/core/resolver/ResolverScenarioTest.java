@@ -118,14 +118,16 @@ class ResolverScenarioTest {
     }
 
     @Test
-    void gradleIsBlockedInV1() {
+    void gradleRequiresATemplateThatDeclaresIt() {
         installTemplate(exampleTemplateManifest());
         installProvider(exampleProviderManifest("1.0.0"));
 
+        // ADR-010: a Gradle catalog combination exists, so Gradle is no longer globally blocked —
+        // the Maven-only template is rejected by the build-system/template match instead.
         ResolutionOutcome outcome = resolver.resolve(specWithBuildSystem("gradle"), false);
 
         assertThat(outcome.isBlocked()).isTrue();
-        assertThat(codes(outcome)).contains("GRADLE_UNSUPPORTED");
+        assertThat(codes(outcome)).contains("BUILD_SYSTEM_MISMATCH");
     }
 
     @Test

@@ -1,0 +1,21 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: gradle-demo
+  name: Gradle Demo
+  description: Spring Boot web service built with Gradle (ADR-010 verified combination).
+  packageName: com.acme.gradledemo
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.spring-boot-web-gradle
+  versionRange: 1.0.0
+build:
+  system: gradle
+  toolVersion: "8.x"
+capabilities: []
+parameters:
+  serverPort: 8080
+output:
+  fileName: gradle-demo
+  includeGenerationReport: true
