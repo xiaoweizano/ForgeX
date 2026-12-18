@@ -1,0 +1,66 @@
+schemaVersion: "1"
+id: org.forgex.migration.flyway
+name: Flyway Database Migrations
+version: 1.0.0
+description: >-
+  Versioned, checksummed database migrations managed by Flyway: a baseline migration and the
+  db/migration directory wired into the generated project, with migration history tracked in the
+  flyway_schema_history table.
+category: data-access
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/flyway
+license: Apache-2.0
+capabilities:
+  - id: database-migration
+    level: implementation
+    selection: primary
+    features:
+      - versioned-migrations
+      - schema-history
+dependencies:
+  - groupId: org.flywaydb
+    artifactId: flyway-core
+    versionRef: flyway-core
+    reason: Versioned database migrations with a checksummed schema history.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - application-config
+    - resources
+    - documentation
+  contributions:
+    - slot: application-config
+      source: templates/config/flyway.yml.ftl
+      strategy: structured-merge
+    - slot: resources
+      source: templates/resources/V1__baseline.sql
+      target: db/migration/V1__baseline.sql
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=1.2.0 <2.0.0"

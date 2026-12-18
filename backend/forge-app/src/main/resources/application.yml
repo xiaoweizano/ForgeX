@@ -47,7 +47,7 @@ forgex:
   platform:
     version: 1.2.0
     manifest-schema-version: "1"
-    catalog-version: "2026.12.1"
+    catalog-version: "2026.12.2"
     generator-version: "0.1.0-SNAPSHOT"
   artifacts:
     retention-days: 30

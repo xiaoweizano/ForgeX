@@ -3,6 +3,33 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 31: Flyway Database Migration Provider
+
+### Provider — first implementation of the `database-migration` capability
+
+- New `org.forgex.migration.flyway` 1.0.0 provider implementing the reserved
+  `database-migration` capability (features `versioned-migrations`, `schema-history`): declares the
+  `flyway-core` dependency (pinned at 11.7.2, matching the Spring Boot BOM), merges
+  `spring.flyway` configuration (enabled, `classpath:db/migration`, baseline-on-migrate) into the
+  application config through the structured merge, and contributes a baseline
+  `V1__baseline.sql` into `db/migration` plus a documentation block. Supported templates:
+  spring-boot-web-jpa, spring-boot-jpa, spring-boot-enterprise, spring-boot-mybatis.
+- Catalog: `flyway-core` added to the compatibility catalog, `database-migration` capability
+  status `planned` → `active`, catalog version bumped to **2026.12.2** (both frozen copies synced;
+  drift contract test green).
+- New fixture `spring-boot-enterprise-flyway.yaml` joins the compatibility harness automatically
+  (now 10 fixtures).
+
+### Verification (2026-12-18)
+
+- **Smoke build**: the generated enterprise-flyway project builds and its `contextLoads` passes —
+  meaning the application context starts with **Flyway actually applying the baseline migration**
+  against the embedded H2 database; the merged `spring.flyway` configuration and the `flyway-core`
+  dependency were asserted in the generated files. BUILD SUCCESS.
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 244 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 88, repository 26, storage 7, api 10, app 86, cli 15, contract 12; the harness now
+  covers 10 fixtures).
+
 ## 1.2.0 — 2026-12-18
 
 First tracked platform release. It covers the V1.0 core platform (Sprints 0–13: registry, resolver,

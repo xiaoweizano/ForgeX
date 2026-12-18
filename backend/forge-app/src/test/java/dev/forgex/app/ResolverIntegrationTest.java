@@ -89,7 +89,7 @@ class ResolverIntegrationTest {
     void compatibilityEndpointServesActiveCatalog() throws Exception {
         mockMvc.perform(get("/api/v1/compatibility"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.catalogVersion").value("2026.12.1"))
+                .andExpect(jsonPath("$.data.catalogVersion").value("2026.12.2"))
                 .andExpect(jsonPath("$.data.platform.java.required").value("21"))
                 .andExpect(jsonPath("$.data.artifacts.length()").isNumber());
     }

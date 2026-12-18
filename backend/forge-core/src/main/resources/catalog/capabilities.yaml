@@ -1,6 +1,6 @@
 schemaVersion: "1"
-catalogVersion: "2026.12.1"
-updatedAt: "2026-12-05"
+catalogVersion: "2026.12.2"
+updatedAt: "2026-12-18"
 
 # Official capability taxonomy.
 # A capability states an outcome. A provider or, where allowed, a template satisfies it.
@@ -262,7 +262,7 @@ capabilities:
     name: Database Migration
     description: Versioned, checksummed database migrations generated into the project.
     domain: data-access
-    status: planned
+    status: active
     satisfaction: provider-only
     selection:
       singlePrimary: true

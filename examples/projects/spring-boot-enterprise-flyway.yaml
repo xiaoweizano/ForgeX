@@ -1,0 +1,70 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: enterprise-flyway
+  name: Enterprise Flyway App
+  description: Enterprise service with Flyway-managed database migrations on top of authentication and RBAC.
+  packageName: com.acme.enterpriseflyway
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.spring-boot-enterprise
+  versionRange: 1.0.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities:
+  - capability: authentication
+    selection: primary
+    provider:
+      id: org.forgex.auth.sa-token
+      versionRange: "2.0.1"
+    configuration:
+      tokenName: forge-token
+      timeoutSeconds: 86400
+      maxLoginAttempts: 5
+      lockSeconds: 900
+      minPasswordLength: 10
+  - capability: rbac
+    selection: primary
+    provider:
+      id: org.forgex.authorization.rbac
+      versionRange: "1.0.0"
+    configuration:
+      permissionCacheSeconds: 60
+      adminPermission: rbac:admin
+  - capability: audit
+    selection: primary
+    provider:
+      id: org.forgex.audit.http
+      versionRange: "1.0.0"
+    configuration:
+      loginPath: /api/auth/login
+      retentionDays: 180
+      maskedParameters: password,passwordHash,token,secret
+  - capability: cache
+    selection: primary
+    provider:
+      id: org.forgex.cache.caffeine
+      versionRange: "1.0.0"
+    configuration:
+      maximumSize: 2000
+      expireAfterWriteSeconds: 600
+  - capability: api-documentation
+    selection: primary
+    provider:
+      id: org.forgex.documentation.springdoc
+      versionRange: "1.0.0"
+    configuration:
+      uiPath: swagger-ui
+      sortAlphabetically: true
+  - capability: database-migration
+    selection: primary
+    provider:
+      id: org.forgex.migration.flyway
+      versionRange: "1.0.0"
+parameters:
+  serverPort: 8080
+output:
+  fileName: enterprise-flyway
+  includeGenerationReport: true

@@ -1,0 +1,8 @@
+-- Flyway baseline migration (V1).
+--
+-- Add versioned migration scripts alongside this file (V2__*.sql, V3__*.sql, ...). Flyway applies
+-- them in order and records checksums in the flyway_schema_history table.
+--
+-- Note: entity tables are currently created by the template's persistence layer
+-- (spring.jpa.hibernate.ddl-auto=update or schema.sql). When the project moves to full migration
+-- ownership, add the table DDL as migrations and switch to ddl-auto=validate.

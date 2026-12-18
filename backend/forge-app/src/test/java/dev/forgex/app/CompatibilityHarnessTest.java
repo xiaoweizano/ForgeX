@@ -58,7 +58,8 @@ class CompatibilityHarnessTest {
             Map.entry("org.forgex.auth.spring-security@1.0.0", "spring-security"),
             Map.entry("org.forgex.audit.http@1.0.0", "audit-http"),
             Map.entry("org.forgex.cache.caffeine@1.0.0", "caffeine"),
-            Map.entry("org.forgex.documentation.springdoc@1.0.0", "springdoc"));
+            Map.entry("org.forgex.documentation.springdoc@1.0.0", "springdoc"),
+            Map.entry("org.forgex.migration.flyway@1.0.0", "flyway"));
 
     @Autowired
     PackageImportService importService;

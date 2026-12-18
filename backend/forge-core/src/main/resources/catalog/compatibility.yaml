@@ -1,12 +1,12 @@
 schemaVersion: "1"
-catalogVersion: "2026.12.1"
-updatedAt: "2026-12-05"
+catalogVersion: "2026.12.2"
+updatedAt: "2026-12-18"
 
 # Single source of truth for pinned versions.
 # Catalog versions are immutable after publication. A change means a new catalogVersion
 # plus a full test-matrix run and a CHANGELOG entry.
 platform:
-  forgeXVersion: "0.1.0-SNAPSHOT"
+  forgeXVersion: "1.2.0"
   manifestSchemaVersion: "1"
   java:
     required: "21"
@@ -84,6 +84,16 @@ artifacts:
     license: Apache-2.0
     source: maven-central
     notes: Test scope.
+
+  - key: flyway-core
+    groupId: org.flywaydb
+    artifactId: flyway-core
+    version: 11.7.2
+    kind: dependency
+    usage: generated-project
+    license: Apache-2.0
+    source: maven-central
+    notes: Versioned database migrations; version managed by the Spring Boot BOM.
 
   - key: spring-boot-starter-security
     groupId: org.springframework.boot
