@@ -131,6 +131,7 @@ public class GenerationJobController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String q,
             HttpServletRequest request) {
         dev.forgex.core.generation.GenerationJobStatus statusFilter = null;
         if (status != null) {
@@ -140,7 +141,7 @@ public class GenerationJobController {
                 throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "Unsupported status filter value.");
             }
         }
-        Page<GenerationJobRecord> result = jobService.list(pageRequest(page, size), statusFilter);
+        Page<GenerationJobRecord> result = jobService.list(pageRequest(page, size), statusFilter, q);
         List<JobDto> items = result.items().stream().map(this::toListDto).toList();
         return ApiEnvelope.ok(
                 new JobPageDto(

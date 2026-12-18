@@ -44,6 +44,8 @@ export interface GenerationFilters {
   page?: number
   size?: number
   status?: GenerationJobStatus | ''
+  /** Free-text search over artifactId, groupId, template id and client request id. */
+  q?: string
 }
 
 export function listGenerations(filters: GenerationFilters = {}): Promise<Page<GenerationJob>> {
@@ -56,6 +58,9 @@ export function listGenerations(filters: GenerationFilters = {}): Promise<Page<G
   }
   if (filters.status) {
     search.set('status', filters.status)
+  }
+  if (filters.q) {
+    search.set('q', filters.q)
   }
   const query = search.toString()
   return apiRequest<Page<GenerationJob>>(`/api/v1/generations${query ? `?${query}` : ''}`)

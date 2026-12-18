@@ -28,6 +28,12 @@ const loading = ref(false)
 const error = ref<{ code: string; message: string } | null>(null)
 const page = ref(1)
 const status = ref<GenerationJobStatus | ''>('')
+const query = ref('')
+
+function search(): void {
+  page.value = 1
+  void load()
+}
 
 const selected = ref<GenerationJob | null>(null)
 const preview = ref<GenerationPreview | null>(null)
@@ -49,6 +55,7 @@ async function load(): Promise<void> {
       page: page.value,
       size: 20,
       status: status.value || undefined,
+      q: query.value.trim() || undefined,
     })
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
@@ -199,10 +206,19 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
 
     <section class="filters">
       <div class="filter-row">
+        <input
+          v-model="query"
+          class="filter-input"
+          type="search"
+          placeholder="Search artifact, group, template or request id"
+          aria-label="Search generation history"
+          @keydown.enter="search"
+        />
         <select v-model="status" class="filter-select" aria-label="Filter by status">
           <option value="">All statuses</option>
           <option v-for="item in STATUSES" :key="item" :value="item">{{ item }}</option>
         </select>
+        <el-button plain @click="search">Search</el-button>
         <el-button plain @click="load">
           <el-icon :size="14"><Refresh /></el-icon>
           <span>Refresh</span>
@@ -511,6 +527,21 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
   background: var(--fx-surface-muted);
   font: inherit;
   color: inherit;
+}
+
+.filter-input {
+  flex: 1 1 240px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-surface-muted);
+  font: inherit;
+  color: inherit;
+}
+
+.filter-input:focus-visible {
+  outline: 2px solid var(--fx-ember);
+  outline-offset: 1px;
 }
 
 .count {

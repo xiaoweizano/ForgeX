@@ -3,6 +3,35 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 29: Generation History Search
+
+### Backend — free-text history filter
+
+- `GET /api/v1/generations` gains a `q` parameter: case-insensitive substring match (via `LOWER(...)
+  LIKE`) over the artifactId, groupId, template id and client request id, combinable with the
+  status filter. Blank queries behave like no filter. Implemented in the
+  `JdbcGenerationJobRepository` so the filter runs in SQL on both SQLite and PostgreSQL; the
+  repository port signature carries the query so all adapters share the contract.
+
+### Frontend — search box in generation history
+
+- The history page gains a search input next to the status filter (Enter or the Search button
+  applies; the page resets to 1) with the same input styling as the catalog pages.
+
+### Tests
+
+- `GenerationWorkflowTest.searchFiltersJobsByFreeTextQuery`: two jobs with distinct artifact ids —
+  the query isolates one job, a non-matching query returns zero, and a blank query acts as no
+  filter.
+- Frontend build/lint/tests green.
+
+### Verification (2026-12-18)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 243 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 88, repository 26, storage 7, api 10, app 85, cli 15, contract 12; spotless clean).
+- **Frontend: vitest 68 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean.**
+
 ## Unreleased — Sprint 28: Git Initialization (Opt-in)
 
 ### forge-cli — expand to a directory and initialize git

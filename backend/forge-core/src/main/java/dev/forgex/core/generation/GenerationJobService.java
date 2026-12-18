@@ -233,9 +233,10 @@ public class GenerationJobService {
         }
     }
 
+    /** History list with an optional status filter and free-text search (V1.2). */
     public dev.forgex.core.shared.Page<GenerationJobRecord> list(
-            dev.forgex.core.shared.PageRequest request, GenerationJobStatus status) {
-        return jobRepository.list(request, status);
+            dev.forgex.core.shared.PageRequest request, GenerationJobStatus status, String q) {
+        return jobRepository.list(request, status, q);
     }
 
     /** Preview derived from the immutable plan snapshot plus the generated artifact contents. */

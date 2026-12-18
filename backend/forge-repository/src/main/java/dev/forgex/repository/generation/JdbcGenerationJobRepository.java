@@ -83,12 +83,22 @@ public class JdbcGenerationJobRepository implements GenerationJobRepository {
     }
 
     @Override
-    public Page<GenerationJobRecord> list(PageRequest request, GenerationJobStatus status) {
+    public Page<GenerationJobRecord> list(PageRequest request, GenerationJobStatus status, String q) {
         StringBuilder where = new StringBuilder("1=1");
         List<Object> params = new ArrayList<>();
         if (status != null) {
             where.append(" AND status = ?");
             params.add(status.name());
+        }
+        if (q != null && !q.isBlank()) {
+            // LOWER() keeps the filter case-insensitive on both SQLite and PostgreSQL.
+            where.append(" AND (LOWER(project_artifact_id) LIKE LOWER(?) OR LOWER(project_group_id) LIKE LOWER(?)"
+                    + " OR LOWER(template_id) LIKE LOWER(?) OR LOWER(client_request_id) LIKE LOWER(?))");
+            String pattern = "%" + q.strip() + "%";
+            params.add(pattern);
+            params.add(pattern);
+            params.add(pattern);
+            params.add(pattern);
         }
         String countSql = "SELECT COUNT(*) FROM generation_job WHERE " + where;
         String listSql = "SELECT " + COLUMNS + " FROM generation_job WHERE " + where

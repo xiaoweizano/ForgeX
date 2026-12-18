@@ -117,6 +117,46 @@ class GenerationWorkflowTest {
     }
 
     @Test
+    void searchFiltersJobsByFreeTextQuery() throws Exception {
+        mockMvc.perform(post("/api/v1/generations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody(null, "client-search-1")))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"));
+
+        // A second job with a distinct artifact id gives the search something to separate.
+        var yaml = new org.yaml.snakeyaml.Yaml();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> spec = yaml.load(Files.readString(FIXTURE));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> project = (Map<String, Object>) spec.get("project");
+        project.put("artifactId", "search-target");
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("spec", spec);
+        body.put("acknowledgedWarnings", java.util.List.of("CAPABILITY_FEATURE_GAP"));
+        body.put("clientRequestId", "client-search-2");
+        mockMvc.perform(post("/api/v1/generations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"));
+
+        mockMvc.perform(get("/api/v1/generations").param("q", "search-target"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].project.artifactId").value("search-target"));
+
+        mockMvc.perform(get("/api/v1/generations").param("q", "no-such-artifact-anywhere"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items.length()").value(0));
+
+        // Blank query behaves like no filter at all.
+        mockMvc.perform(get("/api/v1/generations").param("q", "  "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page.totalItems").isNumber());
+    }
+
+    @Test
     void comparesTwoGenerationPlanSnapshots() throws Exception {
         MvcResult first = mockMvc.perform(post("/api/v1/generations")
                         .contentType(MediaType.APPLICATION_JSON)
