@@ -53,7 +53,7 @@ class ResolverIntegrationTest {
         MvcResult result = mockMvc.perform(get("/api/v1/capabilities").param("size", "200"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("OK"))
-                .andExpect(jsonPath("$.data.page.totalItems").value(34))
+                .andExpect(jsonPath("$.data.page.totalItems").value(35))
                 .andReturn();
 
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());

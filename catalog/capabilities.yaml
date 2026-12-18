@@ -271,6 +271,19 @@ capabilities:
     baselineFeatures: [versioned-migrations, schema-history]
     release: V1.1
 
+  - id: crud-scaffolding
+    name: CRUD Scaffolding
+    description: Entity, repository, service, controller and migration code generated from table metadata supplied in the project specification.
+    domain: developer-productivity
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [entity-generation, crud-api]
+    baselineFeatures: [entity-generation, crud-api]
+    release: V1.2
+
   - id: file-storage
     name: File Storage
     description: Local or object-storage backed file upload and download.

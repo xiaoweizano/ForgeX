@@ -1,0 +1,55 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: crud-service
+  name: CRUD Service
+  description: Web + JPA service with scaffolded CRUD slices from table metadata and Flyway migrations.
+  packageName: com.acme.crud
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.spring-boot-web-jpa
+  versionRange: 1.0.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities:
+  - capability: crud-scaffolding
+    selection: primary
+    provider:
+      id: org.forgex.scaffold.crud-jpa
+      versionRange: "1.0.0"
+  - capability: database-migration
+    selection: primary
+    provider:
+      id: org.forgex.migration.flyway
+      versionRange: "1.0.0"
+parameters:
+  serverPort: 8080
+scaffolding:
+  tables:
+    - name: product
+      columns:
+        - name: id
+          type: long
+          primaryKey: true
+        - name: name
+          type: string
+          nullable: false
+          length: 120
+        - name: price
+          type: decimal
+        - name: created_at
+          type: timestamp
+    - name: category
+      columns:
+        - name: id
+          type: long
+          primaryKey: true
+        - name: title
+          type: string
+          nullable: false
+          length: 80
+output:
+  fileName: crud-service
+  includeGenerationReport: true

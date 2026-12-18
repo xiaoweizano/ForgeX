@@ -3,6 +3,48 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 32: CRUD Scaffolding from Schema Metadata
+
+### Engine — table metadata flows through the plan to provider templates
+
+- Project specs gain an additive `scaffolding.tables` section (schema v1): tables with columns
+  typed by a logical type set (`string`, `int`, `long`, `decimal`, `boolean`, `date`, `timestamp`,
+  `uuid`), nullability, primary keys and optional string lengths. The frozen spec schema validates
+  the shape; the resolver enforces exactly one primary key per table plus unique table/column names
+  (`SCAFFOLD_PRIMARY_KEY_MISSING` / `_MULTIPLE`, `SCAFFOLD_DUPLICATE_TABLE` / `_COLUMN`).
+- The resolver normalizes each table into the plan (`scaffolding` array, generation-plan schema
+  v1 additive): derived `className` (PascalCase), per-column `camelName`, mapped `javaType`
+  (String/Integer/Long/BigDecimal/Boolean/LocalDate/LocalDateTime/UUID) and `sqlType`
+  (VARCHAR(n)/INTEGER/BIGINT/DECIMAL(19,4)/BOOLEAN/DATE/TIMESTAMP). Scaffolding outputs join the
+  plan inventory like any other file, so the generator's inventory verification still holds.
+- Provider manifests gain an additive `generation.scaffolding` section: templates rendered once
+  per table with the table exposed as `table` in the model and `${className}`/`${tableName}`
+  placeholders in the target path; the generator exposes the full table list as `scaffolding` for
+  aggregate templates. The manifest validator applies the same source-path rules as contributions.
+  CRUD code rendering stays entirely provider-driven (no ORM branches in the engine).
+
+### Provider — `org.forgex.scaffold.crud-jpa` 1.0.0
+
+- First implementation of the new `crud-scaffolding` capability (catalog 2026.12.2): for every
+  table generates a JPA entity (with `@GeneratedValue` identity keys), a Spring Data repository, a
+  transactional service and a REST controller (`/api/<table>s`, full CRUD), plus one Flyway
+  migration (`V2__scaffold.sql`) creating all tables. Supported templates: spring-boot-web-jpa,
+  spring-boot-jpa, spring-boot-enterprise.
+- New fixture `spring-boot-web-jpa-crud.yaml` (two tables) joins the compatibility harness (11
+  fixtures).
+- Scope note: table metadata is supplied through the API/CLI spec today; a dedicated wizard UI for
+  editing tables is not part of this sprint.
+
+### Verification (2026-12-18)
+
+- **Smoke build**: the generated CRUD project builds; `contextLoads` starts the context with
+  **Flyway applying both the baseline and the scaffold migration** on embedded H2 (product and
+  category tables created from the spec metadata); the generated `V2__scaffold.sql` was asserted
+  (BIGINT primary keys, VARCHAR lengths, DECIMAL(19,4), TIMESTAMP, NOT NULL).
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 245 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 88, repository 26, storage 7, api 10, app 87, cli 15, contract 12; the harness now
+  covers 11 fixtures).
+
 ## Unreleased — Sprint 31: Flyway Database Migration Provider
 
 ### Provider — first implementation of the `database-migration` capability

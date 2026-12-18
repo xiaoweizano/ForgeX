@@ -84,6 +84,38 @@
         }
       }
     },
+    "scaffolding": {
+      "description": "Normalized CRUD scaffolding metadata (V1.2, additive): derived class/field names and mapped Java/SQL types providers render into entities and migrations.",
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tableName", "className", "packageName", "columns"],
+        "properties": {
+          "tableName": { "type": "string" },
+          "className": { "type": "string" },
+          "packageName": { "type": "string" },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "camelName", "javaType", "sqlType", "nullable", "primaryKey"],
+              "properties": {
+                "name": { "type": "string" },
+                "camelName": { "type": "string" },
+                "javaType": { "type": "string" },
+                "sqlType": { "type": "string" },
+                "nullable": { "type": "boolean" },
+                "primaryKey": { "type": "boolean" },
+                "length": { "type": "integer" }
+              }
+            }
+          }
+        }
+      }
+    },
     "dependencies": {
       "type": "array",
       "maxItems": 2000,

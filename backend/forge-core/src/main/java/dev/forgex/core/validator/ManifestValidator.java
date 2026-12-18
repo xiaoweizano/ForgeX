@@ -301,6 +301,29 @@ public final class ManifestValidator {
             checkReferencedSchema(
                     diagnostics, contents, configurationSchema, "CONFIG_SCHEMA_MISSING", "CONFIG_SCHEMA_INVALID");
         }
+
+        // V1.2 CRUD scaffolding templates follow the same source rules as contributions.
+        JsonNode scaffoldingEntries = manifest.path("generation").path("scaffolding");
+        for (int i = 0; i < scaffoldingEntries.size(); i++) {
+            JsonNode entry = scaffoldingEntries.get(i);
+            String source = entry.path("source").asText();
+            String pointer = "/generation/scaffolding/" + i + "/source";
+            if (hasDotSegment(source) || !source.startsWith(templateRoot + "/")) {
+                diagnostics.add(ValidationDiagnostic.error(
+                        "SOURCE_OUTSIDE_TEMPLATE_ROOT",
+                        pointer,
+                        "Scaffolding source '" + source + "' must live under '" + templateRoot + "/'.",
+                        "Move the file under the declared template root."));
+                continue;
+            }
+            if (!contents.containsKey(source)) {
+                diagnostics.add(ValidationDiagnostic.error(
+                        "MANIFEST_REFERENCE_MISSING",
+                        pointer,
+                        "Scaffolding source '" + source + "' does not exist in the archive.",
+                        "Add the referenced file to the package."));
+            }
+        }
     }
 
     private void validateTemplate(

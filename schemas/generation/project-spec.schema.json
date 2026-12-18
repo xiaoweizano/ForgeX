@@ -70,6 +70,18 @@
       "maxProperties": 200,
       "description": "Template-specific parameters validated against the template's parameters schema."
     },
+    "scaffolding": {
+      "description": "Optional schema metadata for CRUD generation (V1.2): table definitions that CRUD providers render into entities, repositories, services, controllers and migrations.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tables": {
+          "type": "array",
+          "maxItems": 40,
+          "items": { "$ref": "#/$defs/scaffoldTable" }
+        }
+      }
+    },
     "output": {
       "type": "object",
       "additionalProperties": false,
@@ -95,6 +107,50 @@
       "type": "string",
       "maxLength": 160,
       "pattern": "^(?!.*\\.\\.)[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$"
+    },
+    "scaffoldTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "columns"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "SQL table name (snake_case). Derived class names use PascalCase."
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 60,
+          "items": { "$ref": "#/$defs/scaffoldColumn" }
+        }
+      }
+    },
+    "scaffoldColumn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z][a-zA-Z0-9_]{0,62}$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["string", "int", "long", "decimal", "boolean", "date", "timestamp", "uuid"],
+          "description": "Logical column type; providers map it to their language and SQL types."
+        },
+        "nullable": { "type": "boolean", "default": false },
+        "primaryKey": { "type": "boolean", "default": false },
+        "length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4000,
+          "description": "Optional column length for string types."
+        }
+      }
     },
     "versionRange": {
       "type": "string",

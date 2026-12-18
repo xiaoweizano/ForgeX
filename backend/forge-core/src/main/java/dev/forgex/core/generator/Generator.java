@@ -225,6 +225,27 @@ public class Generator {
                                 "Use one of the documented slot kinds.");
                 }
             }
+
+            // V1.2 CRUD scaffolding: render each scaffolding template once per table from the
+            // project spec, exposing the table (className, tableName, packageName, columns) as
+            // `table` in the model. No tables → no files.
+            for (JsonNode entry : generation.path("scaffolding")) {
+                String source = entry.path("source").asText();
+                byte[] content = readSource(provider.contents(), source);
+                for (JsonNode table : plan.path("scaffolding")) {
+                    Map<String, Object> model = withConfig(
+                            baseModel,
+                            SimpleModel.toPlain(provider.configuration) instanceof Map
+                                    ? (Map<String, Object>) SimpleModel.toPlain(provider.configuration)
+                                    : Map.of());
+                    Map<String, Object> tableModel = new LinkedHashMap<>(model);
+                    tableModel.put("table", SimpleModel.toPlain(table));
+                    String target = expandScaffoldPath(entry.path("target").asText(), plan.path("project"), table);
+                    requireSafePath(target);
+                    byte[] output = source.endsWith(".ftl") ? renderBytes(source, content, tableModel) : content;
+                    addFile(files, target, output, true);
+                }
+            }
         }
 
         for (Map.Entry<String, List<byte[]>> entry : configFragments.entrySet()) {
@@ -479,6 +500,11 @@ public class Generator {
         List<Object> environment = new ArrayList<>();
         plan.path("environmentRequirements").forEach(variable -> environment.add(SimpleModel.toPlain(variable)));
         model.put("environment", environment);
+        // V1.2 CRUD scaffolding metadata: templates and providers may render entities/controllers by
+        // iterating `scaffolding` (empty list when the spec carries no schema metadata).
+        List<Object> scaffolding = new ArrayList<>();
+        plan.path("scaffolding").forEach(table -> scaffolding.add(SimpleModel.toPlain(table)));
+        model.put("scaffolding", scaffolding);
         return model;
     }
 
@@ -541,6 +567,13 @@ public class Generator {
         String packageName = project.path("packageName").asText();
         String artifactId = project.path("artifactId").asText();
         return path.replace("${packagePath}", packageName.replace('.', '/')).replace("${artifactId}", artifactId);
+    }
+
+    /** Path expansion for scaffolding entries: adds ${className} and ${tableName} placeholders. */
+    private static String expandScaffoldPath(String path, JsonNode project, JsonNode table) {
+        return expandPath(path, project)
+                .replace("${className}", table.path("className").asText())
+                .replace("${tableName}", table.path("tableName").asText());
     }
 
     private static void requireSafePath(String path) {

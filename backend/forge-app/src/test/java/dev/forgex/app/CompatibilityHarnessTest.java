@@ -59,7 +59,8 @@ class CompatibilityHarnessTest {
             Map.entry("org.forgex.audit.http@1.0.0", "audit-http"),
             Map.entry("org.forgex.cache.caffeine@1.0.0", "caffeine"),
             Map.entry("org.forgex.documentation.springdoc@1.0.0", "springdoc"),
-            Map.entry("org.forgex.migration.flyway@1.0.0", "flyway"));
+            Map.entry("org.forgex.migration.flyway@1.0.0", "flyway"),
+            Map.entry("org.forgex.scaffold.crud-jpa@1.0.0", "crud-jpa"));
 
     @Autowired
     PackageImportService importService;

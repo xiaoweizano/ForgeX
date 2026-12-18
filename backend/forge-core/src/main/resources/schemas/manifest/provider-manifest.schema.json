@@ -185,7 +185,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 512,
-      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*/$)(?:[A-Za-z0-9._/-]|\\$\\{(?:packagePath|artifactId)\\})+$",
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*/$)(?:[A-Za-z0-9._/-]|\\$\\{(?:packagePath|artifactId|className|tableName)\\})+$",
       "description": "Project-relative output path. Only the placeholders ${packagePath} and ${artifactId} are allowed; the platform validates the expanded path again."
     },
     "maintainer": {
@@ -456,6 +456,20 @@
           "minItems": 1,
           "maxItems": 500,
           "items": { "$ref": "#/$defs/contribution" }
+        },
+        "scaffolding": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "Per-table templates (V1.2): the engine renders each entry once per table in the project specification's scaffolding metadata, exposing a `table` model (tableName, className, packageName, columns). Target supports ${packagePath}, ${className} and ${tableName} placeholders.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "target"],
+            "properties": {
+              "source": { "$ref": "#/$defs/packageRelativePath" },
+              "target": { "$ref": "#/$defs/outputPath" }
+            }
+          }
         },
         "environment": {
           "type": "array",

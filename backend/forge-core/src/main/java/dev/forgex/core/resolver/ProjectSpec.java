@@ -26,6 +26,7 @@ public record ProjectSpec(
         String buildToolVersion,
         List<CapabilitySelection> capabilities,
         JsonNode parameters,
+        List<ScaffoldTable> scaffolding,
         String outputFileName,
         boolean includeGenerationReport,
         List<String> acknowledgedWarnings) {
@@ -41,6 +42,7 @@ public record ProjectSpec(
         Objects.requireNonNull(javaVersion, "javaVersion");
         Objects.requireNonNull(buildSystem, "buildSystem");
         capabilities = List.copyOf(capabilities);
+        scaffolding = List.copyOf(scaffolding);
         acknowledgedWarnings = List.copyOf(acknowledgedWarnings);
         if (description != null && description.isBlank()) {
             description = null;
@@ -49,6 +51,44 @@ public record ProjectSpec(
 
     public String packagePath() {
         return packageName.replace('.', '/');
+    }
+
+    /** Backward-compatible constructor for callers that carry no scaffolding metadata. */
+    public ProjectSpec(
+            String templateId,
+            String templateVersionRange,
+            String groupId,
+            String artifactId,
+            String name,
+            String description,
+            String packageName,
+            String projectVersion,
+            String javaVersion,
+            String buildSystem,
+            String buildToolVersion,
+            List<CapabilitySelection> capabilities,
+            JsonNode parameters,
+            String outputFileName,
+            boolean includeGenerationReport,
+            List<String> acknowledgedWarnings) {
+        this(
+                templateId,
+                templateVersionRange,
+                groupId,
+                artifactId,
+                name,
+                description,
+                packageName,
+                projectVersion,
+                javaVersion,
+                buildSystem,
+                buildToolVersion,
+                capabilities,
+                parameters,
+                List.of(),
+                outputFileName,
+                includeGenerationReport,
+                acknowledgedWarnings);
     }
 
     public static ProjectSpec parse(JsonNode spec) {
@@ -82,6 +122,19 @@ public record ProjectSpec(
         if (ackNode.isArray()) {
             ackNode.forEach(item -> acknowledged.add(item.asText()));
         }
+        List<ScaffoldTable> scaffolding = new ArrayList<>();
+        for (JsonNode table : spec.path("scaffolding").path("tables")) {
+            List<ScaffoldColumn> columns = new ArrayList<>();
+            for (JsonNode column : table.path("columns")) {
+                columns.add(new ScaffoldColumn(
+                        column.path("name").asText(),
+                        column.path("type").asText(),
+                        column.path("nullable").asBoolean(false),
+                        column.path("primaryKey").asBoolean(false),
+                        column.hasNonNull("length") ? column.path("length").asInt() : null));
+            }
+            scaffolding.add(new ScaffoldTable(table.path("name").asText(), columns));
+        }
 
         return new ProjectSpec(
                 spec.path("template").path("id").asText(),
@@ -103,6 +156,7 @@ public record ProjectSpec(
                 spec.path("parameters").isObject()
                         ? spec.get("parameters")
                         : Json.mapper().createObjectNode(),
+                scaffolding,
                 output.hasNonNull("fileName") ? output.path("fileName").asText() : null,
                 output.path("includeGenerationReport").asBoolean(true),
                 acknowledged);
@@ -114,4 +168,14 @@ public record ProjectSpec(
             String providerId,
             String providerVersionRange,
             JsonNode configuration) {}
+
+    /** One CRUD scaffolding table (schema metadata, validated by the spec schema). */
+    public record ScaffoldTable(String name, List<ScaffoldColumn> columns) {
+        public ScaffoldTable {
+            columns = List.copyOf(columns);
+        }
+    }
+
+    /** One scaffolding column; {@code type} is the logical type from the spec schema. */
+    public record ScaffoldColumn(String name, String type, boolean nullable, boolean primaryKey, Integer length) {}
 }

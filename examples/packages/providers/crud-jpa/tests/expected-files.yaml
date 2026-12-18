@@ -1,0 +1,7 @@
+# Author fixture: files a project with a single `product` table should receive.
+files:
+  - src/main/java/${packagePath}/crud/Product.java
+  - src/main/java/${packagePath}/crud/ProductRepository.java
+  - src/main/java/${packagePath}/crud/ProductService.java
+  - src/main/java/${packagePath}/crud/ProductController.java
+  - src/main/resources/db/migration/V2__scaffold.sql

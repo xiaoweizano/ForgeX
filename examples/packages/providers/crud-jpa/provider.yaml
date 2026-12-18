@@ -1,0 +1,66 @@
+schemaVersion: "1"
+id: org.forgex.scaffold.crud-jpa
+name: JPA CRUD Scaffolding
+version: 1.0.0
+description: >-
+  Generates a complete JPA CRUD slice per table from the project specification's scaffolding
+  metadata: entity, Spring Data repository, transactional service, REST controller and a Flyway
+  migration script. Tables are declared in the spec under scaffolding.tables.
+category: developer-productivity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/crud-jpa
+license: Apache-2.0
+capabilities:
+  - id: crud-scaffolding
+    level: implementation
+    selection: primary
+    features:
+      - entity-generation
+      - crud-api
+requires:
+  - capability: orm
+    reason: JPA entities and repositories build on the template's ORM layer.
+compatibility:
+  java:
+    - "21"
+  springBoot:
+    - "3.5.x"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - resources
+    - documentation
+  contributions:
+    - slot: resources
+      source: templates/resources/V2__scaffold.sql.ftl
+      target: db/migration/V2__scaffold.sql
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+  scaffolding:
+    - source: templates/scaffold/Entity.java.ftl
+      target: "${packagePath}/crud/${className}.java"
+    - source: templates/scaffold/EntityRepository.java.ftl
+      target: "${packagePath}/crud/${className}Repository.java"
+    - source: templates/scaffold/EntityService.java.ftl
+      target: "${packagePath}/crud/${className}Service.java"
+    - source: templates/scaffold/EntityController.java.ftl
+      target: "${packagePath}/crud/${className}Controller.java"
+minimumForgeXVersion: ">=1.2.0 <2.0.0"

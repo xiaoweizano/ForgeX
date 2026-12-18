@@ -244,6 +244,8 @@ public class Resolver {
                                 "Add the family to the compatibility catalog and record verification evidence.",
                                 templateRef)));
 
+        validateScaffolding(spec, diagnostics);
+
         List<PlanDiagnostic> sorted = PlanDiagnostic.sorted(diagnostics);
         boolean blocked = sorted.stream().anyMatch(d -> d.severity() == PlanDiagnostic.Severity.BLOCKED);
         String status = blocked
@@ -268,6 +270,93 @@ public class Resolver {
                 catalog);
         return new ResolutionOutcome(
                 status, templateRecord, sorted, plan, dependencies.resolved, outputs.outputs.size());
+    }
+
+    /** CRUD scaffolding metadata must name each table once and carry exactly one primary key. */
+    private static void validateScaffolding(ProjectSpec spec, List<PlanDiagnostic> diagnostics) {
+        Set<String> tableNames = new HashSet<>();
+        for (ProjectSpec.ScaffoldTable table : spec.scaffolding()) {
+            if (!tableNames.add(table.name())) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "SCAFFOLD_DUPLICATE_TABLE",
+                        "Scaffolding declares table '" + table.name() + "' twice.",
+                        "Declare each table once."));
+            }
+            long primaryKeys = table.columns().stream()
+                    .filter(ProjectSpec.ScaffoldColumn::primaryKey)
+                    .count();
+            if (primaryKeys == 0) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "SCAFFOLD_PRIMARY_KEY_MISSING",
+                        "Scaffolding table '" + table.name() + "' has no primary key column.",
+                        "Mark exactly one column with primaryKey: true."));
+            } else if (primaryKeys > 1) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "SCAFFOLD_PRIMARY_KEY_MULTIPLE",
+                        "Scaffolding table '" + table.name() + "' has " + primaryKeys + " primary key columns.",
+                        "Mark exactly one column with primaryKey: true."));
+            }
+            Set<String> columnNames = new HashSet<>();
+            for (ProjectSpec.ScaffoldColumn column : table.columns()) {
+                if (!columnNames.add(column.name())) {
+                    diagnostics.add(PlanDiagnostic.blocked(
+                            "SCAFFOLD_DUPLICATE_COLUMN",
+                            "Scaffolding table '" + table.name() + "' declares column '" + column.name() + "' twice.",
+                            "Declare each column once."));
+                }
+            }
+        }
+    }
+
+    /** product_category → ProductCategory; productId → ProductId. */
+    private static String pascalCase(String name) {
+        var builder = new StringBuilder();
+        boolean upper = true;
+        for (char character : name.toCharArray()) {
+            if (!Character.isLetterOrDigit(character)) {
+                upper = true;
+                continue;
+            }
+            builder.append(upper ? Character.toUpperCase(character) : character);
+            upper = false;
+        }
+        return builder.toString();
+    }
+
+    /** created_at → createdAt; productId → productId. */
+    private static String camelCase(String name) {
+        String pascal = pascalCase(name);
+        return pascal.isEmpty() ? pascal : Character.toLowerCase(pascal.charAt(0)) + pascal.substring(1);
+    }
+
+    /** Logical scaffolding type → Java type used by the rendered entity fields. */
+    private static String javaTypeFor(String type) {
+        return switch (type) {
+            case "string" -> "String";
+            case "int" -> "Integer";
+            case "long" -> "Long";
+            case "decimal" -> "java.math.BigDecimal";
+            case "boolean" -> "Boolean";
+            case "date" -> "java.time.LocalDate";
+            case "timestamp" -> "java.time.LocalDateTime";
+            case "uuid" -> "java.util.UUID";
+            default -> "String";
+        };
+    }
+
+    /** Logical scaffolding type → SQL column type used by generated migrations. */
+    private static String sqlTypeFor(ProjectSpec.ScaffoldColumn column) {
+        return switch (column.type()) {
+            case "string" -> "VARCHAR(" + (column.length() != null ? column.length() : 255) + ")";
+            case "int" -> "INTEGER";
+            case "long" -> "BIGINT";
+            case "decimal" -> "DECIMAL(19,4)";
+            case "boolean" -> "BOOLEAN";
+            case "date" -> "DATE";
+            case "timestamp" -> "TIMESTAMP";
+            case "uuid" -> "VARCHAR(36)";
+            default -> "VARCHAR(255)";
+        };
     }
 
     // ------------------------------------------------------------------ template resolution
@@ -1050,6 +1139,36 @@ public class Resolver {
                             provider.record.version()));
                 }
             }
+
+            // V1.2 scaffolding entries produce one output per declared table.
+            for (JsonNode entry : generation.path("scaffolding")) {
+                for (ProjectSpec.ScaffoldTable table : spec.scaffolding()) {
+                    String path = expandPlaceholders(entry.path("target").asText(), spec)
+                            .replace("${className}", pascalCase(table.name()))
+                            .replace("${tableName}", table.name());
+                    String problem = pathProblem(path);
+                    if (problem != null) {
+                        diagnostics.add(PlanDiagnostic.blocked(
+                                "OUTPUT_PATH_INVALID",
+                                "Scaffolding output '" + path + "' is invalid: " + problem,
+                                null,
+                                null,
+                                PlanDiagnostic.RelatedSelection.provider(null, provider.record.packageId())));
+                        continue;
+                    }
+                    if (!plan.createdPaths.add(path)) {
+                        diagnostics.add(PlanDiagnostic.blocked(
+                                "OUTPUT_COLLISION",
+                                "Multiple create owners for scaffolding output '" + path + "'.",
+                                null,
+                                null,
+                                PlanDiagnostic.RelatedSelection.provider(null, provider.record.packageId())));
+                        continue;
+                    }
+                    plan.outputs.add(new PlanOutput(
+                            path, "create", null, "provider", provider.record.packageId(), provider.record.version()));
+                }
+            }
         }
 
         slots.keySet().forEach(slotId -> plan.contributionCounts.putIfAbsent(slotId, 0));
@@ -1167,6 +1286,27 @@ public class Resolver {
                             && !provider.selection().configuration().isEmpty()) {
                         node.set("configuration", provider.selection().configuration());
                     }
+                }
+            }
+        }
+
+        ArrayNode scaffoldingNodes = root.putArray("scaffolding");
+        for (ProjectSpec.ScaffoldTable table : spec.scaffolding()) {
+            ObjectNode tableNode = scaffoldingNodes.addObject();
+            tableNode.put("tableName", table.name());
+            tableNode.put("className", pascalCase(table.name()));
+            tableNode.put("packageName", spec.packageName());
+            ArrayNode columnNodes = tableNode.putArray("columns");
+            for (ProjectSpec.ScaffoldColumn column : table.columns()) {
+                ObjectNode columnNode = columnNodes.addObject();
+                columnNode.put("name", column.name());
+                columnNode.put("camelName", camelCase(column.name()));
+                columnNode.put("javaType", javaTypeFor(column.type()));
+                columnNode.put("sqlType", sqlTypeFor(column));
+                columnNode.put("nullable", column.nullable());
+                columnNode.put("primaryKey", column.primaryKey());
+                if (column.length() != null) {
+                    columnNode.put("length", column.length());
                 }
             }
         }
