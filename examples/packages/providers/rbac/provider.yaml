@@ -78,8 +78,20 @@ generation:
       target: "${packagePath}/rbac/RbacRolePermission.java"
       strategy: create
     - slot: source
-      source: templates/source/RbacRepositories.java.ftl
-      target: "${packagePath}/rbac/RbacRepositories.java"
+      source: templates/source/RbacRoleRepository.java.ftl
+      target: "${packagePath}/rbac/RoleRepository.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacPermissionRepository.java.ftl
+      target: "${packagePath}/rbac/PermissionRepository.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacAccountRoleRepository.java.ftl
+      target: "${packagePath}/rbac/AccountRoleRepository.java"
+      strategy: create
+    - slot: source
+      source: templates/source/RbacRolePermissionRepository.java.ftl
+      target: "${packagePath}/rbac/RolePermissionRepository.java"
       strategy: create
     - slot: source
       source: templates/source/RbacService.java.ftl

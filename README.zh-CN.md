@@ -51,6 +51,7 @@ Spring Initializr。
 | Sprint 27 — 带差异预览的再生成 | **已实现。** 基于 job 持久化的 spec 两阶段再生成：预览阶段重新解析并输出计划差异（不创建任何东西），确认阶段走常规创建路径、旧 artifact 作为备份保留；历史 UI 逐文件展示差异。写入既有项目的再生成仍是 V1.3 Local Agent 的能力。 |
 | Sprint 28 — Git 初始化（显式 opt-in） | **已实现。** `forge-cli generate --out-dir` 将生成项目展开到新/空目录（绝不覆盖、安全解压），显式 `--git-init` / `--git-commit "<message>"` 以受约束子进程执行本地 git；`--git-config` 提供提交身份。服务器侧写入既有项目仍是 V1.3。 |
 | Sprint 29 — 历史搜索 | **已实现。** `GET /api/v1/generations?q=…` 在 SQL 层（SQLite + PostgreSQL）对 artifactId、groupId、template id、client request id 做大小写不敏感的子串过滤，可与状态过滤组合；历史页新增对应搜索框。保留期策略早已就位（Sprint 9），该 roadmap 项至此完成。 |
+| Sprint 30 — 发布加固（1.2.0） | **已实现。** 对生成项目做了首次真实冒烟构建（4 个代表性 fixture，真实 Maven 构建），暴露并修复了一个真实缺陷：两个 RBAC provider 把 repository/mapper 生成为嵌套接口，Spring Data 与 `@MapperScan` 不会注册——现改为各 4 个顶级接口。新增历史/再生成浏览器 E2E（套件 3/3 通过）。平台版本报告为 **1.2.0**。 |
 | 发布候选 | 尚未发布：Docker 构建验证、剩余两个 family 的验收构建（受企业代理阻塞）、发布校验和与 release notes 是剩余的发布管理步骤。限流（SECURITY.md §3）与完整向导的浏览器 E2E 自动化（`scripts/run-e2e.sh`）已就位。 |
 
 当前可运行内容：

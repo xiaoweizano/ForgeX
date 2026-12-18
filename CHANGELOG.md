@@ -3,7 +3,59 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 29: Generation History Search
+## 1.2.0 — 2026-12-18
+
+First tracked platform release. It covers the V1.0 core platform (Sprints 0–13: registry, resolver,
+generator, web workflow, enterprise providers, security suite), V1.1 author tooling (Sprints
+14–24: offline CLI validation, signatures, template inheritance, compatibility harness, Git import,
+update/rollback UX, profile export/import, starter kits, diagnostics, properties merge) and the
+V1.2 lifecycle features (Sprints 25–29: CLI generation, plan comparison, regeneration with diff
+preview, opt-in git initialization, history search). Per-sprint details follow below. The platform
+and generator versions report as `1.2.0` (`forgex.platform.version`, `forgex.platform.generator-version`).
+
+Note: the changelog numbering skips Sprint 17 — no independent delivery was recorded for that
+number; its scope shipped within the surrounding sprints.
+
+### Release verification (2026-12-18)
+
+- **Generated-project smoke builds** (real Maven builds with live dependency resolution):
+  `java-basic` BUILD SUCCESS; `spring-boot-web-sa-token` BUILD SUCCESS; `spring-boot-enterprise`
+  BUILD SUCCESS (after the RBAC provider fix below); `spring-boot-mybatis-sa-token-rbac` BUILD
+  SUCCESS. The enterprise run surfaced and fixed a real defect — see Sprint 30.
+- **Browser E2E: 3/3 passed** — full wizard walk, capability/provider composition flow, and the
+  new history search + two-phase regeneration scenario.
+- Backend `./mvnw clean verify` (243 tests) and frontend vitest (68 tests) green.
+- Known open item: Docker clean-environment deployment validation still requires a Docker host
+  (tracked in `roadmap/RELEASE_PLAN.md`).
+
+## Sprint 30: Smoke Builds, RBAC Provider Fix and E2E Coverage
+
+### Fixed — nested repository interfaces in the RBAC providers
+
+- The first real smoke builds of generated enterprise projects exposed that both RBAC providers
+  generated their Spring Data repositories / MyBatis-Plus mappers as **interfaces nested inside a
+  final container class** (`RbacRepositories$AccountRoleRepository`). Spring Data and `@MapperScan`
+  do not register nested interfaces, so generated RBAC applications failed to start
+  (`NoSuchBeanDefinitionException`; `contextLoads` failed while plain unit-level generation tests
+  passed). Both providers now contribute four **top-level** interfaces each
+  (`RoleRepository`, `PermissionRepository`, `AccountRoleRepository`, `RolePermissionRepository` /
+  the four `*Mapper` equivalents) and every consumer references the top-level types.
+- This regenerates identically for both families; the compatibility harness and all 85 app tests
+  pass unchanged against the new layout.
+
+### Added — history/regeneration browser E2E
+
+- `zz-history.e2e.spec.ts`: the history list, free-text search narrowing to one job, the detail
+  panel's regeneration preview ("resolves to the same plan") and the confirmed regeneration
+  creating a fresh COMPLETED job that appears in the list. Suite is 3/3 green.
+
+### Verification (2026-12-18)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS** (totals in the 1.2.0 block).
+- **Smoke builds**: 4 representative fixtures BUILD SUCCESS (see 1.2.0 block).
+- **Browser E2E: 3/3 passed.**
+
+## Sprint 29: Generation History Search
 
 ### Backend — free-text history filter
 
@@ -32,7 +84,7 @@ packages have independent versions.
 - **Frontend: vitest 68 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
   clean.**
 
-## Unreleased — Sprint 28: Git Initialization (Opt-in)
+## Sprint 28: Git Initialization (Opt-in)
 
 ### forge-cli — expand to a directory and initialize git
 
@@ -60,7 +112,7 @@ packages have independent versions.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS, 242 tests, 0 failures, 0 errors, 2 skipped**
   (forge-core 88, repository 26, storage 7, api 10, app 84, cli 15, contract 12; spotless clean).
 
-## Unreleased — Sprint 27: Regeneration with Diff Preview
+## Sprint 27: Regeneration with Diff Preview
 
 ### Core — two-phase regeneration on the job service
 
@@ -101,7 +153,7 @@ packages have independent versions.
 - **Frontend: vitest 68 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
   clean.**
 
-## Unreleased — Sprint 26: Generation Plan Comparison
+## Sprint 26: Generation Plan Comparison
 
 ### Core — structural `PlanDiff`
 
@@ -143,7 +195,7 @@ packages have independent versions.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS, 238 tests, 0 failures, 0 errors, 2 skipped**
   (forge-core 88, repository 26, storage 7, api 10, app 83, cli 12, contract 12; spotless clean).
 
-## Unreleased — Sprint 25: CLI Project Generation (V1.2)
+## Sprint 25: CLI Project Generation (V1.2)
 
 ### forge-cli — `generate` command
 
@@ -172,7 +224,7 @@ packages have independent versions.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS, 232 tests, 0 failures, 0 errors, 2 skipped**
   (forge-core 84, repository 26, storage 7, api 10, app 82, cli 11, contract 12; spotless clean).
 
-## Unreleased — Sprint 24: Properties Structured-Merge Adapter
+## Sprint 24: Properties Structured-Merge Adapter
 
 ### Core — `config-properties` slot kind (V1.1 merge adapters)
 
@@ -208,7 +260,7 @@ packages have independent versions.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS, 229 tests, 0 failures, 0 errors, 2 skipped**
   (forge-core 84, repository 26, storage 7, api 10, app 82, cli 8, contract 12; spotless clean).
 
-## Unreleased — Sprint 23: Starter Kits and Manifest Diagnostics
+## Sprint 23: Starter Kits and Manifest Diagnostics
 
 ### forge-cli — `scaffold` command (starter kits)
 
@@ -245,7 +297,7 @@ packages have independent versions.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS, 223 tests, 0 failures, 0 errors, 2 skipped**
   (forge-core 79, repository 26, storage 7, api 10, app 82, cli 8, contract 12; spotless clean).
 
-## Unreleased — Sprint 22: Project Profile Export/Import
+## Sprint 22: Project Profile Export/Import
 
 ### Backend — portable profile documents
 
@@ -286,7 +338,7 @@ packages have independent versions.
 - **Frontend: vitest 68 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
   clean.**
 
-## Unreleased — Sprint 21: Package Update and Rollback UX
+## Sprint 21: Package Update and Rollback UX
 
 ### Backend — catalog summaries reflect the version in effect
 
@@ -330,7 +382,7 @@ packages have independent versions.
 - **Frontend: vitest 67 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
   clean.**
 
-## Unreleased — Sprint 20: Git Source Import (Pinned Commits)
+## Sprint 20: Git Source Import (Pinned Commits)
 
 ### Backend — constrained Git fetch feeding the regular import pipeline (ADR-015)
 
@@ -385,7 +437,7 @@ packages have independent versions.
 - **Frontend: vitest 59 tests passed (14 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
   clean** with `--max-warnings=0`.
 
-## Unreleased — Sprint 19: Compatibility Test Harness
+## Sprint 19: Compatibility Test Harness
 
 ### Backend — fixture-driven compatibility harness
 
@@ -398,7 +450,7 @@ packages have independent versions.
   suite by dropping a fixture file — no hand-written integration test required. All nine shipped
   fixtures (java-basic through the full enterprise combination) pass through the harness.
 
-## Unreleased — Sprint 18: Template Inheritance (Limited and Deterministic)
+## Sprint 18: Template Inheritance (Limited and Deterministic)
 
 ### Resolver / Generator — single-level template inheritance
 
@@ -424,7 +476,7 @@ packages have independent versions.
   child override wins, untouched parent files intact), the plan's parent digest binding, and the
   `TEMPLATE_INHERITANCE_TOO_DEEP` block for a grandchild template.
 
-## Unreleased — Sprint 16: Package Signature Groundwork
+## Sprint 16: Package Signature Groundwork
 
 ### Backend — signing metadata (V1.1/V2.1 groundwork)
 
@@ -442,7 +494,7 @@ packages have independent versions.
   malformed metadata) and `PackageSignatureImportTest` (unsigned import, correctly signed import,
   tampered signing block rejected, unregistered publisher rejected).
 
-## Unreleased — Sprint 15: E2E Coverage of Capability and Provider Selection
+## Sprint 15: E2E Coverage of Capability and Provider Selection
 
 ### Frontend
 
@@ -458,7 +510,7 @@ packages have independent versions.
 - **Browser E2E: 2/2 passed** through `scripts/run-e2e.sh` against the packaged jar (7.5 s + 5.5 s
   test bodies, 18.5 s total), headless Edge at 1440×900.
 
-## Unreleased — Sprint 14: Author Tooling (Offline Package Validation CLI)
+## Sprint 14: Author Tooling (Offline Package Validation CLI)
 
 ### Backend — `forge-cli`
 
@@ -489,7 +541,7 @@ packages have independent versions.
   `examples/packages/templates/java-basic` → `Result: VALID`, exit 0; invalid input → exit 1;
   usage errors → exit 2.
 
-## Unreleased — Sprint 13: Enterprise Template and ORM-Mismatch Acceptance
+## Sprint 13: Enterprise Template and ORM-Mismatch Acceptance
 
 ### Templates
 
@@ -519,7 +571,7 @@ packages have independent versions.
   and generator with a byte-identical second ZIP; its runtime Maven acceptance build shares the
   corporate-proxy limitation noted for the other pending families.
 
-## Unreleased — Sprint 12: Web+JPA and Multi-Module Templates
+## Sprint 12: Web+JPA and Multi-Module Templates
 
 ### Templates
 
@@ -550,7 +602,7 @@ packages have independent versions.
   fixtures; the multi-module test additionally asserts nested-layout determinism. Their runtime
   Maven acceptance builds have the same corporate-proxy limitation as the other pending families.
 
-## Unreleased — Sprint 11: Rate Limits and Browser E2E
+## Sprint 11: Rate Limits and Browser E2E
 
 ### Backend — rate limits (SECURITY.md §3)
 
@@ -582,7 +634,7 @@ packages have independent versions.
 - **Browser E2E: 1/1 passed** through `scripts/run-e2e.sh` against the packaged jar (10.5 s test
   body, 17.5 s including stack startup), headless Edge at 1440×900.
 
-## Unreleased — Sprint 10: Spring Security Authentication
+## Sprint 10: Spring Security Authentication
 
 ### Examples — the second authentication implementation
 
@@ -634,7 +686,7 @@ packages have independent versions.
   acceptance build/behavior run for the generated Spring Security project remains blocked by the
   corporate proxy (see the known gaps).
 
-## Unreleased — Sprint 9: Import UX, Docker and Security Suite
+## Sprint 9: Import UX, Docker and Security Suite
 
 ### Templates — Java Basic and the MySQL database profile
 
@@ -728,7 +780,7 @@ packages have independent versions.
 - Release-version promotion (0.8.0/1.0.0 tags, published checksums) is a release-management step
   outside the repository work in this sprint.
 
-## Unreleased — Sprint 8: RBAC and Data Scope Delivery
+## Sprint 8: RBAC and Data Scope Delivery
 
 ### Enterprise providers (examples) — now generated, built and behavior-verified
 
@@ -807,7 +859,7 @@ packages have independent versions.
 - Build verification, package import UX, Docker deployment and the V1 release candidate remain on
   the roadmap (Sprint 8 in the release plan).
 
-## Unreleased — Sprint 7: Project Wizard
+## Sprint 7: Project Wizard
 
 ### Backend — wizard support APIs
 
@@ -892,7 +944,7 @@ packages have independent versions.
 - Profile names are unique by application rule (checked per write), not enforced by a database
   constraint; concurrent duplicate saves in one local instance are the only realistic race.
 
-## Unreleased — Sprint 6: Build Verification and Enterprise Providers
+## Sprint 6: Build Verification and Enterprise Providers
 
 ### Backend — build verification
 
@@ -959,7 +1011,7 @@ packages have independent versions.
   and a wall-clock timeout.
 - Server-mode build verification remains disabled pending a container sandbox worker.
 
-## Unreleased — Sprint 5: Web Workflow (Generation Jobs, Preview, Download)
+## Sprint 5: Web Workflow (Generation Jobs, Preview, Download)
 
 ### Backend
 
@@ -1013,7 +1065,7 @@ packages have independent versions.
 - Artifact retention cleanup is recorded per artifact (`expires_at`) but no scheduled cleanup job
   exists yet.
 
-## Unreleased — Sprint 4: Generator
+## Sprint 4: Generator
 
 ### Backend
 
@@ -1067,7 +1119,7 @@ packages have independent versions.
   enforced (recursion-free string templates keep runtime bounded) and can be added with the
   preview API if needed.
 
-## Unreleased — Sprint 3: Resolver
+## Sprint 3: Resolver
 
 ### Backend
 
@@ -1144,7 +1196,7 @@ packages have independent versions.
 - Wizard/review UI for resolver diagnostics is Sprint 5/7 scope; the API is authoritative today.
 - Server mode remains fail-closed until authentication lands.
 
-## Unreleased — Sprint 2: Package Registry
+## Sprint 2: Package Registry
 
 ### Backend
 

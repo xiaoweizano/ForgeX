@@ -18,18 +18,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RbacService {
 
-    private final RbacRepositories.AccountRoleRepository accountRoles;
-    private final RbacRepositories.RolePermissionRepository rolePermissions;
-    private final RbacRepositories.RoleRepository roles;
-    private final RbacRepositories.PermissionRepository permissions;
+    private final AccountRoleRepository accountRoles;
+    private final RolePermissionRepository rolePermissions;
+    private final RoleRepository roles;
+    private final PermissionRepository permissions;
     private final Duration cacheTtl;
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
 
     public RbacService(
-            RbacRepositories.AccountRoleRepository accountRoles,
-            RbacRepositories.RolePermissionRepository rolePermissions,
-            RbacRepositories.RoleRepository roles,
-            RbacRepositories.PermissionRepository permissions,
+            AccountRoleRepository accountRoles,
+            RolePermissionRepository rolePermissions,
+            RoleRepository roles,
+            PermissionRepository permissions,
             @Value("${"$"}{forgex.rbac.permission-cache-seconds:60}") long cacheSeconds) {
         this.accountRoles = accountRoles;
         this.rolePermissions = rolePermissions;

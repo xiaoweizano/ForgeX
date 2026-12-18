@@ -17,17 +17,17 @@ public class RbacBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(RbacBootstrap.class);
 
-    private final RbacRepositories.RoleMapper roles;
-    private final RbacRepositories.PermissionMapper permissions;
-    private final RbacRepositories.RolePermissionMapper rolePermissions;
-    private final RbacRepositories.AccountRoleMapper accountRoles;
+    private final RoleMapper roles;
+    private final PermissionMapper permissions;
+    private final RolePermissionMapper rolePermissions;
+    private final AccountRoleMapper accountRoles;
     private final String adminPermission;
 
     public RbacBootstrap(
-            RbacRepositories.RoleMapper roles,
-            RbacRepositories.PermissionMapper permissions,
-            RbacRepositories.RolePermissionMapper rolePermissions,
-            RbacRepositories.AccountRoleMapper accountRoles,
+            RoleMapper roles,
+            PermissionMapper permissions,
+            RolePermissionMapper rolePermissions,
+            AccountRoleMapper accountRoles,
             @Value("${"$"}{forgex.rbac.admin-permission:rbac:admin}") String adminPermission) {
         this.roles = roles;
         this.permissions = permissions;

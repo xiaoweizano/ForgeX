@@ -18,18 +18,18 @@ import org.springframework.stereotype.Service;
 @Service
 public class RbacService {
 
-    private final RbacRepositories.AccountRoleMapper accountRoles;
-    private final RbacRepositories.RolePermissionMapper rolePermissions;
-    private final RbacRepositories.RoleMapper roles;
-    private final RbacRepositories.PermissionMapper permissions;
+    private final AccountRoleMapper accountRoles;
+    private final RolePermissionMapper rolePermissions;
+    private final RoleMapper roles;
+    private final PermissionMapper permissions;
     private final Duration cacheTtl;
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
 
     public RbacService(
-            RbacRepositories.AccountRoleMapper accountRoles,
-            RbacRepositories.RolePermissionMapper rolePermissions,
-            RbacRepositories.RoleMapper roles,
-            RbacRepositories.PermissionMapper permissions,
+            AccountRoleMapper accountRoles,
+            RolePermissionMapper rolePermissions,
+            RoleMapper roles,
+            PermissionMapper permissions,
             @Value("${"$"}{forgex.rbac.permission-cache-seconds:60}") long cacheSeconds) {
         this.accountRoles = accountRoles;
         this.rolePermissions = rolePermissions;

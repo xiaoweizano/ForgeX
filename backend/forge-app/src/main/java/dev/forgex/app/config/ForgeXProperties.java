@@ -202,7 +202,7 @@ public class ForgeXProperties {
 
     public static class PlatformSettings {
         @NotBlank
-        private String version = "0.1.0-SNAPSHOT";
+        private String version = "1.2.0";
 
         @NotBlank
         private String manifestSchemaVersion = "1";
@@ -211,7 +211,7 @@ public class ForgeXProperties {
         private String catalogVersion = "2026.12.1";
 
         @NotBlank
-        private String generatorVersion = "0.1.0-SNAPSHOT";
+        private String generatorVersion = "1.2.0";
 
         public String getVersion() {
             return version;
