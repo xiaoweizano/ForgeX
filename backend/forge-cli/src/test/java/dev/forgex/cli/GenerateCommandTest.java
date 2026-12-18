@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
@@ -87,6 +89,99 @@ class GenerateCommandTest {
     void usageErrorsExitWithTwo() {
         assertThat(run("generate", "--template", "x").exit).isEqualTo(2);
         assertThat(run("generate", "--spec", "x").exit).isEqualTo(2);
+    }
+
+    @Test
+    void expandsIntoANewDirectoryAndNeverOverwrites() throws IOException {
+        Path projectDir = tempDir.resolve("project");
+
+        Result first = run(
+                "generate",
+                "--template",
+                repo("examples/packages/templates/spring-boot-web").toString(),
+                "--provider",
+                repo("examples/packages/providers/sa-token").toString(),
+                "--spec",
+                writeSpecWithToken("dir-token").toString(),
+                "--out-dir",
+                projectDir.toString());
+        assertThat(first.exit).isZero();
+        assertThat(Files.exists(projectDir.resolve("pom.xml"))).isTrue();
+        assertThat(Files.exists(projectDir.resolve("src/main/resources/application.yml")))
+                .isTrue();
+        assertThat(Files.exists(projectDir.resolve(".git"))).isFalse();
+
+        Result second = run(
+                "generate",
+                "--template",
+                repo("examples/packages/templates/spring-boot-web").toString(),
+                "--provider",
+                repo("examples/packages/providers/sa-token").toString(),
+                "--spec",
+                writeSpecWithToken("dir-token").toString(),
+                "--out-dir",
+                projectDir.toString());
+        assertThat(second.exit).isEqualTo(2);
+        assertThat(second.err).contains("never overwritten");
+    }
+
+    @Test
+    void gitInitAndFirstCommitAreExplicitOptIn() throws Exception {
+        Path projectDir = tempDir.resolve("git-project");
+
+        Result result = run(
+                "generate",
+                "--template",
+                repo("examples/packages/templates/spring-boot-web").toString(),
+                "--provider",
+                repo("examples/packages/providers/sa-token").toString(),
+                "--spec",
+                writeSpecWithToken("git-token").toString(),
+                "--out-dir",
+                projectDir.toString(),
+                "--git-commit",
+                "initial generated project",
+                "--git-config",
+                "user.name=forge-test",
+                "--git-config",
+                "user.email=forge-test@example.com");
+        assertThat(result.exit).isZero();
+        assertThat(result.out).contains("initialized, committed");
+        assertThat(Files.exists(projectDir.resolve(".git"))).isTrue();
+
+        org.assertj.core.api.Assertions.assertThat(gitOutput(projectDir, "log", "--pretty=%s"))
+                .isEqualTo("initial generated project");
+        // A clean tree: the generated files are all committed.
+        org.assertj.core.api.Assertions.assertThat(gitOutput(projectDir, "status", "--porcelain"))
+                .isEmpty();
+    }
+
+    @Test
+    void gitOptionsRequireOutDir() {
+        assertThat(run("generate", "--template", "x", "--spec", "y", "--git-init").exit)
+                .isEqualTo(2);
+        assertThat(run("generate", "--template", "x", "--spec", "y", "--out", "a.zip", "--out-dir", "d").exit)
+                .isEqualTo(2);
+    }
+
+    private static String gitOutput(Path directory, String... args) throws Exception {
+        List<String> command = new ArrayList<>();
+        command.add("git");
+        command.addAll(List.of(args));
+        Process process = new ProcessBuilder(command)
+                .directory(directory.toFile())
+                .redirectErrorStream(true)
+                .start();
+        String output;
+        try (var stream = process.getInputStream()) {
+            output = new String(stream.readAllBytes(), StandardCharsets.UTF_8).trim();
+        }
+        boolean finished = process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS);
+        assertThat(finished).as("git " + String.join(" ", args)).isTrue();
+        assertThat(process.exitValue())
+                .as("git " + String.join(" ", args) + ": " + output)
+                .isZero();
+        return output;
     }
 
     @Test

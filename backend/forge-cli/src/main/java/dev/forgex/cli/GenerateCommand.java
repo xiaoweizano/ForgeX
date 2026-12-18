@@ -49,7 +49,11 @@ final class GenerateCommand {
         List<Path> providers = new ArrayList<>();
         Path specFile = null;
         Path output = null;
+        Path outDir = null;
         Path emitPlan = null;
+        boolean gitInit = false;
+        String gitCommitMessage = null;
+        List<String> gitConfig = new ArrayList<>();
         boolean json = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -78,11 +82,32 @@ final class GenerateCommand {
                         return 2;
                     }
                 }
+                case "--out-dir" -> {
+                    outDir = pathOf(args, ++i, err);
+                    if (outDir == null) {
+                        return 2;
+                    }
+                }
                 case "--emit-plan" -> {
                     emitPlan = pathOf(args, ++i, err);
                     if (emitPlan == null) {
                         return 2;
                     }
+                }
+                case "--git-init" -> gitInit = true;
+                case "--git-commit" -> {
+                    if (i + 1 >= args.length) {
+                        err.println("Missing value for --git-commit");
+                        return 2;
+                    }
+                    gitCommitMessage = args[++i];
+                }
+                case "--git-config" -> {
+                    if (i + 1 >= args.length) {
+                        err.println("Missing value for --git-config");
+                        return 2;
+                    }
+                    gitConfig.add(args[++i]);
                 }
                 case "--json" -> json = true;
                 case "--help", "-h" -> {
@@ -101,9 +126,32 @@ final class GenerateCommand {
             usage(err);
             return 2;
         }
+        if (gitCommitMessage != null || gitInit) {
+            if (outDir == null) {
+                err.println("--git-init/--git-commit require --out-dir.");
+                return 2;
+            }
+            gitInit = true;
+        }
+        if (output != null && outDir != null) {
+            err.println("Use either --out (ZIP) or --out-dir (expanded project), not both.");
+            return 2;
+        }
 
         try {
-            return generate(template, providers, specFile, output, emitPlan, json, out, err);
+            return generate(
+                    template,
+                    providers,
+                    specFile,
+                    output,
+                    outDir,
+                    emitPlan,
+                    gitInit,
+                    gitCommitMessage,
+                    gitConfig,
+                    json,
+                    out,
+                    err);
         } catch (GenerationException e) {
             e.diagnostics()
                     .forEach(diagnostic -> err.println(
@@ -120,7 +168,11 @@ final class GenerateCommand {
             List<Path> providers,
             Path specFile,
             Path output,
+            Path outDir,
             Path emitPlan,
+            boolean gitInit,
+            String gitCommitMessage,
+            List<String> gitConfig,
             boolean json,
             java.io.PrintStream out,
             java.io.PrintStream err)
@@ -175,26 +227,165 @@ final class GenerateCommand {
                 PlatformVersion.VERSION);
         GeneratedProject project = generator.generate(resolution.plan());
 
-        Path target = output != null ? output : Path.of(spec.artifactId() + ".zip");
-        if (Files.exists(target)) {
-            err.println("The output file already exists and is never overwritten: " + target);
-            return 2;
+        // ZIP output (--out or default) and expanded-directory output (--out-dir) are mutually
+        // exclusive; the directory must not exist or be empty — never overwritten (CLAUDE.md 11).
+        Path target;
+        if (outDir != null) {
+            Path resolved = outDir.toAbsolutePath().normalize();
+            if (Files.exists(resolved)) {
+                try (var entries = Files.list(resolved)) {
+                    if (entries.findAny().isPresent()) {
+                        err.println("The output directory already exists and is never overwritten: " + resolved);
+                        return 2;
+                    }
+                }
+            } else {
+                Files.createDirectories(resolved);
+            }
+            expand(project.zip(), resolved);
+            if (gitInit) {
+                int git = initializeGit(resolved, gitCommitMessage, gitConfig, err);
+                if (git != 0) {
+                    return git;
+                }
+            }
+            target = resolved;
+        } else {
+            target = output != null ? output : Path.of(spec.artifactId() + ".zip");
+            if (Files.exists(target)) {
+                err.println("The output file already exists and is never overwritten: " + target);
+                return 2;
+            }
+            Files.createDirectories(target.toAbsolutePath().getParent());
+            Files.write(target, project.zip());
         }
-        Files.createDirectories(target.toAbsolutePath().getParent());
-        Files.write(target, project.zip());
 
         if (json) {
             out.println(Json.toJson(Map.of(
-                    "artifact", target.toString(),
-                    "fileCount", project.files().size(),
-                    "zipSha256", project.zipSha256(),
-                    "planHash", project.planHash(),
-                    "sizeBytes", project.zip().length)));
+                    "artifact",
+                    target.toString(),
+                    "fileCount",
+                    project.files().size(),
+                    "zipSha256",
+                    project.zipSha256(),
+                    "planHash",
+                    project.planHash(),
+                    "sizeBytes",
+                    project.zip().length,
+                    "gitInitialized",
+                    gitInit)));
         } else {
             out.println("Generated project: " + target.toAbsolutePath().normalize());
             out.println("  files: " + project.files().size());
             out.println("  sha256: " + project.zipSha256());
             out.println("  plan:   " + project.planHash());
+            if (outDir != null) {
+                out.println("  git:    "
+                        + (gitInit
+                                ? "initialized" + (gitCommitMessage != null ? ", committed" : "")
+                                : "not requested"));
+            }
+        }
+        return 0;
+    }
+
+    /** Defensive extraction of the generated ZIP: entries were built by this process, but the
+     * same workspace-safety checks as the build verifier apply before any file touches disk. */
+    private static void expand(byte[] zip, Path root) throws IOException {
+        int entries = 0;
+        try (var stream = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = stream.getNextEntry()) != null) {
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                if (++entries > 20_000) {
+                    throw new IOException("the artifact contains too many entries");
+                }
+                String name = entry.getName();
+                if (name.startsWith("/") || name.contains("\\") || name.contains("..")) {
+                    throw new IOException("unsafe artifact path: " + name);
+                }
+                Path targetPath = root.resolve(name).normalize();
+                if (!targetPath.startsWith(root)) {
+                    throw new IOException("artifact entry escapes the output directory: " + name);
+                }
+                Files.createDirectories(targetPath.getParent());
+                Files.copy(stream, targetPath);
+            }
+        }
+    }
+
+    /** Opt-in local git initialization + optional first commit as a constrained subprocess. */
+    private static int initializeGit(
+            Path projectDir, String commitMessage, List<String> config, java.io.PrintStream err) {
+        int init = gitRun(projectDir, config, err, "init");
+        if (init != 0) {
+            return init;
+        }
+        if (commitMessage == null) {
+            return 0;
+        }
+        int add = gitRun(projectDir, config, err, "add", "-A");
+        if (add != 0) {
+            return add;
+        }
+        return gitRun(projectDir, config, err, "commit", "-m", commitMessage);
+    }
+
+    private static int gitRun(Path projectDir, List<String> config, java.io.PrintStream err, String... args) {
+        List<String> command = new ArrayList<>();
+        command.add("git");
+        for (String entry : config) {
+            int separator = entry.indexOf('=');
+            if (separator <= 0) {
+                err.println("--git-config expects key=value, got: " + entry);
+                return 2;
+            }
+            command.add("-c");
+            command.add(entry);
+        }
+        for (String arg : args) {
+            command.add(arg);
+        }
+        Process process;
+        try {
+            process = new ProcessBuilder(command)
+                    .directory(projectDir.toFile())
+                    .redirectErrorStream(true)
+                    .start();
+        } catch (IOException e) {
+            err.println("The git executable could not be started: " + e.getMessage());
+            return 2;
+        }
+        String output;
+        try (var stream = process.getInputStream()) {
+            output = new String(stream.readAllBytes(), StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            output = "";
+        }
+        boolean finished;
+        try {
+            finished = process.waitFor(60, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            process.destroyForcibly();
+            err.println("The git command was interrupted.");
+            return 2;
+        }
+        if (!finished) {
+            process.destroyForcibly();
+            err.println("The git command timed out.");
+            return 2;
+        }
+        if (process.exitValue() != 0) {
+            err.println("git " + args[0] + " failed (exit " + process.exitValue() + "): "
+                    + output.substring(0, Math.min(output.length(), 2_000)));
+            if (output.contains("user.name") || output.contains("user.email")) {
+                err.println("Configure a git identity (git config user.name / user.email) or pass "
+                        + "--git-config user.name=... --git-config user.email=...");
+            }
+            return 2;
         }
         return 0;
     }
@@ -243,12 +434,20 @@ final class GenerateCommand {
                 Usage:
                   forge-cli generate --template <dir|zip> [--provider <dir|zip>]... \\
                       --spec <spec.json> [--out <project.zip>] [--emit-plan <plan.json>] [--json]
+                  forge-cli generate ... --out-dir <dir> [--git-init] [--git-commit "<message>"]
+                      [--git-config user.name=...] [--git-config user.email=...]
 
                 Options:
                   --template  the template package (required)
                   --provider  provider packages, repeatable
                   --spec      project specification JSON (frozen project-spec schema)
                   --out       output ZIP path (default: <artifactId>.zip); never overwritten
+                  --out-dir   expand the project into this directory instead of a ZIP; the
+                              directory must be new or empty and is never overwritten
+                  --git-init  opt-in: run `git init` in the expanded project (needs --out-dir)
+                  --git-commit  opt-in: stage everything and create the first commit
+                                (implies --git-init)
+                  --git-config  key=value passed to git as -c, repeatable (identity etc.)
                   --emit-plan write the resolved plan JSON for later `compare-plans` runs
                   --json      machine-readable summary
 

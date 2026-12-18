@@ -3,6 +3,34 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 28: Git Initialization (Opt-in)
+
+### forge-cli — expand to a directory and initialize git
+
+- `forge-cli generate --out-dir <dir>` expands the generated project into a directory instead of a
+  ZIP. The directory must be new or empty — it is never overwritten (CLAUDE.md rule 11) — and the
+  extraction applies the same workspace-safety checks as the build verifier before any file touches
+  disk. `--out` (ZIP) and `--out-dir` are mutually exclusive.
+- `--git-init` runs `git init` in the expanded project; `--git-commit "<message>"` stages everything
+  and creates the first commit (implies `--git-init`). Both are explicit opt-ins requiring
+  `--out-dir`; git runs as a constrained local subprocess (60 s timeout, capped output,
+  `--git-config key=value` repeatable for identity). A failing commit keeps the project files and
+  reports remediation (configure `user.name`/`user.email` or pass `--git-config`).
+- This is the V1.2 "Git initialization and optional first commit (explicit opt-in)" feature; the
+  server-side Local Agent stays in V1.3.
+
+### Tests
+
+- `GenerateCommandTest`: expansion into a new directory with no `.git` by default, refusal to
+  overwrite a non-empty directory, an explicit `--git-commit` run producing a repository whose
+  first commit message and clean status are asserted via git commands, and the
+  `--git-init`-without-`--out-dir` / `--out`+`--out-dir` usage rejections.
+
+### Verification (2026-12-18)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 242 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 88, repository 26, storage 7, api 10, app 84, cli 15, contract 12; spotless clean).
+
 ## Unreleased — Sprint 27: Regeneration with Diff Preview
 
 ### Core — two-phase regeneration on the job service
