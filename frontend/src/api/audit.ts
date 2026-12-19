@@ -32,3 +32,16 @@ export function listAuditEvents(filters: AuditFilters = {}): Promise<Page<AuditE
   const query = search.toString()
   return apiRequest<Page<AuditEvent>>(`/api/v1/audit${query ? `?${query}` : ''}`)
 }
+
+/** Download URL for the filtered audit export (CSV or JSON) — a plain browser download. */
+export function auditExportUrl(
+  format: 'csv' | 'json',
+  filters: AuditFilters = {},
+): string {
+  const search = new URLSearchParams()
+  search.set('format', format)
+  if (filters.q) search.set('q', filters.q)
+  if (filters.eventType) search.set('eventType', filters.eventType)
+  if (filters.actor) search.set('actor', filters.actor)
+  return `/api/v1/audit/export?${search.toString()}`
+}

@@ -3,6 +3,34 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 45: Audit Export (CSV and JSON)
+
+### Backend — filtered audit export endpoint
+
+- `GET /api/v1/audit/export?format=csv|json&q=…&eventType=…&actor=…` (administrator-only): streams
+  the filtered audit events newest first as an RFC 4180 CSV attachment (`forgex-audit.csv`) or a
+  JSON array (`forgex-audit.json`), capped at 10 000 events per export. CSV fields are quoted and
+  spreadsheet-formula characters (`= + - @` and leading whitespace) are neutralized with a leading
+  quote so exported details cannot execute as formulas.
+
+### Frontend — export links
+
+- The `/audit` page gains **Export CSV** and **Export JSON** links carrying the active search and
+  event-type filters (plain browser downloads; the backend enforces administrator access).
+
+### Tests
+
+- `AuditCsvTest`: header/row rendering, RFC 4180 quoting and formula neutralization.
+- `AuditLogApiIntegrationTest`: CSV attachment + filename, JSON array content, invalid format 400,
+  member 403.
+- `AuditView.spec.ts`: export links carry the active filters.
+- Frontend: vitest 90 tests passed (20 files), build and lint clean.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 283 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 100, repository 26, storage 7, api 12, app 98, cli 19, agent 9, contract 12).
+
 ## Unreleased — Sprint 44: Audit Log API and UI (V2.0)
 
 ### Backend — administrator-only audit log read API

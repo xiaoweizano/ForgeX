@@ -8,6 +8,14 @@ const mockAuth = { isAdmin: true }
 
 vi.mock('@/api/audit', () => ({
   listAuditEvents: vi.fn(),
+  auditExportUrl: vi.fn(
+    (format: 'csv' | 'json', filters: Record<string, unknown> = {}) => {
+      const search = new URLSearchParams({ format })
+      if (filters.q) search.set('q', String(filters.q))
+      if (filters.eventType) search.set('eventType', String(filters.eventType))
+      return `/api/v1/audit/export?${search.toString()}`
+    },
+  ),
 }))
 
 vi.mock('@/stores/auth', () => ({
@@ -99,5 +107,28 @@ describe('AuditView', () => {
     await flushPromises()
     expect(memberView.text()).toContain('administrators only')
     expect(api.listAuditEvents).not.toHaveBeenCalled()
+  })
+
+  it('exposes CSV and JSON export links carrying the active filters', async () => {
+    api.listAuditEvents.mockResolvedValue({
+      items: events,
+      page: { number: 1, size: 50, totalItems: 2, totalPages: 1 },
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.find('input[aria-label="Search audit events"]').setValue('audit-member')
+    await wrapper.find('input[aria-label="Filter by event type"]').setValue('user.create')
+    await wrapper.findAll('button').find((button) => button.text() === 'Search')!.trigger('click')
+    await flushPromises()
+
+    const links = wrapper.findAll('a.export-link')
+    expect(links).toHaveLength(2)
+    expect(links[0].attributes('href')).toBe(
+      '/api/v1/audit/export?format=csv&q=audit-member&eventType=user.create',
+    )
+    expect(links[1].attributes('href')).toBe(
+      '/api/v1/audit/export?format=json&q=audit-member&eventType=user.create',
+    )
   })
 })

@@ -92,6 +92,31 @@ class AuditLogApiIntegrationTest {
 
         Session member = loginAs("audit-member", "audit-member-pw");
         mockMvc.perform(get("/api/v1/audit").cookie(member.cookie())).andExpect(status().isForbidden());
+
+        // Exports: CSV attachment with the filtered rows, JSON array, and members are refused.
+        MvcResult csv = mockMvc.perform(
+                        get("/api/v1/audit/export").cookie(admin.cookie()).param("eventType", "user.create"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Content-Disposition", "attachment; filename=\"forgex-audit.csv\""))
+                .andReturn();
+        String csvBody = csv.getResponse().getContentAsString();
+        assertThat(csvBody).startsWith("occurred_at,event_type,actor,").contains("user.create");
+
+        MvcResult json = mockMvc.perform(get("/api/v1/audit/export")
+                        .cookie(admin.cookie())
+                        .param("format", "json")
+                        .param("q", "audit-member"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode exported = objectMapper.readTree(json.getResponse().getContentAsString());
+        assertThat(exported.isArray()).isTrue();
+        assertThat(exported.size()).isGreaterThan(0);
+        assertThat(exported.toString()).contains("audit-member");
+
+        mockMvc.perform(get("/api/v1/audit/export").cookie(admin.cookie()).param("format", "xml"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/audit/export").cookie(member.cookie())).andExpect(status().isForbidden());
     }
 
     private Session login() throws Exception {

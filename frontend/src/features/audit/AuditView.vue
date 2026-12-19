@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { listAuditEvents, type AuditEvent } from '@/api/audit'
+import { listAuditEvents, auditExportUrl, type AuditEvent } from '@/api/audit'
 import type { Page } from '@/api/catalog-types'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/utils/format'
@@ -40,6 +40,13 @@ function search(): void {
   void load()
 }
 
+function exportUrl(format: 'csv' | 'json'): string {
+  return auditExportUrl(format, {
+    q: query.value.trim() || undefined,
+    eventType: eventType.value.trim() || undefined,
+  })
+}
+
 watch(page, load)
 onMounted(load)
 
@@ -71,6 +78,8 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
           @keydown.enter="search"
         />
         <el-button type="primary" plain @click="search">Search</el-button>
+        <a class="export-link" :href="exportUrl('csv')" download>Export CSV</a>
+        <a class="export-link" :href="exportUrl('json')" download>Export JSON</a>
         <span class="count fx-mono">{{ totalItems }} events</span>
       </section>
       <p v-if="error" class="error-banner" role="alert">{{ error }}</p>
@@ -140,6 +149,20 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
   margin-left: auto;
   font-size: 11px;
   color: var(--fx-muted);
+}
+
+.export-link {
+  border: 1px solid var(--fx-line);
+  border-radius: 999px;
+  background: var(--fx-surface-muted);
+  color: var(--fx-ink-soft);
+  font-size: 11.5px;
+  padding: 6px 12px;
+  text-decoration: none;
+}
+
+.export-link:hover {
+  border-color: var(--fx-ember);
 }
 
 .error-banner {

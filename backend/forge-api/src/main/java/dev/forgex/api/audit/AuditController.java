@@ -79,6 +79,83 @@ public class AuditController {
         }
     }
 
+    private static final int EXPORT_PAGE_SIZE = 200;
+    private static final int EXPORT_MAX_EVENTS = 10_000;
+
+    /**
+     * Exports the filtered audit events as CSV ({@code format=csv}) or a JSON array
+     * ({@code format=json}); newest first, capped at 10 000 events per export.
+     */
+    @GetMapping("/export")
+    @Operation(summary = "Export audit events as CSV or JSON (administrator only)")
+    public org.springframework.http.ResponseEntity<byte[]> export(
+            @RequestParam(defaultValue = "csv") String format,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String eventType,
+            @RequestParam(required = false) String actor,
+            HttpServletRequest request) {
+        requireAdmin(request);
+        String normalized = format == null ? "csv" : format.strip().toLowerCase(java.util.Locale.ROOT);
+        if (!normalized.equals("csv") && !normalized.equals("json")) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "format must be 'csv' or 'json'.");
+        }
+        java.util.List<AuditEvent> collected = new java.util.ArrayList<>();
+        int pageNumber = 1;
+        while (collected.size() < EXPORT_MAX_EVENTS) {
+            Page<AuditEvent> page =
+                    auditRepository.list(new PageRequest(pageNumber, EXPORT_PAGE_SIZE), q, eventType, actor);
+            collected.addAll(page.items());
+            if (pageNumber >= page.totalPages()) {
+                break;
+            }
+            pageNumber++;
+        }
+        if (collected.size() > EXPORT_MAX_EVENTS) {
+            collected = new java.util.ArrayList<>(collected.subList(0, EXPORT_MAX_EVENTS));
+        }
+        byte[] body;
+        String contentType;
+        String filename;
+        if (normalized.equals("json")) {
+            body = writeJson(collected);
+            contentType = org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
+            filename = "forgex-audit.json";
+        } else {
+            body = AuditCsv.render(collected);
+            contentType = "text/csv";
+            filename = "forgex-audit.csv";
+        }
+        String disposition = org.springframework.http.ContentDisposition.attachment()
+                .filename(filename)
+                .build()
+                .toString();
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, disposition)
+                .contentType(org.springframework.http.MediaType.parseMediaType(contentType))
+                .body(body);
+    }
+
+    private static byte[] writeJson(java.util.List<AuditEvent> events) {
+        var mapper = dev.forgex.core.packages.Json.mapper();
+        var array = mapper.createArrayNode();
+        for (AuditEvent event : events) {
+            var node = array.addObject();
+            node.put("id", event.id());
+            node.put("eventType", event.eventType());
+            node.put("actor", event.actor());
+            node.put("subjectType", event.subjectType());
+            node.put("subjectId", event.subjectId());
+            node.put("details", event.detailsJson());
+            node.put("traceId", event.traceId());
+            node.put("occurredAt", event.occurredAt().toString());
+        }
+        try {
+            return mapper.writeValueAsBytes(array);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new ForgeXException(ApiErrorCode.INTERNAL_ERROR, "Could not serialize the audit export.", e);
+        }
+    }
+
     private static AuditEventDto toDto(AuditEvent event) {
         return new AuditEventDto(
                 event.id(),
