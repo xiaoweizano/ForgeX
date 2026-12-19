@@ -3,8 +3,18 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { createPinia } from 'pinia'
 import * as generationApi from '@/api/generation'
+import * as agentApi from '@/api/agent'
 import type { GenerationJob, GenerationPreview } from '@/api/generation-types'
 import GenerationHistoryView from '@/features/generation-history/GenerationHistoryView.vue'
+
+vi.mock('@/api/agent', () => ({
+  fetchAgentInfo: vi.fn(),
+  agentWritePreview: vi.fn(),
+  agentWrite: vi.fn(),
+  agentOpen: vi.fn(),
+  fetchArtifactBase64: vi.fn(),
+  toBase64: vi.fn(),
+}))
 
 vi.mock('@/api/generation', () => ({
   listGenerations: vi.fn(),
@@ -20,6 +30,7 @@ vi.mock('@/api/generation', () => ({
 }))
 
 const api = vi.mocked(generationApi)
+const agent = vi.mocked(agentApi)
 
 const completedJob: GenerationJob = {
   id: '01JOBJOBJOBJOBJOBJOBJOBJOB1',
@@ -264,5 +275,77 @@ describe('GenerationHistoryView', () => {
     })
     expect(wrapper.text()).toContain('Written 2')
     expect(wrapper.text()).toContain('backed up 1')
+  })
+
+  it('drives the agent write flow and opens the folder in the IDE', async () => {
+    const downloadUrl = `/api/v1/generations/${completedJob.id}/download`
+    api.listGenerations.mockResolvedValue({
+      items: [completedJob],
+      page: { number: 1, size: 20, totalItems: 1, totalPages: 1 },
+    })
+    api.getGenerationPreview.mockResolvedValue(preview)
+    agent.fetchAgentInfo.mockResolvedValue({
+      agent: 'forge-agent',
+      version: '0.1.0-SNAPSHOT',
+      workspaces: ['D:/workspace'],
+    })
+    agent.fetchArtifactBase64.mockResolvedValue('ZIPBASE64')
+    agent.agentWritePreview.mockResolvedValue({
+      directory: 'D:/workspace/project',
+      files: [{ path: 'pom.xml', state: 'NEW', existingBytes: 0 }],
+    })
+    agent.agentWrite.mockResolvedValue({
+      directory: 'D:/workspace/project',
+      written: ['pom.xml'],
+      unchanged: [],
+      skipped: [],
+      backedUp: [],
+    })
+    agent.agentOpen.mockResolvedValue({ opened: 'D:/workspace/project', command: 'code' })
+
+    const wrapper = mountHistory()
+    await flushPromises()
+    await wrapper.find('tbody tr').trigger('click')
+    await flushPromises()
+
+    await wrapper.findAll('button').find((button) => button.text() === 'Local Agent')!.trigger('click')
+    await wrapper.find('input[aria-label="Agent bearer token"]').setValue('smoke-token')
+    await wrapper.findAll('button').find((button) => button.text() === 'Connect')!.trigger('click')
+    await flushPromises()
+    expect(agent.fetchAgentInfo).toHaveBeenCalledWith('http://127.0.0.1:47654', 'smoke-token')
+    expect(wrapper.text()).toContain('D:/workspace')
+
+    await wrapper
+      .find('input[aria-label="Target directory for the generated project"]')
+      .setValue('D:/workspace/project')
+    await wrapper.findAll('button').find((button) => button.text() === 'Preflight')!.trigger('click')
+    await flushPromises()
+    expect(agent.fetchArtifactBase64).toHaveBeenCalledWith(downloadUrl)
+    expect(agent.agentWritePreview).toHaveBeenCalledWith(
+      'http://127.0.0.1:47654',
+      'smoke-token',
+      'D:/workspace/project',
+      'ZIPBASE64',
+    )
+
+    await wrapper.findAll('button').find((button) => button.text() === 'Write project')!.trigger('click')
+    await flushPromises()
+    expect(agent.agentWrite).toHaveBeenCalledWith(
+      'http://127.0.0.1:47654',
+      'smoke-token',
+      'D:/workspace/project',
+      'ZIPBASE64',
+      {},
+    )
+    expect(wrapper.text()).toContain('Written 1')
+
+    await wrapper.findAll('button').find((button) => button.text() === 'Open in IDE')!.trigger('click')
+    await flushPromises()
+    expect(agent.agentOpen).toHaveBeenCalledWith(
+      'http://127.0.0.1:47654',
+      'smoke-token',
+      'D:/workspace/project',
+    )
+    expect(wrapper.text()).toContain('Opened D:/workspace/project (code)')
   })
 })

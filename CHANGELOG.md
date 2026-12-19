@@ -3,6 +3,42 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 37: Agent Mode in the UI and IDE Launch
+
+### Frontend — drive the local agent from the write panel
+
+- The generation-history write panel gains a **Local API / Local Agent** channel switch. In agent
+  mode the user enters the agent URL and bearer token, **Connect** verifies them and shows the
+  approved workspaces; preflight downloads the artifact in the browser, Base64-encodes it and
+  hands it to the agent (`POST /v1/write/preview`), conflicts keep the same explicit
+  overwrite/skip decisions and the write goes through `POST /v1/write`. URL/token persist in
+  session storage only. A typed client (`@/api/agent`) talks to the agent directly — no platform
+  envelope, no client-side safety rules.
+
+### Agent — open the project in the configured IDE
+
+- `POST /v1/open` opens a path after the **workspace check** in the agent's configured IDE
+  (`--open-cmd "<command>"`, default: the system file manager). The command is fixed at agent
+  startup — never taken from the request — and the launch goes through an injected launcher so the
+  boundary logic is testable. The write panel exposes **Open in IDE** after a successful agent
+  write.
+
+### Tests
+
+- `AgentCoreTest.openOnlyApprovedPathsThroughTheConfiguredCommand`: the IDE command is built and
+  handed to the launcher only for approved paths; outside paths fail with `FORBIDDEN` and nothing
+  launches.
+- `GenerationHistoryView.spec.ts`: full agent flow — connect with workspaces, Base64 artifact
+  hand-off, preflight, write, and Open in IDE (exact arguments asserted at every step).
+- Frontend: vitest 70 tests passed; build and lint clean.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 261 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 92, repository 26, storage 7, api 10, app 90, cli 15, agent 9, contract 12).
+- **Frontend: vitest 70 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean.**
+
 ## Unreleased — Sprint 36: Local Agent Process
 
 ### Backend — loopback agent with authenticated writes

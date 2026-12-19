@@ -58,6 +58,7 @@ Spring Initializr。
 | Sprint 34 — 本地目录写入（V1.3 核心） | **已实现。** 预检 + 可回退的本地目录写入（local 运行模式）：`POST /generations/{id}/write/preview` 逐文件报告 NEW/UNCHANGED/CONFLICT 且不写任何内容；`write` 对每个冲突要求显式 overwrite/skip 决策，并在覆盖前把旧文件备份到 `.forgex-backup/<jobId>-<timestamp>/`。边界规则：仅已存在的绝对目录、逐条目防路径逃逸、拒绝文件系统根。带认证的本地 agent 传输层留待 V1.3 后续。 |
 | Sprint 35 — 本地写入 UI | **已实现。** 历史详情面板驱动 V1.3 写入流程：输入已存在的绝对目录 → 预检（NEW/UNCHANGED/冲突）→ 逐个冲突决策（overwrite 先备份 / skip）→ 执行并展示 written/skipped/backed-up 统计。所有安全校验仍由后端权威执行。 |
 | Sprint 36 — 本地 agent 进程 | **已实现。** 独立的 loopback-only `forge-agent`（JDK HttpServer、bearer token 认证、`--allow` 工作区、无工作区即拒绝）把浏览器提交的项目归档写入已批准目录，预检/决策/备份规则与本地模式完全一致——两侧共用抽出的 `ArchiveWriter` 核心。进程冒烟：无 token 401、工作区内写入成功、区外 403。 |
+| Sprint 37 — agent 模式 UI 与 IDE 打开 | **已实现。** 写入面板可在本地 API 与本地 agent 之间切换（URL + token，Connect 显示已批准工作区，artifact 以 Base64 交给 agent）；冲突决策语义不变；`POST /v1/open` 在 agent 配置的 IDE 中打开项目（`--open-cmd`、工作区校验、命令绝不来自请求），写入成功后提供 **Open in IDE** 按钮。 |
 | 发布 | **已发布 v1.2.0 与 v1.2.1**（V1 核心 + V1.1 作者工具 + V1.2 生命周期，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

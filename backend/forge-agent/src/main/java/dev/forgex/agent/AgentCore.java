@@ -26,10 +26,20 @@ public final class AgentCore {
     private final ArchiveWriter writer;
     private final List<Path> workspaces;
     private final byte[] token;
+    private final java.util.function.Consumer<List<String>> launcher;
 
     public AgentCore(Collection<String> workspaceDirectories, String token, Clock clock) {
+        this(workspaceDirectories, token, clock, command -> {});
+    }
+
+    public AgentCore(
+            Collection<String> workspaceDirectories,
+            String token,
+            Clock clock,
+            java.util.function.Consumer<List<String>> launcher) {
         this.writer = new ArchiveWriter(clock);
         this.token = Objects.requireNonNull(token, "token").getBytes(StandardCharsets.UTF_8);
+        this.launcher = Objects.requireNonNull(launcher, "launcher");
         if (token.isBlank()) {
             throw new IllegalArgumentException("The agent token must not be blank.");
         }
@@ -67,6 +77,27 @@ public final class AgentCore {
             String directory, byte[] zip, Map<String, String> decisions, String requestId) {
         requireApprovedWorkspace(directory);
         return writer.write(zip, directory, decisions, requestId);
+    }
+
+    /**
+     * Opens a path in the configured IDE (or the system file manager) after the workspace check.
+     * The command is handed to the injected launcher so the boundary logic stays testable.
+     */
+    public Map<String, Object> open(String path, List<String> openCommand) {
+        requireApprovedWorkspace(path);
+        Path target = Path.of(path.strip()).normalize();
+        List<String> command = new ArrayList<>();
+        if (openCommand == null || openCommand.isEmpty()) {
+            boolean windows = System.getProperty("os.name", "")
+                    .toLowerCase(java.util.Locale.ROOT)
+                    .contains("win");
+            command.add(windows ? "explorer" : "xdg-open");
+        } else {
+            command.addAll(openCommand);
+        }
+        command.add(target.toString());
+        launcher.accept(command);
+        return Map.of("opened", target.toString(), "command", command.get(0));
     }
 
     /** The target must be an existing directory whose real path lies inside an approved workspace. */

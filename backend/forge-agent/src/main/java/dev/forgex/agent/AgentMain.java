@@ -37,21 +37,25 @@ public final class AgentMain {
         int port = 0;
         String token = System.getenv("FORGEX_AGENT_TOKEN");
         List<String> workspaces = new ArrayList<>();
+        List<String> openCommand = List.of();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--port" -> port = Integer.parseInt(value(args, ++i, "--port"));
                 case "--allow" -> workspaces.add(value(args, ++i, "--allow"));
                 case "--token" -> token = value(args, ++i, "--token");
+                case "--open-cmd" ->
+                    openCommand = List.of(value(args, ++i, "--open-cmd").strip().split("\\s+"));
                 case "--help", "-h" -> {
                     System.out.println("""
                             ForgeX local agent — writes generated projects into approved workspaces (V1.3)
 
                             Usage:
-                              forge-agent --allow <directory> [--allow <directory>...] [--port <port>] [--token <token>]
+                              forge-agent --allow <directory> [--allow <directory>...] [--port <port>]
+                                          [--token <token>] [--open-cmd "<command>"]
 
                             The agent binds to 127.0.0.1 only and requires the bearer token for every request.
                             Without --token / FORGEX_AGENT_TOKEN a random token is generated and printed.
-                            Requests from the platform UI: enter this URL and token in the write panel.
+                            --open-cmd selects the IDE used by POST /v1/open (default: the file manager).
                             """);
                     return;
                 }
@@ -66,9 +70,16 @@ public final class AgentMain {
             new SecureRandom().nextBytes(random);
             token = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
         }
-        AgentCore core = new AgentCore(workspaces, token, Clock.systemUTC());
+        List<String> resolvedOpenCommand = openCommand;
+        AgentCore core = new AgentCore(workspaces, token, Clock.systemUTC(), command -> {
+            try {
+                new ProcessBuilder(command).start();
+            } catch (IOException e) {
+                System.err.println("Could not open the path (" + command.get(0) + "): " + e.getMessage());
+            }
+        });
 
-        HttpServer server = createServer(core, port);
+        HttpServer server = createServer(core, port, resolvedOpenCommand);
         server.start();
 
         System.out.println("ForgeX local agent listening on http://127.0.0.1:"
@@ -81,10 +92,17 @@ public final class AgentMain {
 
     /** Builds the loopback HTTP server for the given core (also used by the HTTP tests). */
     static HttpServer createServer(AgentCore core, int port) throws IOException {
+        return createServer(core, port, List.of());
+    }
+
+    static HttpServer createServer(AgentCore core, int port, List<String> openCommand) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/v1/info", exchange -> handle(exchange, core, AgentMain::info));
         server.createContext("/v1/write/preview", exchange -> handle(exchange, core, AgentMain::writePreview));
         server.createContext("/v1/write", exchange -> handle(exchange, core, AgentMain::write));
+        server.createContext(
+                "/v1/open",
+                exchange -> handle(exchange, core, (agent, body) -> agent.open(required(body, "path"), openCommand)));
         server.setExecutor(Executors.newFixedThreadPool(4));
         return server;
     }

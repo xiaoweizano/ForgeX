@@ -86,4 +86,23 @@ class AgentCoreTest {
         assertThat(outcome.backedUp()).containsExactly("pom.xml");
         assertThat(Files.readString(workspace.resolve("pom.xml"))).isEqualTo("<project/>");
     }
+
+    @Test
+    void opensOnlyApprovedPathsThroughTheConfiguredCommand() throws Exception {
+        Path workspace = Files.createDirectory(tempDir.resolve("ws3"));
+        Path outside = Files.createDirectory(tempDir.resolve("outside3"));
+        List<List<String>> launched = new java.util.ArrayList<>();
+        AgentCore core = new AgentCore(List.of(workspace.toString()), "test-token", Clock.systemUTC(), launched::add);
+
+        Map<String, Object> result = core.open(workspace.toString(), List.of("code"));
+        assertThat(launched).hasSize(1);
+        assertThat(launched.get(0))
+                .containsExactly("code", workspace.toRealPath().toString());
+        assertThat(result.get("opened")).isEqualTo(workspace.toRealPath().toString());
+
+        assertThatThrownBy(() -> core.open(outside.toString(), List.of("code")))
+                .isInstanceOfSatisfying(
+                        ForgeXException.class, e -> assertThat(e.code()).isEqualTo(ApiErrorCode.FORBIDDEN));
+        assertThat(launched).hasSize(1);
+    }
 }

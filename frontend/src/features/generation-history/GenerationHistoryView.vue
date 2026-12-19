@@ -4,6 +4,14 @@ import { Download, Refresh } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import GenerationPreviewPanel from '@/components/GenerationPreviewPanel.vue'
 import {
+  agentOpen,
+  agentWrite,
+  agentWritePreview,
+  fetchAgentInfo,
+  fetchArtifactBase64,
+  type AgentInfo,
+} from '@/api/agent'
+import {
   downloadGeneration,
   getBuildVerification,
   getGenerationPreview,
@@ -58,6 +66,14 @@ const writeOutcome = ref<WriteOutcome | null>(null)
 const writeError = ref<string | null>(null)
 const previewingWrite = ref(false)
 const writingProject = ref(false)
+const writeMode = ref<'local' | 'agent'>('local')
+const agentUrl = ref(sessionStorage.getItem('forgex-agent-url') ?? 'http://127.0.0.1:47654')
+const agentToken = ref(sessionStorage.getItem('forgex-agent-token') ?? '')
+const agentInfo = ref<AgentInfo | null>(null)
+const agentError = ref<string | null>(null)
+const connectingAgent = ref(false)
+const openingInIde = ref(false)
+const openMessage = ref<string | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -188,7 +204,17 @@ async function preflightWrite(): Promise<void> {
   writeOutcome.value = null
   writeDecisions.value = {}
   try {
-    writePreview.value = await previewDirectoryWrite(selected.value.id, writeDirectory.value.trim())
+    if (writeMode.value === 'agent') {
+      const zip = await fetchArtifactBase64(downloadGeneration(selected.value.id))
+      writePreview.value = await agentWritePreview(
+        agentUrl.value.trim(),
+        agentToken.value.trim(),
+        writeDirectory.value.trim(),
+        zip,
+      )
+    } else {
+      writePreview.value = await previewDirectoryWrite(selected.value.id, writeDirectory.value.trim())
+    }
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
     writeError.value = apiError.message ?? 'The preflight failed.'
@@ -203,18 +229,69 @@ async function executeWrite(): Promise<void> {
   }
   writingProject.value = true
   writeError.value = null
+  openMessage.value = null
   try {
-    writeOutcome.value = await writeGenerationToDirectory(
-      selected.value.id,
-      writeDirectory.value.trim(),
-      writeDecisions.value,
-    )
+    if (writeMode.value === 'agent') {
+      const zip = await fetchArtifactBase64(downloadGeneration(selected.value.id))
+      writeOutcome.value = await agentWrite(
+        agentUrl.value.trim(),
+        agentToken.value.trim(),
+        writeDirectory.value.trim(),
+        zip,
+        writeDecisions.value,
+      )
+    } else {
+      writeOutcome.value = await writeGenerationToDirectory(
+        selected.value.id,
+        writeDirectory.value.trim(),
+        writeDecisions.value,
+      )
+    }
     writePreview.value = null
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
     writeError.value = apiError.message ?? 'Writing the project failed.'
   } finally {
     writingProject.value = false
+  }
+}
+
+async function connectAgent(): Promise<void> {
+  connectingAgent.value = true
+  agentError.value = null
+  agentInfo.value = null
+  openMessage.value = null
+  try {
+    agentInfo.value = await fetchAgentInfo(agentUrl.value.trim(), agentToken.value.trim())
+    sessionStorage.setItem('forgex-agent-url', agentUrl.value.trim())
+    sessionStorage.setItem('forgex-agent-token', agentToken.value.trim())
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    agentError.value = apiError.message ?? 'The agent could not be reached.'
+  } finally {
+    connectingAgent.value = false
+  }
+}
+
+async function openInIde(): Promise<void> {
+  if (!writeDirectory.value.trim()) {
+    return
+  }
+  openingInIde.value = true
+  openMessage.value = null
+  try {
+    const result = await agentOpen(
+      agentUrl.value.trim(),
+      agentToken.value.trim(),
+      writeDirectory.value.trim(),
+    )
+    openMessage.value = `Opened ${result.opened} (${result.command}).`
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    openMessage.value = null
+    writeError.value = apiError.message ?? 'Opening the folder failed.'
+  } finally {
+    openingInIde.value = false
   }
 }
 
@@ -500,6 +577,59 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
               overwrite is backed up under <span class="fx-mono">.forgex-backup/</span> first, so it
               is reversible.
             </p>
+            <div class="write-mode" role="radiogroup" aria-label="Write channel">
+              <button
+                type="button"
+                class="write-mode-button"
+                :class="{ active: writeMode === 'local' }"
+                @click="writeMode = 'local'"
+              >
+                Local API
+              </button>
+              <button
+                type="button"
+                class="write-mode-button"
+                :class="{ active: writeMode === 'agent' }"
+                @click="writeMode = 'agent'"
+              >
+                Local Agent
+              </button>
+            </div>
+            <div v-if="writeMode === 'agent'" class="write-agent">
+              <div class="write-row">
+                <input
+                  v-model="agentUrl"
+                  class="write-input"
+                  type="text"
+                  placeholder="Agent URL, e.g. http://127.0.0.1:47654"
+                  aria-label="Agent base URL"
+                />
+                <input
+                  v-model="agentToken"
+                  class="write-input"
+                  type="password"
+                  placeholder="Agent bearer token (printed on agent start)"
+                  aria-label="Agent bearer token"
+                />
+                <el-button
+                  plain
+                  :loading="connectingAgent"
+                  :disabled="!agentUrl.trim() || !agentToken.trim()"
+                  @click="connectAgent"
+                >
+                  Connect
+                </el-button>
+              </div>
+              <p v-if="agentError" class="regenerate-error" role="alert">{{ agentError }}</p>
+              <p v-else-if="agentInfo" class="regenerate-note">
+                Agent {{ agentInfo.version }} connected · approved workspaces:
+                <span class="fx-mono">{{ agentInfo.workspaces.join(', ') || '(none)' }}</span>
+              </p>
+              <p class="regenerate-note">
+                The artifact is downloaded by this browser and handed to the agent, which enforces
+                its workspace boundary, the same preflight/decisions and backups server-side.
+              </p>
+            </div>
             <div class="write-row">
               <input
                 v-model="writeDirectory"
@@ -548,6 +678,17 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
               {{ writeOutcome.unchanged.length }} · skipped {{ writeOutcome.skipped.length }} ·
               backed up {{ writeOutcome.backedUp.length }} to {{ writeOutcome.directory }}
             </p>
+            <div v-if="writeMode === 'agent' && (writeOutcome || writeDirectory.trim())" class="write-row">
+              <el-button
+                v-if="writeOutcome"
+                plain
+                :loading="openingInIde"
+                @click="openInIde"
+              >
+                Open in IDE
+              </el-button>
+              <p v-if="openMessage" class="regenerate-note ok-note" role="status">{{ openMessage }}</p>
+            </div>
           </section>
 
           <section v-if="selected.status === 'COMPLETED'" class="verification">
@@ -978,6 +1119,34 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.write-mode {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.write-mode-button {
+  border: 1px solid var(--fx-line);
+  border-radius: 999px;
+  background: var(--fx-surface-muted);
+  color: var(--fx-ink-soft);
+  font: inherit;
+  font-size: 11.5px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.write-mode-button.active {
+  border-color: var(--fx-ember);
+  color: var(--fx-ink);
+  background: var(--fx-surface);
+}
+
+.write-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .write-input {
