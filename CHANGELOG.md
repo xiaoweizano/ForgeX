@@ -3,7 +3,22 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 33: Gradle Build Coverage (ADR-010)
+## 1.2.1 — 2026-12-19
+
+V1.2 completion release (Sprints 31–33): the `database-migration` and `crud-scaffolding`
+capabilities with their first providers, schema-metadata-driven CRUD generation, and the first
+catalog-verified Gradle family. Catalog version 2026.12.2; the compatibility harness now covers 12
+fixtures. The platform and generator versions report as `1.2.1`.
+
+### Release verification (2026-12-19)
+
+- **Smoke builds**: enterprise-flyway (Flyway applying migrations on H2), enterprise + sa-token +
+  RBAC (`contextLoads` after the RBAC top-level-interface fix), spring-boot-web-jpa-crud (Flyway
+  creating scaffolded tables from spec metadata) and spring-boot-web-gradle (**real Gradle 8.14.2
+  build**: compile/test/bootJar) — all BUILD SUCCESS.
+- **Backend `./mvnw clean verify`: 250 tests green**; frontend 68 tests; browser E2E 3/3.
+
+## Sprint 33: Gradle Build Coverage (ADR-010)
 
 ### Engine — catalog-gated Gradle support and a Gradle dependency adapter
 
@@ -41,7 +56,7 @@ packages have independent versions.
   (forge-core 92, repository 26, storage 7, api 10, app 88, cli 15, contract 12; the harness now
   covers 12 fixtures).
 
-## Unreleased — Sprint 32: CRUD Scaffolding from Schema Metadata
+## Sprint 32: CRUD Scaffolding from Schema Metadata
 
 ### Engine — table metadata flows through the plan to provider templates
 
@@ -83,7 +98,7 @@ packages have independent versions.
   (forge-core 88, repository 26, storage 7, api 10, app 87, cli 15, contract 12; the harness now
   covers 11 fixtures).
 
-## Unreleased — Sprint 31: Flyway Database Migration Provider
+## Sprint 31: Flyway Database Migration Provider
 
 ### Provider — first implementation of the `database-migration` capability
 
@@ -123,7 +138,7 @@ and generator versions report as `1.2.0` (`forgex.platform.version`, `forgex.pla
 Note: the changelog numbering skips Sprint 17 — no independent delivery was recorded for that
 number; its scope shipped within the surrounding sprints.
 
-### Release verification (2026-12-18)
+### Release verification (2026-12-19)
 
 - **Generated-project smoke builds** (real Maven builds with live dependency resolution):
   `java-basic` BUILD SUCCESS; `spring-boot-web-sa-token` BUILD SUCCESS; `spring-boot-enterprise`

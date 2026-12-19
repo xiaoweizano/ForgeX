@@ -51,11 +51,11 @@ Spring Initializr。
 | Sprint 27 — 带差异预览的再生成 | **已实现。** 基于 job 持久化的 spec 两阶段再生成：预览阶段重新解析并输出计划差异（不创建任何东西），确认阶段走常规创建路径、旧 artifact 作为备份保留；历史 UI 逐文件展示差异。写入既有项目的再生成仍是 V1.3 Local Agent 的能力。 |
 | Sprint 28 — Git 初始化（显式 opt-in） | **已实现。** `forge-cli generate --out-dir` 将生成项目展开到新/空目录（绝不覆盖、安全解压），显式 `--git-init` / `--git-commit "<message>"` 以受约束子进程执行本地 git；`--git-config` 提供提交身份。服务器侧写入既有项目仍是 V1.3。 |
 | Sprint 29 — 历史搜索 | **已实现。** `GET /api/v1/generations?q=…` 在 SQL 层（SQLite + PostgreSQL）对 artifactId、groupId、template id、client request id 做大小写不敏感的子串过滤，可与状态过滤组合；历史页新增对应搜索框。保留期策略早已就位（Sprint 9），该 roadmap 项至此完成。 |
-| Sprint 30 — 发布加固（1.2.0） | **已实现。** 对生成项目做了首次真实冒烟构建（4 个代表性 fixture，真实 Maven 构建），暴露并修复了一个真实缺陷：两个 RBAC provider 把 repository/mapper 生成为嵌套接口，Spring Data 与 `@MapperScan` 不会注册——现改为各 4 个顶级接口。新增历史/再生成浏览器 E2E（套件 3/3 通过）。平台版本报告为 **1.2.0**。 |
+| Sprint 30 — 发布加固（1.2.0） | **已实现。** 对生成项目做了首次真实冒烟构建（4 个代表性 fixture，真实 Maven 构建），暴露并修复了一个真实缺陷：两个 RBAC provider 把 repository/mapper 生成为嵌套接口，Spring Data 与 `@MapperScan` 不会注册——现改为各 4 个顶级接口。新增历史/再生成浏览器 E2E（套件 3/3 通过）。平台版本报告为 **1.2.0**（Sprint 31–33 后以 1.2.1 发布）。 |
 | Sprint 31 — Flyway 迁移 provider | **已实现。** 预留的 `database-migration` 能力的首个实现：`org.forgex.migration.flyway` 贡献 pin 定版本的 flyway-core 依赖、结构化合并的 `spring.flyway` 配置、`db/migration` 基线迁移与文档；该能力在 catalog 2026.12.2 中转为 `active`。冒烟验证：生成的 enterprise-flyway 项目启动即由 Flyway 在 H2 上执行迁移。 |
 | Sprint 32 — CRUD 脚手架 | **已实现。** spec 可声明 `scaffolding.tables`（带类型列、主键）；Resolver 校验并规范化进 plan（类名、Java/SQL 类型），Generator 向 provider 暴露按表模型。`org.forgex.scaffold.crud-jpa` 为每张表渲染完整 JPA CRUD 切片（实体、仓储、服务、REST 控制器）外加 Flyway `V2__scaffold.sql` 迁移。冒烟验证：生成的 CRUD 项目编译通过、启动时 Flyway 建出脚手架表。表元数据目前经由 API/CLI spec 提供，向导表编辑器为后续工作。 |
 | Sprint 33 — Gradle 覆盖（ADR-010） | **已实现。** Gradle 构建 spec 仅在目录记录过的 family 下被接受；Resolver 强制模板与构建系统一致（`BUILD_SYSTEM_MISMATCH`）。新增 `GradleBuildSupport` 按标记行把 plan 依赖合并进 `build.gradle`（scope 映射、exclusions、确定性排序）。新 `spring-boot-web-gradle` 模板 family，经真实 Gradle 8.14.2 构建（compile/test/bootJar）验证。 |
-| 发布候选 | 尚未发布：Docker 构建验证、剩余两个 family 的验收构建（受企业代理阻塞）、发布校验和与 release notes 是剩余的发布管理步骤。限流（SECURITY.md §3）与完整向导的浏览器 E2E 自动化（`scripts/run-e2e.sh`）已就位。 |
+| 发布 | **已发布 v1.2.0 与 v1.2.1**（V1 核心 + V1.1 作者工具 + V1.2 生命周期，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：
 

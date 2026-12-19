@@ -94,15 +94,15 @@
 
 ## Release checklist
 
-Status as of the 1.2.0 release (2026-12-18):
+Status as of the 1.2.1 release (2026-12-19):
 
-- [x] All tests pass in clean CI. *(Local `./mvnw clean verify`: 243 tests green; frontend vitest 68 green. Hosted CI pending repository setup.)*
-- [x] Generated sample projects build. *(Smoke builds 2026-12-18: java-basic, spring-boot-web-sa-token, spring-boot-enterprise and spring-boot-mybatis-sa-token-rbac all BUILD SUCCESS.)*
+- [x] All tests pass in clean CI. *(Local `./mvnw clean verify`: 250 tests green; frontend vitest 68 green. Hosted CI pending repository setup.)*
+- [x] Generated sample projects build. *(Smoke builds 2026-12-18: java-basic, spring-boot-web-sa-token, spring-boot-enterprise, spring-boot-mybatis-sa-token-rbac, spring-boot-enterprise-flyway, spring-boot-web-jpa-crud — all Maven BUILD SUCCESS; spring-boot-web-gradle — Gradle 8.14.2 BUILD SUCCESSFUL.)*
 - [x] No unresolved critical/high security issue. *(Security suite green; no open high-severity findings.)*
 - [x] Provider/template schemas versioned. *(Schema v1 frozen, drift contract tests in place.)*
-- [ ] Database migration and rollback tested. *(Forward migrations covered by tests; a full migration rollback drill is still open.)*
+- [ ] Database migration and rollback tested. *(Forward migrations covered by tests and generated Flyway smoke runs; a full migration rollback drill is still open.)*
 - [ ] Docker clean install and restore tested. *(Requires a Docker host; deployment files exist and are documented.)*
 - [x] README English and Chinese updated.
 - [x] Provider and template author guides complete.
-- [x] Changelog and release notes complete. *(1.2.0 block.)*
-- [ ] Artifact checksums and version metadata published. *(Git tag `v1.2.0` cut; no distributable binary artifacts published yet.)*
+- [x] Changelog and release notes complete. *(1.2.0 and 1.2.1 blocks.)*
+- [ ] Artifact checksums and version metadata published. *(Git tags `v1.2.0`/`v1.2.1` cut; no distributable binary artifacts published yet.)*
