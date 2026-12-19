@@ -1,6 +1,7 @@
 package dev.forgex.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -219,6 +220,86 @@ class UserManagementApiIntegrationTest {
                 + "\"project\":{\"groupId\":\"com.acme\",\"artifactId\":\"role-test\",\"name\":\"Role Test\","
                 + "\"packageName\":\"com.acme.roletest\",\"version\":\"0.1.0\",\"javaVersion\":\"21\"},"
                 + "\"build\":{\"system\":\"maven\"},\"capabilities\":[]}";
+    }
+
+    @Test
+    void sharedProfilesAreVisibleToMembersButOnlyTheOwnerCanEditOrDelete() throws Exception {
+        Session admin = login("bootstrap-admin", ADMIN_PASSWORD);
+        String suffix = Long.toHexString(System.nanoTime());
+        MvcResult created = mockMvc.perform(post("/api/v1/users")
+                        .cookie(admin.cookie())
+                        .header("X-CSRF-Token", admin.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("username", "share-" + suffix, "password", MEMBER_PASSWORD, "role", "MEMBER"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String memberId = objectMapper
+                .readTree(created.getResponse().getContentAsString())
+                .path("data")
+                .path("id")
+                .asText();
+        Session member = login("share-" + suffix, MEMBER_PASSWORD);
+
+        // The admin shares a profile; the member sees it and can read it but not edit or delete it.
+        String sharedName = "shared-template-" + suffix;
+        String sharedId = createProfile(admin, sharedName);
+        mockMvc.perform(post("/api/v1/projects/" + sharedId + "/share")
+                        .cookie(admin.cookie())
+                        .header("X-CSRF-Token", admin.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"shared\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.shared").value(true));
+
+        mockMvc.perform(get("/api/v1/projects/" + sharedId).cookie(member.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.shared").value(true));
+        MvcResult memberList = mockMvc.perform(get("/api/v1/projects").cookie(member.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode items = objectMapper
+                .readTree(memberList.getResponse().getContentAsString())
+                .path("data")
+                .path("items");
+        org.assertj.core.api.Assertions.assertThat(items.toString()).contains(sharedName);
+
+        mockMvc.perform(delete("/api/v1/projects/" + sharedId)
+                        .cookie(member.cookie())
+                        .header("X-CSRF-Token", member.csrf()))
+                .andExpect(status().isNotFound());
+
+        // The member clones the shared profile into their own draft.
+        MvcResult cloned = mockMvc.perform(post("/api/v1/projects/" + sharedId + "/clone")
+                        .cookie(member.cookie())
+                        .header("X-CSRF-Token", member.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.name").value(sharedName + " (copy)"))
+                .andExpect(jsonPath("$.data.shared").value(false))
+                .andReturn();
+        String cloneId = objectMapper
+                .readTree(cloned.getResponse().getContentAsString())
+                .path("data")
+                .path("id")
+                .asText();
+
+        // The clone belongs to the member: they can delete it; the admin can still see the original.
+        mockMvc.perform(delete("/api/v1/projects/" + cloneId)
+                        .cookie(member.cookie())
+                        .header("X-CSRF-Token", member.csrf()))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/v1/projects/" + sharedId)
+                        .cookie(admin.cookie())
+                        .header("X-CSRF-Token", admin.csrf()))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(put("/api/v1/users/" + memberId)
+                        .cookie(admin.cookie())
+                        .header("X-CSRF-Token", admin.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"DISABLED\"}"))
+                .andExpect(status().isOk());
     }
 
     @Test

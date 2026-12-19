@@ -3,6 +3,36 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 46: Shared Project Profiles (V2.0)
+
+### Backend — shareable profiles with owner-only editing and cloning
+
+- Migration V006 adds `project_profile.shared` (SQLite integer / PostgreSQL boolean, default
+  false). Members now list their own profiles **plus every shared profile**; administrators keep
+  seeing everything.
+- Visibility vs ownership are separate: a shared profile is readable by any member, but updating,
+  deleting, exporting or changing its sharing state remains owner-only (administrators can do all).
+- New endpoints: `POST /projects/{id}/share` (`{"shared": true|false}`) to toggle team visibility,
+  and `POST /projects/{id}/clone` to copy any visible profile into a fresh draft owned by the
+  caller — the name defaults to `<name> (copy)` with an automatic numeric suffix on collision.
+
+### Frontend — draft sharing controls
+
+- Each draft in the wizard's Drafts list gains a **Share/Unshare** toggle and a **Clone** button;
+  shared drafts carry a `shared` tag. Messages surface the result or the backend error inline.
+
+### Tests
+
+- `UserManagementApiIntegrationTest.sharedProfilesAreVisibleToMembersButOnlyTheOwnerCanEditOrDelete`:
+  a shared admin profile appears in the member's list and is readable, the member cannot delete it
+  (404), cloning produces a private `<name> (copy)` draft the member owns, and cleanup passes.
+- Migration assertions updated for V006 in both dialects.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS** (totals recorded below after the final run).
+- **Frontend: vitest 90 tests, build and lint clean.**
+
 ## 1.6.0 — 2026-12-19
 
 Audit visibility release (Sprints 44–45): administrators can now inspect and export the

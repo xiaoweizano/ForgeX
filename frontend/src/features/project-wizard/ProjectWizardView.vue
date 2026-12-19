@@ -38,12 +38,14 @@ import {
 } from '@/api/generation'
 import type { GenerationJob, GenerationPreview, ResolutionResult } from '@/api/generation-types'
 import {
+  cloneProfile,
   createProfile,
   deleteProfile,
   getProfile,
   importProfile,
   listProfiles,
   profileExportUrl,
+  shareProfile,
   updateProfile,
   type ProfileSummary,
 } from '@/api/profiles'
@@ -553,6 +555,34 @@ async function removeProfile(id: string): Promise<void> {
   }
 }
 
+async function toggleShared(profile: ProfileSummary): Promise<void> {
+  profileError.value = null
+  profileMessage.value = null
+  try {
+    const updated = await shareProfile(profile.id, !profile.shared)
+    profileMessage.value = updated.shared
+      ? `Draft "${updated.name}" is now shared with the team.`
+      : `Draft "${updated.name}" is private again.`
+    await loadProfileList()
+  } catch (cause) {
+    const apiError = cause as ApiError
+    profileError.value = apiError.message ?? 'Updating sharing failed.'
+  }
+}
+
+async function cloneDraft(id: string): Promise<void> {
+  profileError.value = null
+  profileMessage.value = null
+  try {
+    const cloned = await cloneProfile(id)
+    profileMessage.value = `Draft "${cloned.name}" created from the shared profile.`
+    await loadProfileList()
+  } catch (cause) {
+    const apiError = cause as ApiError
+    profileError.value = apiError.message ?? 'Cloning the draft failed.'
+  }
+}
+
 function startNewDraft(): void {
   Object.assign(draft, emptyDraft())
   currentProfileId.value = null
@@ -672,11 +702,28 @@ watch(
           <li v-for="profile in profiles" :key="profile.id" class="draft-item">
             <button class="draft-load" type="button" @click="loadProfile(profile.id)">
               <span class="draft-item-name">{{ profile.name }}</span>
+              <span v-if="profile.shared" class="fx-mono draft-item-meta shared-tag">shared</span>
               <span class="fx-mono draft-item-meta">
                 {{ profile.artifactId ?? '—' }} · {{ profile.templateId?.split('.').pop() ?? '—' }}
               </span>
             </button>
             <span class="draft-item-actions">
+              <button
+                class="draft-export"
+                type="button"
+                :aria-label="`${profile.shared ? 'Unshare' : 'Share'} draft ${profile.name}`"
+                @click="toggleShared(profile)"
+              >
+                {{ profile.shared ? 'Unshare' : 'Share' }}
+              </button>
+              <button
+                class="draft-export"
+                type="button"
+                :aria-label="`Clone draft ${profile.name}`"
+                @click="cloneDraft(profile.id)"
+              >
+                Clone
+              </button>
               <button
                 class="draft-export"
                 type="button"

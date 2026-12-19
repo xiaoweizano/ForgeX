@@ -589,3 +589,9 @@ dl.plan-meta dd {
     grid-template-columns: 1fr;
   }
 }
+
+.shared-tag {
+  color: var(--fx-moss);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

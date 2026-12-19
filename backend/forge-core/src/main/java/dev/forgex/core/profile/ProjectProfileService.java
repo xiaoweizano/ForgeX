@@ -61,8 +61,23 @@ public class ProjectProfileService {
         return updated;
     }
 
-    /** Throws NOT_FOUND when the profile belongs to another user; administrators see all. */
+    /**
+     * Throws NOT_FOUND when the profile is neither the user's own nor shared; administrators see
+     * all (ADR-026 sharing).
+     */
     public ProjectProfile findByIdForUser(String id, String userId, boolean admin) {
+        ProjectProfile profile = findById(id);
+        if (admin || profile.shared()) {
+            return profile;
+        }
+        if (profile.ownerId() != null && !profile.ownerId().equals(userId)) {
+            throw notFound(id);
+        }
+        return profile;
+    }
+
+    /** Only the owner (or an administrator) may edit, delete, export or change sharing. */
+    public ProjectProfile findByOwnerForUser(String id, String userId, boolean admin) {
         ProjectProfile profile = findById(id);
         if (!admin && profile.ownerId() != null && !profile.ownerId().equals(userId)) {
             throw notFound(id);
@@ -70,8 +85,41 @@ public class ProjectProfileService {
         return profile;
     }
 
+    public ProjectProfile setShared(String id, boolean shared, String userId, boolean admin) {
+        ProjectProfile profile = findByOwnerForUser(id, userId, admin);
+        ProjectProfile updated = new ProjectProfile(
+                profile.id(),
+                profile.name(),
+                profile.specJson(),
+                profile.specSha256(),
+                profile.createdAt(),
+                clock.instant(),
+                profile.ownerId(),
+                shared);
+        repository.update(updated);
+        return updated;
+    }
+
+    /** Clones any visible profile (own or shared) into a new draft owned by the requesting user. */
+    public ProjectProfile cloneForUser(String id, String name, String userId, boolean admin) {
+        ProjectProfile source = findByIdForUser(id, userId, admin);
+        String cloneName = name == null || name.isBlank() ? cloneNameFor(source.name()) : normalizeName(name);
+        return create(cloneName, source.specJson(), userId);
+    }
+
+    private String cloneNameFor(String sourceName) {
+        String base = sourceName + " (copy)";
+        String candidate = base;
+        int suffix = 2;
+        while (repository.existsByName(candidate)) {
+            candidate = base + " " + suffix;
+            suffix++;
+        }
+        return normalizeName(candidate);
+    }
+
     public void deleteForUser(String id, String userId, boolean admin) {
-        ProjectProfile profile = findByIdForUser(id, userId, admin);
+        ProjectProfile profile = findByOwnerForUser(id, userId, admin);
         delete(profile.id());
     }
 
@@ -83,9 +131,9 @@ public class ProjectProfileService {
         return repository.list(request);
     }
 
-    /** Lists every profile for administrators, or only the user's own for members. */
+    /** Lists every profile for administrators, or own + shared for members (V2.0 sharing). */
     public Page<ProjectProfile> listForUser(PageRequest request, String userId, boolean admin) {
-        return admin ? repository.list(request) : repository.list(request, userId);
+        return admin ? repository.list(request) : repository.listVisible(request, userId);
     }
 
     public void delete(String id) {

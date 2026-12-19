@@ -26,11 +26,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class JdbcProjectProfileRepository implements ProjectProfileRepository {
 
-    private static final String COLUMNS = "id, name, spec_json, spec_sha256, created_at, updated_at, owner_id";
+    private static final String COLUMNS = "id, name, spec_json, spec_sha256, created_at, updated_at, owner_id, shared";
 
     private static final String INSERT =
-            "INSERT INTO project_profile (id, name, spec_json, spec_sha256, created_at, updated_at, owner_id)"
-                    + " VALUES (?, ?, ?, ?, ?, ?, ?)";
+            "INSERT INTO project_profile (id, name, spec_json, spec_sha256, created_at, updated_at, owner_id,"
+                    + " shared) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
     private final DataSource dataSource;
     private final DatabaseDialect dialect;
@@ -55,6 +55,7 @@ public class JdbcProjectProfileRepository implements ProjectProfileRepository {
             } else {
                 statement.setString(7, profile.ownerId());
             }
+            statement.setBoolean(8, profile.shared());
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new ForgeXException(ApiErrorCode.DATABASE_UNAVAILABLE, "Project profile insert failed.", e);
@@ -65,13 +66,14 @@ public class JdbcProjectProfileRepository implements ProjectProfileRepository {
     public void update(ProjectProfile profile) {
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "UPDATE project_profile SET name = ?, spec_json = ?, spec_sha256 = ?, updated_at = ?"
-                                + " WHERE id = ?")) {
+                        "UPDATE project_profile SET name = ?, spec_json = ?, spec_sha256 = ?, updated_at = ?,"
+                                + " shared = ? WHERE id = ?")) {
             statement.setString(1, profile.name());
             statement.setString(2, profile.specJson());
             statement.setString(3, profile.specSha256());
             JdbcTimestamps.set(statement, 4, profile.updatedAt(), dialect);
-            statement.setString(5, profile.id());
+            statement.setBoolean(5, profile.shared());
+            statement.setString(6, profile.id());
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new ForgeXException(ApiErrorCode.DATABASE_UNAVAILABLE, "Project profile update failed.", e);
@@ -177,6 +179,48 @@ public class JdbcProjectProfileRepository implements ProjectProfileRepository {
                 resultSet.getString("spec_sha256"),
                 JdbcTimestamps.get(resultSet, "created_at", dialect),
                 JdbcTimestamps.get(resultSet, "updated_at", dialect),
-                resultSet.getString("owner_id"));
+                resultSet.getString("owner_id"),
+                resultSet.getBoolean("shared"));
+    }
+
+    /** Own profiles plus every shared profile (V2.0 sharing); {@code ownerId == null} → all. */
+    @Override
+    public Page<ProjectProfile> listVisible(PageRequest request, String ownerId) {
+        String where = ownerId == null ? "" : " WHERE (owner_id = ? OR shared = " + trueLiteral() + ")";
+        long total;
+        List<ProjectProfile> items = new ArrayList<>(request.size());
+        try (Connection connection = dataSource.getConnection()) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT COUNT(*) FROM project_profile" + where)) {
+                if (ownerId != null) {
+                    statement.setString(1, ownerId);
+                }
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    resultSet.next();
+                    total = resultSet.getLong(1);
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement("SELECT " + COLUMNS + " FROM project_profile"
+                    + where + " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?")) {
+                int index = 1;
+                if (ownerId != null) {
+                    statement.setString(index++, ownerId);
+                }
+                statement.setInt(index++, request.size());
+                statement.setInt(index, request.offset());
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    while (resultSet.next()) {
+                        items.add(mapRow(resultSet));
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new ForgeXException(ApiErrorCode.DATABASE_UNAVAILABLE, "Project profile list failed.", e);
+        }
+        return Page.of(items, request, total);
+    }
+
+    private String trueLiteral() {
+        return dialect == DatabaseDialect.SQLITE ? "1" : "TRUE";
     }
 }

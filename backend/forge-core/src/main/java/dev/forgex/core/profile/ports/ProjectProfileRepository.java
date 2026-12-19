@@ -21,5 +21,11 @@ public interface ProjectProfileRepository {
     /** Page of profiles restricted to one owner; {@code ownerId == null} means all profiles. */
     Page<ProjectProfile> list(PageRequest request, String ownerId);
 
+    /**
+     * Page of profiles visible to one user (V2.0 sharing): their own profiles plus every shared
+     * profile; {@code ownerId == null} means all profiles.
+     */
+    Page<ProjectProfile> listVisible(PageRequest request, String ownerId);
+
     boolean deleteById(String id);
 }

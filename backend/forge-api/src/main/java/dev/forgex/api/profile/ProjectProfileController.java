@@ -63,9 +63,16 @@ public class ProjectProfileController {
     public record SaveProfileRequestDto(String name, JsonNode spec) {}
 
     public record ProfileSummaryDto(
-            String id, String name, String templateId, String artifactId, String createdAt, String updatedAt) {}
+            String id,
+            String name,
+            String templateId,
+            String artifactId,
+            String createdAt,
+            String updatedAt,
+            boolean shared) {}
 
-    public record ProfileDto(String id, String name, JsonNode spec, String createdAt, String updatedAt) {}
+    public record ProfileDto(
+            String id, String name, JsonNode spec, String createdAt, String updatedAt, boolean shared) {}
 
     public record ProfilePageDto(List<ProfileSummaryDto> items, PageMetaDto page) {}
 
@@ -111,7 +118,7 @@ public class ProjectProfileController {
     public ApiEnvelope<ProfileDto> update(
             @PathVariable String profileId, @RequestBody SaveProfileRequestDto body, HttpServletRequest request) {
         requireValidProfileId(profileId);
-        profileService.findByIdForUser(profileId, userId(request), isAdmin(request));
+        profileService.findByOwnerForUser(profileId, userId(request), isAdmin(request));
         String specJson = validatedSpecJson(body.spec());
         return ApiEnvelope.ok(
                 toDto(profileService.update(profileId, body.name(), specJson)), TraceContext.from(request));
@@ -123,6 +130,37 @@ public class ProjectProfileController {
     public void delete(@PathVariable String profileId, HttpServletRequest request) {
         requireValidProfileId(profileId);
         profileService.deleteForUser(profileId, userId(request), isAdmin(request));
+    }
+
+    public record ShareProfileRequest(boolean shared) {}
+
+    @PostMapping("/{profileId}/share")
+    @Operation(summary = "Mark a profile as shared with, or private to, the team (owner or administrator)")
+    public ApiEnvelope<ProfileDto> share(
+            @PathVariable String profileId, @RequestBody ShareProfileRequest body, HttpServletRequest request) {
+        requireValidProfileId(profileId);
+        if (body == null) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A request body is required.");
+        }
+        return ApiEnvelope.ok(
+                toDto(profileService.setShared(profileId, body.shared(), userId(request), isAdmin(request))),
+                TraceContext.from(request));
+    }
+
+    public record CloneProfileRequest(String name) {}
+
+    @PostMapping("/{profileId}/clone")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Clone a visible (own or shared) profile into a new draft owned by the caller")
+    public ApiEnvelope<ProfileDto> clone(
+            @PathVariable String profileId,
+            @RequestBody(required = false) CloneProfileRequest body,
+            HttpServletRequest request) {
+        requireValidProfileId(profileId);
+        return ApiEnvelope.ok(
+                toDto(profileService.cloneForUser(
+                        profileId, body == null ? null : body.name(), userId(request), isAdmin(request))),
+                TraceContext.from(request));
     }
 
     /**
@@ -224,7 +262,8 @@ public class ProjectProfileController {
                 spec.path("template").path("id").asText(null),
                 spec.path("project").path("artifactId").asText(null),
                 profile.createdAt().toString(),
-                profile.updatedAt().toString());
+                profile.updatedAt().toString(),
+                profile.shared());
     }
 
     private ProfileDto toDto(ProjectProfile profile) {
@@ -233,7 +272,8 @@ public class ProjectProfileController {
                 profile.name(),
                 parseSpec(profile.specJson()),
                 profile.createdAt().toString(),
-                profile.updatedAt().toString());
+                profile.updatedAt().toString(),
+                profile.shared());
     }
 
     private JsonNode parseSpec(String specJson) {

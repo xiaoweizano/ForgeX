@@ -32,6 +32,8 @@ vi.mock('@/api/profiles', () => ({
   deleteProfile: vi.fn(),
   importProfile: vi.fn(),
   profileExportUrl: vi.fn((id: string) => `/api/v1/projects/${id}/export`),
+  shareProfile: vi.fn(),
+  cloneProfile: vi.fn(),
 }))
 
 const api = vi.mocked(catalogApi)

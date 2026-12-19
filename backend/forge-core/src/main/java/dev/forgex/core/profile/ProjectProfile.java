@@ -11,7 +11,8 @@ public record ProjectProfile(
         String specSha256,
         Instant createdAt,
         Instant updatedAt,
-        String ownerId) {
+        String ownerId,
+        boolean shared) {
 
     public ProjectProfile {
         Objects.requireNonNull(id, "id");
@@ -25,9 +26,21 @@ public record ProjectProfile(
         }
     }
 
-    /** Backward-compatible constructor for unowned profiles (local mode). */
+    /** Backward-compatible constructor for unowned, unshared profiles (local mode). */
     public ProjectProfile(
             String id, String name, String specJson, String specSha256, Instant createdAt, Instant updatedAt) {
-        this(id, name, specJson, specSha256, createdAt, updatedAt, null);
+        this(id, name, specJson, specSha256, createdAt, updatedAt, null, false);
+    }
+
+    /** Backward-compatible constructor for unshared profiles. */
+    public ProjectProfile(
+            String id,
+            String name,
+            String specJson,
+            String specSha256,
+            Instant createdAt,
+            Instant updatedAt,
+            String ownerId) {
+        this(id, name, specJson, specSha256, createdAt, updatedAt, ownerId, false);
     }
 }
