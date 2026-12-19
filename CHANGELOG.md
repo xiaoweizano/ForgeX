@@ -3,6 +3,35 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 47: Organization Compatibility Baseline Overrides (V2.0)
+
+### Backend — settings-level artifact version pins applied by the resolver
+
+- The `platform_setting` table (present since V001, unused until now) gained a repository port with
+  a JDBC implementation (`put`/`delete`/`findAll`, both dialects). Overrides live under
+  `catalog.artifact.<key>.version`.
+- `CompatibilityCatalogOverrides` applies the overrides on top of the active compatibility catalog
+  inside the resolver's catalog load: **only catalogued artifact keys can be overridden** (unknown
+  keys are ignored), and an override is only applied when it differs from the catalog's own pin.
+- New API: `GET /api/v1/settings/catalog-overrides` (list) and `PUT` (replace the full override
+  map; administrator only via the role matrix + controller check, audited). Unknown keys and
+  non-exact versions are rejected (400); an empty map clears all overrides. Members get 403.
+- The resolver reads the overrides on every resolution, so a change applies immediately to new
+  plans (existing plan snapshots and generation history stay immutable).
+
+### Tests
+
+- `CompatibilityCatalogOverridesTest` (core): setting-key parsing, catalogued-key-only
+  application, identity when no override changes anything.
+- `CatalogOverrideApiIntegrationTest` (server mode): admin sets an override → the resolve endpoint
+  returns plan dependencies carrying the overridden version; unknown key / non-exact version
+  400; member 403; clearing restores the catalog pin.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 288 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 103, repository 26, storage 7, api 12, app 100, cli 19, agent 9, contract 12).
+
 ## Unreleased — Sprint 46: Shared Project Profiles (V2.0)
 
 ### Backend — shareable profiles with owner-only editing and cloning

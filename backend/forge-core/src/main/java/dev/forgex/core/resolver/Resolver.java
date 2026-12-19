@@ -50,6 +50,8 @@ public class Resolver {
     private final IdGenerator idGenerator;
     private final Clock clock;
     private final String generatorVersion;
+    /** Organization-level compatibility baseline overrides (V2.0); empty unless configured. */
+    private final java.util.function.Supplier<Map<String, String>> catalogOverrides;
 
     public Resolver(
             TemplatePackageRepository templateRepository,
@@ -59,6 +61,26 @@ public class Resolver {
             IdGenerator idGenerator,
             Clock clock,
             String generatorVersion) {
+        this(
+                templateRepository,
+                providerRepository,
+                capabilityRepository,
+                compatibilityRepository,
+                idGenerator,
+                clock,
+                generatorVersion,
+                Map::of);
+    }
+
+    public Resolver(
+            TemplatePackageRepository templateRepository,
+            ProviderPackageRepository providerRepository,
+            CapabilityDefinitionRepository capabilityRepository,
+            CompatibilityCatalogRepository compatibilityRepository,
+            IdGenerator idGenerator,
+            Clock clock,
+            String generatorVersion,
+            java.util.function.Supplier<Map<String, String>> catalogOverrides) {
         this.templateRepository = templateRepository;
         this.providerRepository = providerRepository;
         this.capabilityRepository = capabilityRepository;
@@ -66,6 +88,7 @@ public class Resolver {
         this.idGenerator = idGenerator;
         this.clock = clock;
         this.generatorVersion = generatorVersion;
+        this.catalogOverrides = catalogOverrides == null ? Map::of : catalogOverrides;
     }
 
     /** Outcome of one resolution run. {@code plan} is present only when nothing is blocked. */
@@ -1490,11 +1513,14 @@ public class Resolver {
     }
 
     private CompatibilityCatalog activeCatalog() {
-        return compatibilityRepository
+        CompatibilityCatalog catalog = compatibilityRepository
                 .findActive()
                 .map(stored ->
                         dev.forgex.core.catalog.CatalogParsers.parseCompatibility(Json.parseJson(stored.contentJson())))
                 .orElseThrow(() ->
                         new ForgeXException(ApiErrorCode.INTERNAL_ERROR, "No active compatibility catalog is loaded."));
+        // V2.0 organization baseline: settings-level artifact version overrides are applied on top
+        // of the stored catalog (unknown keys are ignored).
+        return dev.forgex.core.catalog.CompatibilityCatalogOverrides.apply(catalog, catalogOverrides.get());
     }
 }

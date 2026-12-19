@@ -264,6 +264,7 @@ public class PlatformConfiguration {
             dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
             dev.forgex.core.catalog.ports.CapabilityDefinitionRepository capabilityDefinitionRepository,
             dev.forgex.core.catalog.ports.CompatibilityCatalogRepository compatibilityCatalogRepository,
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
             dev.forgex.common.id.IdGenerator idGenerator,
             java.time.Clock clock,
             ForgeXProperties properties) {
@@ -274,7 +275,8 @@ public class PlatformConfiguration {
                 compatibilityCatalogRepository,
                 idGenerator,
                 clock,
-                properties.getPlatform().getGeneratorVersion());
+                properties.getPlatform().getGeneratorVersion(),
+                () -> platformSettingRepository.findAll());
     }
 
     @Bean
