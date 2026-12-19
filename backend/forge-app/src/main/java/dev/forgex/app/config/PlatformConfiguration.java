@@ -305,6 +305,16 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.generation.DirectoryWriteService directoryWriteService(
+            dev.forgex.core.generation.GenerationJobService generationJobService,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.generation.DirectoryWriteService(
+                generationJobService, auditEventRepository, idGenerator, clock);
+    }
+
+    @Bean
     public dev.forgex.storage.FileSystemGeneratedArtifactStore generatedArtifactStore(
             dev.forgex.storage.StorageLayout storageLayout, dev.forgex.common.id.IdGenerator idGenerator) {
         return new dev.forgex.storage.FileSystemGeneratedArtifactStore(storageLayout, idGenerator);

@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -46,6 +47,8 @@ public class GenerationJobController {
     private final PlanSnapshotRepository snapshotRepository;
     private final GeneratedArtifactRepository artifactRepository;
     private final ObjectMapper objectMapper;
+    private final dev.forgex.core.generation.DirectoryWriteService directoryWriteService;
+    private final String runtimeMode;
 
     public GenerationJobController(
             GenerationJobService jobService,
@@ -53,13 +56,17 @@ public class GenerationJobController {
             GenerationJobRepository jobRepository,
             PlanSnapshotRepository snapshotRepository,
             GeneratedArtifactRepository artifactRepository,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            dev.forgex.core.generation.DirectoryWriteService directoryWriteService,
+            @org.springframework.beans.factory.annotation.Value("${forgex.runtime.mode:local}") String runtimeMode) {
         this.jobService = jobService;
         this.specValidator = specValidator;
         this.jobRepository = jobRepository;
         this.snapshotRepository = snapshotRepository;
         this.artifactRepository = artifactRepository;
         this.objectMapper = objectMapper;
+        this.directoryWriteService = directoryWriteService;
+        this.runtimeMode = runtimeMode;
     }
 
     public record CreateRequestDto(JsonNode spec, List<String> acknowledgedWarnings, String clientRequestId) {}
@@ -69,6 +76,11 @@ public class GenerationJobController {
 
     public record RegenerateDto(
             String mode, String status, JsonNode diff, JobDto job, List<DiagnosticDto> diagnostics) {}
+
+    /** Local-directory write requests (V1.3, local runtime mode). */
+    public record WritePreviewRequestDto(String directory) {}
+
+    public record WriteRequestDto(String directory, Map<String, String> decisions) {}
 
     public record JobDto(
             String id,
@@ -194,6 +206,52 @@ public class GenerationJobController {
                 result.diagnostics().stream().map(this::toDiagnostic).toList();
         return ApiEnvelope.ok(
                 new RegenerateDto(result.mode(), result.status(), diff, job, diagnostics), TraceContext.from(request));
+    }
+
+    @PostMapping("/{generationId}/write/preview")
+    @Operation(
+            summary = "Preflight a local-directory write (local runtime mode)",
+            description = "Compares the generated artifact with the target directory and reports NEW/UNCHANGED/CONFLICT"
+                    + " per file without writing anything (V1.3). The target must be an existing absolute"
+                    + " directory.")
+    public ApiEnvelope<JsonNode> writePreview(
+            @PathVariable String generationId,
+            @RequestBody(required = false) WritePreviewRequestDto body,
+            HttpServletRequest request) {
+        requireLocalMode();
+        requireValidJobId(generationId);
+        var preview = directoryWriteService.preview(generationId, body == null ? null : body.directory());
+        return ApiEnvelope.ok(objectMapper.valueToTree(preview), TraceContext.from(request));
+    }
+
+    @PostMapping("/{generationId}/write")
+    @Operation(
+            summary = "Write the generated project into a local directory (local runtime mode)",
+            description =
+                    "Executes the preflighted write. Every CONFLICT file needs an explicit overwrite/skip decision;"
+                            + " overwrites are backed up under .forgex-backup/<jobId>-<timestamp>/ first, so every"
+                            + " overwrite is reversible (V1.3).")
+    public ApiEnvelope<JsonNode> writeToDirectory(
+            @PathVariable String generationId,
+            @RequestBody(required = false) WriteRequestDto body,
+            HttpServletRequest request) {
+        requireLocalMode();
+        requireValidJobId(generationId);
+        if (body == null || body.directory() == null) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A target directory is required.");
+        }
+        var outcome = directoryWriteService.write(
+                generationId, body.directory(), body.decisions(), "local-operator", TraceContext.from(request));
+        return ApiEnvelope.ok(objectMapper.valueToTree(outcome), TraceContext.from(request));
+    }
+
+    private void requireLocalMode() {
+        if (!"local".equalsIgnoreCase(runtimeMode)) {
+            throw new ForgeXException(
+                    ApiErrorCode.FORBIDDEN,
+                    "Writing to local directories requires local runtime mode; the authenticated local agent ships"
+                            + " in a later release.");
+        }
     }
 
     @GetMapping("/{generationId}/compare/{otherGenerationId}")

@@ -3,6 +3,37 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 34: Local Directory Writes (V1.3 core)
+
+### Backend — preflighted, reversible writes into a user-selected directory
+
+- `DirectoryWriteService` (core) implements the V1.3 safety rules without any transport
+  assumptions: the target must be an **existing absolute directory** (the filesystem root is
+  rejected), every archive entry is path-checked to stay inside it (no `..`, no absolute entries,
+  no escapes after normalization), and files are compared byte-wise against the target before
+  anything happens.
+- Two-phase API for local runtime mode: `POST /generations/{id}/write/preview` reports
+  `NEW`/`UNCHANGED`/`CONFLICT` per file (writing nothing); `POST /generations/{id}/write` executes
+  with an explicit per-file decision map — every `CONFLICT` needs `overwrite` or `skip`
+  (`CONFLICT` 409 otherwise), unknown decision paths/values fail validation up front, and every
+  overwrite is **backed up first** under `<target>/.forgex-backup/<jobId>-<timestamp>/` so it is
+  reversible. Unchanged files are never touched. Server mode rejects the endpoints with `FORBIDDEN`
+  (the authenticated local agent ships in a later release); writes are audited.
+- This is the V1.3 exit-criteria core: "agent cannot write outside approved workspace" (boundary
+  checks) and "every overwrite is previewed and reversible" (preflight + decisions + backups).
+
+### Tests
+
+- `DirectoryWriteIntegrationTest`: NEW-only preflight with nothing written, conflict detection
+  after a local edit, rejection of a conflicted write without decisions, overwrite with a backup
+  containing the previous content, skip leaving the file untouched, and rejection of relative /
+  nonexistent targets and unknown decision paths.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 252 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 92, repository 26, storage 7, api 10, app 90, cli 15, contract 12).
+
 ## 1.2.1 — 2026-12-19
 
 V1.2 completion release (Sprints 31–33): the `database-migration` and `crud-scaffolding`
