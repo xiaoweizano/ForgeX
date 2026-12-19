@@ -66,7 +66,8 @@ class ServerModeGuardFilterTest {
                 "0.1.0-SNAPSHOT",
                 false,
                 BuildVerificationIsolation.DISABLED);
-        return new ServerModeGuardFilter(metadata, properties, objectMapper);
+        return new ServerModeGuardFilter(
+                metadata, properties, new dev.forgex.api.security.ServerAuthState(), objectMapper);
     }
 
     private MockHttpServletResponse invoke(ServerModeGuardFilter filter, String method, String path) throws Exception {

@@ -31,10 +31,15 @@ public class SessionStore {
         this.ttl = Duration.ofHours(Math.max(1, properties.getSessionTtlHours()));
     }
 
-    public Session create() {
+    public Session create(String userId, String username, String role) {
         pruneExpired();
-        Session session =
-                new Session(randomToken(), randomToken(), clock.instant().plus(ttl));
+        Session session = new Session(
+                randomToken(),
+                randomToken(),
+                userId,
+                username,
+                role,
+                clock.instant().plus(ttl));
         sessions.put(session.id(), session);
         return session;
     }
@@ -61,6 +66,13 @@ public class SessionStore {
         }
     }
 
+    /** Ends every session of one user (account disabled, password reset, role change). */
+    public void invalidateByUser(String userId) {
+        if (userId != null) {
+            sessions.entrySet().removeIf(entry -> userId.equals(entry.getValue().userId()));
+        }
+    }
+
     public Duration ttl() {
         return ttl;
     }
@@ -76,6 +88,7 @@ public class SessionStore {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    /** One administrator session: opaque id, CSRF token and expiry. */
-    public record Session(String id, String csrfToken, Instant expiresAt) {}
+    /** One user session: opaque id, CSRF token, identity snapshot and expiry. */
+    public record Session(
+            String id, String csrfToken, String userId, String username, String role, Instant expiresAt) {}
 }

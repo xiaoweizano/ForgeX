@@ -32,12 +32,17 @@ public class ServerModeGuardFilter extends OncePerRequestFilter {
 
     private final PlatformMetadata metadata;
     private final ForgeXSecurityProperties securityProperties;
+    private final dev.forgex.api.security.ServerAuthState authState;
     private final ObjectMapper objectMapper;
 
     public ServerModeGuardFilter(
-            PlatformMetadata metadata, ForgeXSecurityProperties securityProperties, ObjectMapper objectMapper) {
+            PlatformMetadata metadata,
+            ForgeXSecurityProperties securityProperties,
+            dev.forgex.api.security.ServerAuthState authState,
+            ObjectMapper objectMapper) {
         this.metadata = metadata;
         this.securityProperties = securityProperties;
+        this.authState = authState;
         this.objectMapper = objectMapper;
     }
 
@@ -61,8 +66,9 @@ public class ServerModeGuardFilter extends OncePerRequestFilter {
         if (metadata.runtimeMode() != RuntimeMode.SERVER || securityProperties.isAllowUnauthenticatedServerMode()) {
             return false;
         }
-        // Once credentials are configured, AuthenticationFilter owns the server-mode gate.
-        if (securityProperties.authenticationConfigured()) {
+        // Once authentication is active (configured credentials or database accounts), the
+        // AuthenticationFilter owns the server-mode gate.
+        if (authState.isEnabled()) {
             return false;
         }
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {

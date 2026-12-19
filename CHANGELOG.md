@@ -3,6 +3,44 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 41: Account Database and Authentication Migration (V2.0)
+
+### Backend — database-backed accounts (ADR-026)
+
+- Migration V004 (SQLite + PostgreSQL): a single-row `organization` table and `app_user` (ULID,
+  org, unique username, PBKDF2 hash, display name, `ADMIN`/`MEMBER` role, `ACTIVE`/`DISABLED`
+  status). The database is authoritative for authentication from now on.
+- The legacy `forgex.security.admin-*` configuration became a **bootstrap** input: on server start
+  with an empty user table it creates the first ADMIN (logged once); afterwards it is ignored. A
+  server with neither accounts nor credentials still fails closed with `SERVER_MODE_NOT_READY`
+  (decided at startup via `ServerAuthState`, keeping the guard semantics intact).
+- `UserService`: account creation with a 10-character password policy and username rules, updates
+  that refuse to remove the last active administrator, password resets, and idempotent bootstrap.
+  Sessions snapshot the user identity/role; role or status changes and password resets invalidate
+  the affected user's sessions immediately (`SessionStore.invalidateByUser`).
+- `POST/GET /api/v1/users`, `PUT /api/v1/users/{id}` and `POST /api/v1/users/{id}/password`
+  (administrator-only, enforced from the authenticated role; every change audited). Bearer API
+  tokens act as administrators (backend integrations).
+- `GET /api/v1/auth/session` now reports the account's username and role.
+
+### Tests
+
+- `UserServiceTest` (core): hashed creation, validation/unique usernames, last-administrator
+  protection, password reset, bootstrap-once behavior.
+- `UserManagementApiIntegrationTest` (server mode with bootstrap credentials): admin creates a
+  member, the member signs in but is denied administration (403), disabling the member ends their
+  session and blocks login with the disabled message, and demoting the last admin conflicts.
+- Existing `ServerAuthenticationIntegrationTest` and `ServerModeGuardIntegrationTest` pass
+  unchanged against the database-backed flow.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 279 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 100, repository 26, storage 7, api 10, app 96, cli 19, agent 9, contract 12;
+  migration tests now cover V004).
+- Note: the PostgreSQL migration ships with the same dialect coverage as V001–V003; a live
+  PostgreSQL run still requires a Docker host (Testcontainers suite skipped locally, as before).
+
 ## 1.4.0 — 2026-12-19
 
 Server-mode authentication release (Sprints 39–40): the platform can now run as an authenticated

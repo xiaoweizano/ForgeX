@@ -91,7 +91,7 @@ class SystemApiIntegrationTest {
                 .andExpect(jsonPath("$.data.manifestSchemaVersion").value("1"))
                 .andExpect(jsonPath("$.data.catalogVersion").value("2026.12.2"))
                 .andExpect(jsonPath("$.data.database.dialect").value("sqlite"))
-                .andExpect(jsonPath("$.data.database.schemaVersion").value("003"))
+                .andExpect(jsonPath("$.data.database.schemaVersion").value("004"))
                 .andExpect(jsonPath("$.data.database.status").value("UP"))
                 .andExpect(jsonPath("$.data.storage.kind").value("filesystem"))
                 .andExpect(jsonPath("$.data.storage.writable").value(true))

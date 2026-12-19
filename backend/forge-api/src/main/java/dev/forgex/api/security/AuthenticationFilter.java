@@ -38,18 +38,28 @@ public class AuthenticationFilter extends OncePerRequestFilter {
     private static final String LOGIN_PATH = "/api/v1/auth/login";
     private static final Set<String> STATE_CHANGING = Set.of("POST", "PUT", "DELETE", "PATCH");
 
+    /** Request attribute holding the authenticated user's id. */
+    public static final String ATTR_USER_ID = "forgex.auth.userId";
+    /** Request attribute holding the authenticated username (or "api-token" for bearer clients). */
+    public static final String ATTR_USERNAME = "forgex.auth.username";
+    /** Request attribute holding the authenticated role (ADMIN or MEMBER). */
+    public static final String ATTR_ROLE = "forgex.auth.role";
+
     private final PlatformMetadata metadata;
     private final ForgeXSecurityProperties properties;
+    private final ServerAuthState authState;
     private final SessionStore sessions;
     private final ObjectMapper objectMapper;
 
     public AuthenticationFilter(
             PlatformMetadata metadata,
             ForgeXSecurityProperties properties,
+            ServerAuthState authState,
             SessionStore sessions,
             ObjectMapper objectMapper) {
         this.metadata = metadata;
         this.properties = properties;
+        this.authState = authState;
         this.sessions = sessions;
         this.objectMapper = objectMapper;
     }
@@ -59,7 +69,7 @@ public class AuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         if (metadata.runtimeMode() != RuntimeMode.SERVER
                 || properties.isAllowUnauthenticatedServerMode()
-                || !properties.authenticationConfigured()) {
+                || !authState.isEnabled()) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -74,6 +84,10 @@ public class AuthenticationFilter extends OncePerRequestFilter {
         }
 
         if (bearerAuthorized(request)) {
+            // Static API tokens act as full administrators (backend integrations, ADR-026).
+            request.setAttribute(ATTR_USER_ID, "api-token");
+            request.setAttribute(ATTR_USERNAME, "api-token");
+            request.setAttribute(ATTR_ROLE, "ADMIN");
             filterChain.doFilter(request, response);
             return;
         }
@@ -96,6 +110,9 @@ public class AuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
         }
+        request.setAttribute(ATTR_USER_ID, session.userId());
+        request.setAttribute(ATTR_USERNAME, session.username());
+        request.setAttribute(ATTR_ROLE, session.role());
         filterChain.doFilter(request, response);
     }
 

@@ -41,7 +41,7 @@ public class AuthController {
 
     public record LoginResponse(String username, String csrfToken) {}
 
-    public record SessionResponse(boolean authenticated, String username, String csrfToken) {}
+    public record SessionResponse(boolean authenticated, String username, String role, String csrfToken) {}
 
     @PostMapping("/login")
     @Operation(summary = "Log in as the administrator and start a UI session")
@@ -68,10 +68,11 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    @Operation(summary = "End the current UI session")
+    @Operation(summary = "End the current session")
     public ApiEnvelope<Object> logout(HttpServletRequest request, HttpServletResponse response) {
         String sessionId = AuthenticationFilter.sessionId(request);
-        authService.logout(sessionId, TraceContext.from(request));
+        SessionStore.Session session = sessions.find(sessionId);
+        authService.logout(sessionId, session == null ? null : session.username(), TraceContext.from(request));
         ResponseCookie cookie = ResponseCookie.from(SessionStore.COOKIE_NAME, "")
                 .httpOnly(true)
                 .sameSite("Strict")
@@ -91,7 +92,7 @@ public class AuthController {
             throw new ForgeXException(ApiErrorCode.UNAUTHORIZED, "No active session.");
         }
         return ApiEnvelope.ok(
-                new SessionResponse(true, properties.getAdminUsername(), session.csrfToken()),
+                new SessionResponse(true, session.username(), session.role(), session.csrfToken()),
                 TraceContext.from(request));
     }
 }

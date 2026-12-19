@@ -305,6 +305,14 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.users.UserService userService(
+            dev.forgex.core.users.ports.UserRepository userRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.users.UserService(userRepository, idGenerator, clock);
+    }
+
+    @Bean
     public dev.forgex.core.generation.DirectoryWriteService directoryWriteService(
             dev.forgex.core.generation.GenerationJobService generationJobService,
             dev.forgex.core.audit.AuditEventRepository auditEventRepository,
