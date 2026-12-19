@@ -62,7 +62,7 @@ Spring Initializr。
 | Sprint 38 — CLI-to-agent 写入 | **已实现。** `forge-cli write` 通过运行中的本地 agent 写入已下载的制品：先预检（冲突未决策时退出码 1 并打印重跑所需的 `--decisions` 行），`--preview` 不写任何内容，`--json` 供脚本使用。测试对真实 agent 端到端驱动。
 | Sprint 39 — server 模式认证（V2.0 基础） | **已实现。** 按 ADR-017 的单管理员认证：`forge-cli hash-password` 生成 PBKDF2 凭据、HttpOnly 会话 cookie + CSRF 双提交、静态 bearer API token、登录限速、登录审计——未配置凭据的 server 保持 `SERVER_MODE_NOT_READY` fail-closed。 |
 | Sprint 40 — 登录 UI 与会话 | **已实现。** `/login` 页面 + auth store（local 模式免登录；server 模式探测会话或说明未配置凭据）、状态变更请求自动附加 CSRF、401 触发重登并保留原路径、侧栏会话卡与受 CSRF 保护的登出。对真实 server 模式 jar 做了全链路冒烟。 |
-| 发布 | **已发布 v1.2.0、v1.2.1 与 v1.3.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
+| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0 与 v1.4.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：
 

@@ -94,7 +94,7 @@
 
 ## Release checklist
 
-Status as of the 1.3.0 release (2026-12-19):
+Status as of the 1.4.0 release (2026-12-19):
 
 - [x] All tests pass in clean CI. *(Local `./mvnw clean verify`: 264 tests green; frontend vitest 70 green. Hosted CI pending repository setup.)*
 - [x] Generated sample projects build. *(Smoke builds 2026-12-18: java-basic, spring-boot-web-sa-token, spring-boot-enterprise, spring-boot-mybatis-sa-token-rbac, spring-boot-enterprise-flyway, spring-boot-web-jpa-crud — all Maven BUILD SUCCESS; spring-boot-web-gradle — Gradle 8.14.2 BUILD SUCCESSFUL.)*

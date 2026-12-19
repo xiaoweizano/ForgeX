@@ -171,6 +171,32 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - The OpenAPI draft in `specs/openapi/forgex-v1.yaml` is the frozen contract draft for Sprint 0. Additive changes are allowed within v1; breaking changes require `/api/v2`.
 - Validation is authoritative on the server; UI validation is advisory.
 
+## ADR-026: Team accounts, organization and roles (V2.0)
+**Status:** Accepted — implemented incrementally in Sprints 41+  
+- **One organization per server instance.** A single-row `organization` table gives the schema room
+  to grow (multi-organization stays out of V2.0 scope) while behavior remains one shared workspace.
+- **Users live in the database.** `app_user` (ULID id, org id, unique username, PBKDF2 password
+  hash, display name, role, ACTIVE/DISABLED status). The legacy single-administrator configuration
+  (`forgex.security.admin-*`) becomes a **bootstrap** input only: on first server start with an
+  empty user table it creates one ADMIN account; afterwards the database is authoritative and the
+  configuration may be removed. A server with neither users nor bootstrap credentials keeps failing
+  closed (`SERVER_MODE_NOT_READY`).
+- **Two roles in V2.0.** ADMIN: catalog administration (package import/enable/disable/rollback/
+  delete), user management and settings. MEMBER: read the catalog, resolve/generate/download
+  projects, manage their own profiles and view team history. Authorization is enforced server-side
+  per endpoint; the UI hides actions but never decides access.
+- **Ownership and team history.** Authenticated requests record the acting user: generation jobs
+  gain `created_by` and profiles gain `owner_id` (MEMBER sees only their own profiles; ADMIN sees
+  all; generation history is shared within the organization). Local mode keeps operating as today
+  (no accounts, operator-only writes).
+- **Package publication stays approval-based** (ADR-014): imports arrive disabled + untrusted, and
+  only an ADMIN may enable — that remains the V2.0 review/approval workflow; no separate approval
+  queue is introduced until organizations can have multiple administrators with varying policies.
+- **Sessions belong to users.** The in-memory session store keys sessions by user id; disabling a
+  user invalidates their sessions immediately. Server mode remains PostgreSQL-first; SQLite stays
+  the local-mode database. Migrations ship in both dialects and are covered by the existing
+  migration tests.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

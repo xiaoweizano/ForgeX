@@ -3,7 +3,23 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 40: Sign-in UI and Session Handling
+## 1.4.0 — 2026-12-19
+
+Server-mode authentication release (Sprints 39–40): the platform can now run as an authenticated
+single-administrator server (ADR-017) — PBKDF2 credentials, session login with CSRF double-submit,
+bearer API tokens and login rate limiting on the backend, plus a sign-in page and full session
+handling in the UI. Unconfigured servers keep failing closed with `SERVER_MODE_NOT_READY`. This is
+the foundation for the V2.0 team platform. Details in Sprints 39–40 below.
+
+### Release verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: 272 tests green**; frontend vitest 81 tests, build and lint
+  clean.
+- **Server-mode process smoke**: real jar with configured credentials — health public, unauth 401,
+  login issuing cookie + CSRF, CSRF-missing writes 403, CSRF-valid writes passing the filter,
+  logout then 401.
+
+## Sprint 40: Sign-in UI and Session Handling
 
 ### Frontend — server-mode login and credential plumbing
 
@@ -33,7 +49,7 @@ packages have independent versions.
 - **Frontend: vitest 81 tests passed (18 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
   clean.** (No backend changes in this sprint.)
 
-## Unreleased — Sprint 39: Server-Mode Authentication (V2.0 foundation)
+## Sprint 39: Server-Mode Authentication (V2.0 foundation)
 
 ### Backend — single-administrator authentication (ADR-017)
 
