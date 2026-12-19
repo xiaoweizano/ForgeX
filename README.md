@@ -65,7 +65,7 @@ Java scaffold and not a Spring Initializr clone.
 | Sprint 41 — account database | **Implemented.** ADR-026 foundations: `organization` + `app_user` tables (V004, both dialects), legacy admin config as first-start bootstrap, database-backed login with role snapshots, immediate session invalidation on disable/reset, last-admin protection, and administrator-only `/api/v1/users` management with auditing. |
 | Sprint 42 — role enforcement and ownership | **Implemented.** `AuthorizationFilter` enforces the ADMIN/MEMBER matrix (packages, users, settings writes are administrator-only; catalog reads and generation stay open); profiles carry `owner_id` (V005) so members see only their own; generation jobs record the authenticated actor. |
 | Sprint 43 — user management UI | **Implemented.** `/users` page for administrators (list/create/role toggle/disable/reset password with inline error surfacing) and role-aware navigation: the Users entry and session role show only for administrators, members see an explicit notice. |
-| Releases | **v1.2.0, v1.2.1, v1.3.0 and v1.4.0 cut** (V1 core + V1.1 tooling + V1.2 lifecycle + V1.3 local writes and agent, catalog 2026.12.2). Remaining release-management items: Docker clean-install validation on a Docker host and a database migration rollback drill (see `roadmap/RELEASE_PLAN.md`).
+| Releases | **v1.2.0, v1.2.1, v1.3.0, v1.4.0 and v1.5.0 cut** (V1 core + V1.1 tooling + V1.2 lifecycle + V1.3 local writes and agent, catalog 2026.12.2). Remaining release-management items: Docker clean-install validation on a Docker host and a database migration rollback drill (see `roadmap/RELEASE_PLAN.md`).
 
 What runs today:
 

@@ -3,7 +3,22 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 43: User Management UI and Role-Aware Navigation
+## 1.5.0 — 2026-12-19
+
+Team accounts and roles release (Sprints 41–43) — the V2.0 team foundation. Users now live in the
+database (`app_user`, `organization`), the legacy admin configuration only bootstraps the first
+administrator, two roles are enforced across the API surface (ADMIN manages the catalog, accounts
+and settings; MEMBER generates with owned profiles), and administrators manage accounts from the
+UI. Details in Sprints 41–43 below.
+
+### Release verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: 280 tests green** (migrations V004/V005 in both dialects);
+  **frontend vitest 86 tests, build and lint clean.**
+- Role enforcement, profile ownership and the last-administrator guard are covered end to end in
+  `UserManagementApiIntegrationTest`; the server-mode login smoke from 1.4.0 still holds.
+
+## Sprint 43: User Management UI and Role-Aware Navigation
 
 ### Frontend — account administration page
 
@@ -23,7 +38,7 @@ packages have independent versions.
 - Frontend: vitest 86 tests passed (19 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
   clean. (No backend changes in this sprint.)
 
-## Unreleased — Sprint 42: Role Enforcement and Profile Ownership (V2.0)
+## Sprint 42: Role Enforcement and Profile Ownership (V2.0)
 
 ### Backend — administrator/member authorization matrix (ADR-026)
 
@@ -51,7 +66,7 @@ packages have independent versions.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS, 280 tests, 0 failures, 0 errors, 2 skipped**
   (forge-core 100, repository 26, storage 7, api 10, app 97, cli 19, agent 9, contract 12).
 
-## Unreleased — Sprint 41: Account Database and Authentication Migration (V2.0)
+## Sprint 41: Account Database and Authentication Migration (V2.0)
 
 ### Backend — database-backed accounts (ADR-026)
 
