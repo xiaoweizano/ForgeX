@@ -3,6 +3,34 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 44: Audit Log API and UI (V2.0)
+
+### Backend — administrator-only audit log read API
+
+- `GET /api/v1/audit` (administrator-only, enforced by the role filter): paged audit events newest
+  first with a free-text `q` (case-insensitive over event type, actor, subject and trace id) plus
+  exact `eventType` and `actor` filters. Implemented in SQL on both dialects via
+  `AuditEventRepository.list`; the append-only write path is unchanged.
+
+### Frontend — `/audit` page
+
+- Administrator-only page with search and exact-filter inputs, paging, event/actor/subject/trace
+  columns and role gating (members see an explicit notice and no request is made); sidebar gains an
+  **Audit Log** entry for administrators.
+
+### Tests
+
+- `AuditLogApiIntegrationTest`: events produced by a failed login and an account creation are
+  listed, filtered by exact event type and by free-text, and members receive 403.
+- `AuditView.spec.ts`: list rendering, search argument assertions (query + exact event type),
+  error surfacing and non-administrator gating.
+- Frontend: vitest 89 tests passed (20 files), build and lint clean.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 281 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 100, repository 26, storage 7, api 10, app 98, cli 19, agent 9, contract 12).
+
 ## 1.5.0 — 2026-12-19
 
 Team accounts and roles release (Sprints 41–43) — the V2.0 team foundation. Users now live in the

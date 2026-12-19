@@ -12,6 +12,7 @@ import {
   Refresh,
   Setting,
   UserFilled,
+  Tickets,
 } from '@element-plus/icons-vue'
 import type { Component as VueComponent } from 'vue'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -148,6 +149,16 @@ function refresh(): void {
         >
           <el-icon :size="17"><UserFilled /></el-icon>
           <span>Users</span>
+        </RouterLink>
+        <RouterLink
+          v-if="auth.isAdmin"
+          to="/audit"
+          class="nav-link"
+          :class="{ active: route.path === '/audit' }"
+          :aria-current="route.path === '/audit' ? 'page' : undefined"
+        >
+          <el-icon :size="17"><Tickets /></el-icon>
+          <span>Audit Log</span>
         </RouterLink>
       </nav>
 

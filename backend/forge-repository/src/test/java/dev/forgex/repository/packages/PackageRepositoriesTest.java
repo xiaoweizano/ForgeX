@@ -48,7 +48,7 @@ class PackageRepositoriesTest {
         providers = new JdbcProviderPackageRepository(dataSource, DatabaseDialect.SQLITE);
         installation = new JdbcPackageInstallation(dataSource, DatabaseDialect.SQLITE);
         files = new JdbcPackageFileRepository(dataSource);
-        audit = new JdbcAuditEventRepository(dataSource);
+        audit = new JdbcAuditEventRepository(dataSource, DatabaseDialect.SQLITE);
         sources = new JdbcPackageSourceRepository(dataSource);
     }
 

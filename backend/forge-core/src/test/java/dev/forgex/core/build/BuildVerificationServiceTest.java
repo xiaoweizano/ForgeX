@@ -296,5 +296,11 @@ class BuildVerificationServiceTest {
         public void append(AuditEvent event) {
             events.add(event);
         }
+
+        @Override
+        public dev.forgex.core.shared.Page<AuditEvent> list(
+                dev.forgex.core.shared.PageRequest request, String q, String eventType, String actor) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

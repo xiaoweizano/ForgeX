@@ -135,7 +135,16 @@ class GitPackageImportServiceTest {
                 },
                 null,
                 null,
-                event -> {},
+                new dev.forgex.core.audit.AuditEventRepository() {
+                    @Override
+                    public void append(dev.forgex.core.audit.AuditEvent event) {}
+
+                    @Override
+                    public dev.forgex.core.shared.Page<dev.forgex.core.audit.AuditEvent> list(
+                            dev.forgex.core.shared.PageRequest request, String q, String eventType, String actor) {
+                        throw new UnsupportedOperationException();
+                    }
+                },
                 () -> "test-instance-id",
                 Clock.fixed(Instant.parse("2026-12-17T00:00:00Z"), ZoneOffset.UTC));
     }
