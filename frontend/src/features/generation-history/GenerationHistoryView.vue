@@ -8,8 +8,10 @@ import {
   getBuildVerification,
   getGenerationPreview,
   listGenerations,
+  previewDirectoryWrite,
   regenerateGeneration,
   verifyBuild,
+  writeGenerationToDirectory,
 } from '@/api/generation'
 import type {
   BuildVerification,
@@ -17,6 +19,8 @@ import type {
   GenerationJobStatus,
   GenerationPreview,
   RegenerateResult,
+  WriteOutcome,
+  WritePreview,
 } from '@/api/generation-types'
 import type { Page } from '@/api/catalog-types'
 import { formatBytes, formatDateTime } from '@/utils/format'
@@ -47,6 +51,14 @@ const regenerating = ref(false)
 const regenerateError = ref<string | null>(null)
 const confirmingRegeneration = ref(false)
 
+const writeDirectory = ref('')
+const writePreview = ref<WritePreview | null>(null)
+const writeDecisions = ref<Record<string, string>>({})
+const writeOutcome = ref<WriteOutcome | null>(null)
+const writeError = ref<string | null>(null)
+const previewingWrite = ref(false)
+const writingProject = ref(false)
+
 async function load(): Promise<void> {
   loading.value = true
   error.value = null
@@ -76,6 +88,11 @@ async function openPreview(job: GenerationJob): Promise<void> {
   verifyError.value = null
   regeneration.value = null
   regenerateError.value = null
+  writeDirectory.value = ''
+  writePreview.value = null
+  writeDecisions.value = {}
+  writeOutcome.value = null
+  writeError.value = null
   if (!job.previewAvailable) {
     return
   }
@@ -138,6 +155,66 @@ async function confirmRegeneration(): Promise<void> {
     regenerateError.value = apiError.message ?? 'The regeneration failed.'
   } finally {
     confirmingRegeneration.value = false
+  }
+}
+
+/* ---------- local-directory write (V1.3) ---------- */
+
+const writeConflicts = computed(
+  () => writePreview.value?.files.filter((file) => file.state === 'CONFLICT') ?? [],
+)
+const writeCounts = computed(() => {
+  const files = writePreview.value?.files ?? []
+  return {
+    total: files.length,
+    fresh: files.filter((file) => file.state === 'NEW').length,
+    unchanged: files.filter((file) => file.state === 'UNCHANGED').length,
+    conflicts: files.filter((file) => file.state === 'CONFLICT').length,
+  }
+})
+const writeReady = computed(
+  () =>
+    writePreview.value !== null &&
+    writeConflicts.value.every((file) => Boolean(writeDecisions.value[file.path])),
+)
+
+async function preflightWrite(): Promise<void> {
+  if (!selected.value || !writeDirectory.value.trim()) {
+    return
+  }
+  previewingWrite.value = true
+  writeError.value = null
+  writePreview.value = null
+  writeOutcome.value = null
+  writeDecisions.value = {}
+  try {
+    writePreview.value = await previewDirectoryWrite(selected.value.id, writeDirectory.value.trim())
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    writeError.value = apiError.message ?? 'The preflight failed.'
+  } finally {
+    previewingWrite.value = false
+  }
+}
+
+async function executeWrite(): Promise<void> {
+  if (!selected.value || !writeDirectory.value.trim()) {
+    return
+  }
+  writingProject.value = true
+  writeError.value = null
+  try {
+    writeOutcome.value = await writeGenerationToDirectory(
+      selected.value.id,
+      writeDirectory.value.trim(),
+      writeDecisions.value,
+    )
+    writePreview.value = null
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    writeError.value = apiError.message ?? 'Writing the project failed.'
+  } finally {
+    writingProject.value = false
   }
 }
 
@@ -411,6 +488,66 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
                 Confirm regenerate
               </el-button>
             </template>
+          </section>
+
+          <section v-if="selected.status === 'COMPLETED'" class="write-directory">
+            <div class="verification-heading">
+              <h4>Write to local directory</h4>
+            </div>
+            <p class="verification-note">
+              Local runtime mode only. Preflight reports new, unchanged and conflicting files
+              without writing anything; every conflict needs an explicit decision, and each
+              overwrite is backed up under <span class="fx-mono">.forgex-backup/</span> first, so it
+              is reversible.
+            </p>
+            <div class="write-row">
+              <input
+                v-model="writeDirectory"
+                class="write-input"
+                type="text"
+                placeholder="Existing absolute directory, e.g. D:\projects\my-app"
+                aria-label="Target directory for the generated project"
+                @keydown.enter="preflightWrite"
+              />
+              <el-button
+                plain
+                :loading="previewingWrite"
+                :disabled="!writeDirectory.trim()"
+                @click="preflightWrite"
+              >
+                Preflight
+              </el-button>
+            </div>
+            <p v-if="writeError" class="regenerate-error" role="alert">{{ writeError }}</p>
+            <template v-if="writePreview">
+              <p class="regenerate-note">
+                {{ writeCounts.total }} files · {{ writeCounts.fresh }} new ·
+                {{ writeCounts.unchanged }} unchanged ·
+                <strong>{{ writeCounts.conflicts }} conflict(s)</strong>
+              </p>
+              <ul v-if="writeConflicts.length" class="write-conflicts">
+                <li v-for="file in writeConflicts" :key="file.path" class="write-conflict">
+                  <span class="fx-mono write-path">{{ file.path }}</span>
+                  <select
+                    v-model="writeDecisions[file.path]"
+                    class="filter-select"
+                    :aria-label="`Decision for ${file.path}`"
+                  >
+                    <option value="">Choose…</option>
+                    <option value="overwrite">overwrite (backup first)</option>
+                    <option value="skip">skip</option>
+                  </select>
+                </li>
+              </ul>
+              <el-button type="primary" plain :loading="writingProject" :disabled="!writeReady" @click="executeWrite">
+                Write project
+              </el-button>
+            </template>
+            <p v-if="writeOutcome" class="regenerate-note ok-note" role="status">
+              Written {{ writeOutcome.written.length }} · unchanged
+              {{ writeOutcome.unchanged.length }} · skipped {{ writeOutcome.skipped.length }} ·
+              backed up {{ writeOutcome.backedUp.length }} to {{ writeOutcome.directory }}
+            </p>
           </section>
 
           <section v-if="selected.status === 'COMPLETED'" class="verification">
@@ -828,6 +965,65 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
   list-style: none;
   font-size: 11px;
   color: var(--fx-ink-soft);
+}
+
+.write-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.write-directory {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.write-input {
+  flex: 1 1 280px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-surface-muted);
+  font: inherit;
+  color: inherit;
+}
+
+.write-input:focus-visible {
+  outline: 2px solid var(--fx-ember);
+  outline-offset: 1px;
+}
+
+.write-conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.write-conflict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--fx-line);
+  border-radius: 8px;
+  background: var(--fx-surface-muted);
+}
+
+.write-path {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.ok-note {
+  color: var(--fx-moss);
 }
 
 .verification-meta {

@@ -15,6 +15,8 @@ vi.mock('@/api/generation', () => ({
   verifyBuild: vi.fn(),
   getBuildVerification: vi.fn(),
   downloadGeneration: vi.fn((id: string) => `/api/v1/generations/${id}/download`),
+  previewDirectoryWrite: vi.fn(),
+  writeGenerationToDirectory: vi.fn(),
 }))
 
 const api = vi.mocked(generationApi)
@@ -208,5 +210,59 @@ describe('GenerationHistoryView', () => {
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Generation history is unavailable')
+  })
+
+  it('preflights a directory write, requires conflict decisions and executes it', async () => {
+    api.listGenerations.mockResolvedValue({
+      items: [completedJob],
+      page: { number: 1, size: 20, totalItems: 1, totalPages: 1 },
+    })
+    api.getGenerationPreview.mockResolvedValue(preview)
+    api.previewDirectoryWrite.mockResolvedValue({
+      directory: 'D:/projects/demo',
+      files: [
+        { path: 'pom.xml', state: 'NEW', existingBytes: 0 },
+        { path: 'src/main/java/com/acme/demo/Application.java', state: 'CONFLICT', existingBytes: 120 },
+      ],
+    })
+    api.writeGenerationToDirectory.mockResolvedValue({
+      directory: 'D:/projects/demo',
+      written: ['pom.xml', 'src/main/java/com/acme/demo/Application.java'],
+      unchanged: [],
+      skipped: [],
+      backedUp: ['src/main/java/com/acme/demo/Application.java'],
+    })
+
+    const wrapper = mountHistory()
+    await flushPromises()
+    await wrapper.find('tbody tr').trigger('click')
+    await flushPromises()
+
+    await wrapper
+      .find('input[aria-label="Target directory for the generated project"]')
+      .setValue('D:/projects/demo')
+    await wrapper.findAll('button').find((button) => button.text() === 'Preflight')!.trigger('click')
+    await flushPromises()
+
+    expect(api.previewDirectoryWrite).toHaveBeenCalledWith(completedJob.id, 'D:/projects/demo')
+    expect(wrapper.text()).toContain('2 files')
+    expect(wrapper.text()).toContain('1 conflict(s)')
+
+    // The write button stays disabled until every conflict is decided.
+    const writeButton = wrapper.findAll('button').find((button) => button.text() === 'Write project')!
+    expect(writeButton.attributes('disabled')).toBeDefined()
+
+    const decision = wrapper.find('select[aria-label="Decision for src/main/java/com/acme/demo/Application.java"]')
+    await decision.setValue('overwrite')
+    expect(writeButton.attributes('disabled')).toBeUndefined()
+
+    await writeButton.trigger('click')
+    await flushPromises()
+
+    expect(api.writeGenerationToDirectory).toHaveBeenCalledWith(completedJob.id, 'D:/projects/demo', {
+      'src/main/java/com/acme/demo/Application.java': 'overwrite',
+    })
+    expect(wrapper.text()).toContain('Written 2')
+    expect(wrapper.text()).toContain('backed up 1')
   })
 })

@@ -171,3 +171,24 @@ export interface RegenerateResult {
   job: GenerationJob | null
   diagnostics: GenerationDiagnostic[]
 }
+
+/** V1.3 local-directory write preflight: NEW / UNCHANGED / CONFLICT per file. */
+export interface WritePreviewEntry {
+  path: string
+  state: 'NEW' | 'UNCHANGED' | 'CONFLICT'
+  existingBytes: number
+}
+
+export interface WritePreview {
+  directory: string
+  files: WritePreviewEntry[]
+}
+
+/** V1.3 local-directory write result; overwrites are backed up under .forgex-backup/. */
+export interface WriteOutcome {
+  directory: string
+  written: string[]
+  unchanged: string[]
+  skipped: string[]
+  backedUp: string[]
+}

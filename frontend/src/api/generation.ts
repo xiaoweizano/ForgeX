@@ -7,6 +7,8 @@ import type {
   GenerationJobStatus,
   RegenerateResult,
   ResolutionResult,
+  WriteOutcome,
+  WritePreview,
 } from './generation-types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
@@ -109,4 +111,27 @@ export function regenerateGeneration(
       body: JSON.stringify({ confirmed, clientRequestId }),
     },
   )
+}
+
+/** Preflight a local-directory write (local runtime mode): reports conflicts, writes nothing. */
+export function previewDirectoryWrite(id: string, directory: string): Promise<WritePreview> {
+  return apiRequest<WritePreview>(
+    `/api/v1/generations/${encodeURIComponent(id)}/write/preview`,
+    { method: 'POST', body: JSON.stringify({ directory }) },
+  )
+}
+
+/**
+ * Executes the local-directory write. Every CONFLICT file needs an `overwrite` or `skip` decision;
+ * overwrites are backed up first (V1.3).
+ */
+export function writeGenerationToDirectory(
+  id: string,
+  directory: string,
+  decisions: Record<string, string>,
+): Promise<WriteOutcome> {
+  return apiRequest<WriteOutcome>(`/api/v1/generations/${encodeURIComponent(id)}/write`, {
+    method: 'POST',
+    body: JSON.stringify({ directory, decisions }),
+  })
 }

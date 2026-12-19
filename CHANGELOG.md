@@ -3,7 +3,28 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 34: Local Directory Writes (V1.3 core)
+## Unreleased — Sprint 35: Local Write UI Flow
+
+### Frontend — write a completed generation into a local directory
+
+- The generation history detail panel gains a **Write to local directory** section (COMPLETED jobs):
+  enter an existing absolute directory, **Preflight** shows the file counts (new/unchanged/conflicts
+  from the V1.3 preflight API), every conflicting file requires an explicit
+  `overwrite (backup first)`/`skip` decision before **Write project** becomes enabled, and the
+  outcome reports written/unchanged/skipped/backed-up counts. Errors (server mode rejection,
+  invalid directory, undecided conflicts) surface inline.
+- Typed API functions `previewDirectoryWrite` / `writeGenerationToDirectory`; no client-side rules —
+  the backend remains authoritative for every safety check.
+
+### Tests
+
+- `GenerationHistoryView.spec.ts`: preflight renders counts and conflicts, the write button stays
+  disabled until every conflict is decided, and execution sends exactly the per-file decisions and
+  shows the outcome.
+- Frontend: vitest 69 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean. (No backend changes in this sprint.)
+
+## Sprint 34: Local Directory Writes (V1.3 core)
 
 ### Backend — preflighted, reversible writes into a user-selected directory
 
