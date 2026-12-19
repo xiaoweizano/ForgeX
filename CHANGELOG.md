@@ -3,6 +3,38 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 39: Server-Mode Authentication (V2.0 foundation)
+
+### Backend — single-administrator authentication (ADR-017)
+
+- Server mode no longer has to run blind: configuring `forgex.security.admin-password-hash`
+  (and/or `api-token-hash`) turns on authentication while an unconfigured server keeps failing
+  closed with `SERVER_MODE_NOT_READY` (the existing guard is untouched for that case). Hashes are
+  PBKDF2-HMAC-SHA256 (600 000 iterations, per-hash salt) — `forge-cli hash-password <secret>`
+  generates them; nothing new is added to the dependency list.
+- UI sessions: `POST /api/v1/auth/login` verifies the administrator (constant-time username and
+  password checks, failed logins audited) and issues an in-memory session (12 h TTL) via a
+  `FORGEX_SESSION` HttpOnly + SameSite=Strict cookie; state-changing requests must echo the
+  session's CSRF token in `X-CSRF-Token` (double-submit). `GET /api/v1/auth/session` describes the
+  session; `POST /api/v1/auth/logout` ends it (also CSRF-protected) and audits.
+- API clients use a static bearer token (`forgex.security.api-token-hash`); login attempts are
+  rate-limited per client (default 10/min) on top of the existing import/generation limits.
+- `forge-cli hash-password` prints the PBKDF2 hash for credentials and API tokens.
+
+### Tests
+
+- `PasswordHashesTest`: round-trip, unique salts, malformed/missing hash rejection.
+- `ServerAuthenticationIntegrationTest` (server mode): 401 without credentials, login success and
+  failure with cookie + CSRF issuance, CSRF-missing state changes rejected with 403, bearer token
+  authorization, logout invalidating the session; `ServerModeGuardIntegrationTest` still proves the
+  unconfigured fail-closed path.
+- `ForgeXCliTest.hashPasswordPrintsAVerifiablePbkdf2Hash`.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 272 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 95, repository 26, storage 7, api 10, app 94, cli 19, agent 9, contract 12).
+
 ## 1.3.0 — 2026-12-19
 
 V1.3 release (Sprints 34–38): safe writing of generated projects into local directories. The

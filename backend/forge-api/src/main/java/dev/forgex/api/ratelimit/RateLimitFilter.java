@@ -21,10 +21,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private final SlidingWindowRateLimiter importLimiter;
     private final SlidingWindowRateLimiter generationLimiter;
+    private final SlidingWindowRateLimiter loginLimiter;
 
-    public RateLimitFilter(int importsPerHour, int generationsPerHour) {
+    public RateLimitFilter(int importsPerHour, int generationsPerHour, int loginAttemptsPerMinute) {
         this.importLimiter = new SlidingWindowRateLimiter(importsPerHour, 3_600_000);
         this.generationLimiter = new SlidingWindowRateLimiter(generationsPerHour, 3_600_000);
+        this.loginLimiter = new SlidingWindowRateLimiter(loginAttemptsPerMinute, 60_000);
     }
 
     @Override
@@ -39,7 +41,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         String path = request.getRequestURI();
         String key = clientKey(request);
-        if (path.equals("/api/v1/packages/providers/import") || path.equals("/api/v1/packages/templates/import")) {
+        if (path.equals("/api/v1/auth/login")) {
+            // Brute-force protection for the single administrator account (ADR-017).
+            if (!loginLimiter.tryAcquire(key, Instant.now())) {
+                reject(request, response);
+                return;
+            }
+        } else if (path.equals("/api/v1/packages/providers/import")
+                || path.equals("/api/v1/packages/templates/import")) {
             if (!importLimiter.tryAcquire(key, Instant.now())) {
                 reject(request, response);
                 return;

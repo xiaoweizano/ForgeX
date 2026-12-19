@@ -70,6 +70,17 @@ class ForgeXCliTest {
     }
 
     @Test
+    void hashPasswordPrintsAVerifiablePbkdf2Hash() {
+        Result result = run("hash-password", "s3cret-value");
+        assertThat(result.exit).isZero();
+        String hash = result.out.trim();
+        assertThat(hash).startsWith("pbkdf2$600000$");
+        assertThat(dev.forgex.core.security.PasswordHashes.verify("s3cret-value", hash))
+                .isTrue();
+        assertThat(run("hash-password").exit).isEqualTo(2);
+    }
+
+    @Test
     void scaffoldedProviderValidatesAsIs() {
         Path target = tempDir.resolve("my-provider");
 

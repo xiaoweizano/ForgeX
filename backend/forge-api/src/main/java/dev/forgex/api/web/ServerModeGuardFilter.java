@@ -61,6 +61,10 @@ public class ServerModeGuardFilter extends OncePerRequestFilter {
         if (metadata.runtimeMode() != RuntimeMode.SERVER || securityProperties.isAllowUnauthenticatedServerMode()) {
             return false;
         }
+        // Once credentials are configured, AuthenticationFilter owns the server-mode gate.
+        if (securityProperties.authenticationConfigured()) {
+            return false;
+        }
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
             return false;
         }

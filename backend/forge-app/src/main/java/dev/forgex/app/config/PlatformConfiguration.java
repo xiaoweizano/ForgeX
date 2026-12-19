@@ -321,10 +321,12 @@ public class PlatformConfiguration {
     }
 
     @Bean
-    public dev.forgex.api.ratelimit.RateLimitFilter rateLimitFilter(ForgeXProperties properties) {
+    public dev.forgex.api.ratelimit.RateLimitFilter rateLimitFilter(
+            ForgeXProperties properties, dev.forgex.api.config.ForgeXSecurityProperties securityProperties) {
         return new dev.forgex.api.ratelimit.RateLimitFilter(
                 properties.getRateLimit().getImportsPerHour(),
-                properties.getRateLimit().getGenerationsPerHour());
+                properties.getRateLimit().getGenerationsPerHour(),
+                securityProperties.getLoginAttemptsPerMinute());
     }
 
     @Bean

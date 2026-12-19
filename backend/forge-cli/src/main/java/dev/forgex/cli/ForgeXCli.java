@@ -63,6 +63,16 @@ public final class ForgeXCli {
         if ("compare-plans".equals(args[0])) {
             return ComparePlansCommand.run(rest(args), out, err);
         }
+        if ("hash-password".equals(args[0])) {
+            // Server-mode credential helper (ADR-017): PBKDF2 hash for forgex.security.*-hash.
+            if (args.length < 2) {
+                err.println("hash-password requires the secret as an argument:");
+                err.println("  forge-cli hash-password <secret>");
+                return 2;
+            }
+            out.println(dev.forgex.core.security.PasswordHashes.hash(args[1]));
+            return 0;
+        }
         if (!"validate".equals(args[0])) {
             err.println("Unknown command: " + args[0]);
             usage(err);
