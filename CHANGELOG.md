@@ -3,6 +3,41 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 36: Local Agent Process
+
+### Backend — loopback agent with authenticated writes
+
+- New `forge-agent` module: a standalone local process (JDK `HttpServer`, no framework) bound to
+  **127.0.0.1 only** that writes generated projects into user-approved workspaces (V1.3). The
+  bearer token is required for every request (random by default and printed on startup, or
+  `--token`/`FORGEX_AGENT_TOKEN`); approval is explicit via `--allow <directory>` and the agent
+  **fails closed** — no workspaces means every write is rejected.
+- Endpoints: `GET /v1/info` (version, approved workspaces), `POST /v1/write/preview`, `POST
+  /v1/write` — the browser supplies the artifact ZIP (Base64) and receives the same
+  NEW/UNCHANGED/CONFLICT preflight plus explicit overwrite/skip decisions and automatic
+  `.forgex-backup/` backups as the platform's local mode. CORS is answered for browser use; request
+  bodies are capped at 32 MB.
+- The V1.3 write safety rules were extracted into a transport-free core `ArchiveWriter` shared by
+  `DirectoryWriteService` (platform local mode) and the agent, so both surfaces enforce identical
+  boundary, preflight, decision and backup semantics; workspace membership is checked on the real
+  (symlink-resolved) path.
+
+### Tests
+
+- `AgentCoreTest` (4): constant-time token check, fail-closed without workspaces, writes allowed
+  only inside an approved workspace, the conflict-decision contract with backups.
+- `AgentHttpTest` (4): live loopback server — 401 without/with a wrong token, info with
+  workspaces, preflight/write round-trip inside the workspace with 403 outside, CORS preflight.
+- **Process smoke (2026-12-19)**: packaged agent started with `--allow`; `info` returned the
+  workspace, an unauthenticated request got 401, a Base64 ZIP preflighted all-NEW, wrote six files
+  into the approved folder, and a preview outside the workspace got 403.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 260 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 92, repository 26, storage 7, api 10, app 90, cli 15, agent 8, contract 12; the
+  reactor now includes the local agent).
+
 ## Unreleased — Sprint 35: Local Write UI Flow
 
 ### Frontend — write a completed generation into a local directory

@@ -26,6 +26,7 @@
         <module>forge-api</module>
         <module>forge-app</module>
         <module>forge-cli</module>
+        <module>forge-agent</module>
         <module>forge-test</module>
     </modules>
 

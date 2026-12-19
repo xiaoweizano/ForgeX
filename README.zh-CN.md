@@ -57,6 +57,7 @@ Spring Initializr。
 | Sprint 33 — Gradle 覆盖（ADR-010） | **已实现。** Gradle 构建 spec 仅在目录记录过的 family 下被接受；Resolver 强制模板与构建系统一致（`BUILD_SYSTEM_MISMATCH`）。新增 `GradleBuildSupport` 按标记行把 plan 依赖合并进 `build.gradle`（scope 映射、exclusions、确定性排序）。新 `spring-boot-web-gradle` 模板 family，经真实 Gradle 8.14.2 构建（compile/test/bootJar）验证。 |
 | Sprint 34 — 本地目录写入（V1.3 核心） | **已实现。** 预检 + 可回退的本地目录写入（local 运行模式）：`POST /generations/{id}/write/preview` 逐文件报告 NEW/UNCHANGED/CONFLICT 且不写任何内容；`write` 对每个冲突要求显式 overwrite/skip 决策，并在覆盖前把旧文件备份到 `.forgex-backup/<jobId>-<timestamp>/`。边界规则：仅已存在的绝对目录、逐条目防路径逃逸、拒绝文件系统根。带认证的本地 agent 传输层留待 V1.3 后续。 |
 | Sprint 35 — 本地写入 UI | **已实现。** 历史详情面板驱动 V1.3 写入流程：输入已存在的绝对目录 → 预检（NEW/UNCHANGED/冲突）→ 逐个冲突决策（overwrite 先备份 / skip）→ 执行并展示 written/skipped/backed-up 统计。所有安全校验仍由后端权威执行。 |
+| Sprint 36 — 本地 agent 进程 | **已实现。** 独立的 loopback-only `forge-agent`（JDK HttpServer、bearer token 认证、`--allow` 工作区、无工作区即拒绝）把浏览器提交的项目归档写入已批准目录，预检/决策/备份规则与本地模式完全一致——两侧共用抽出的 `ArchiveWriter` 核心。进程冒烟：无 token 401、工作区内写入成功、区外 403。 |
 | 发布 | **已发布 v1.2.0 与 v1.2.1**（V1 核心 + V1.1 作者工具 + V1.2 生命周期，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：
