@@ -11,6 +11,7 @@ import {
   MagicStick,
   Refresh,
   Setting,
+  UserFilled,
 } from '@element-plus/icons-vue'
 import type { Component as VueComponent } from 'vue'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -138,11 +139,21 @@ function refresh(): void {
           <el-icon :size="17"><Setting /></el-icon>
           <span>Settings</span>
         </RouterLink>
+        <RouterLink
+          v-if="auth.isAdmin"
+          to="/users"
+          class="nav-link"
+          :class="{ active: route.path === '/users' }"
+          :aria-current="route.path === '/users' ? 'page' : undefined"
+        >
+          <el-icon :size="17"><UserFilled /></el-icon>
+          <span>Users</span>
+        </RouterLink>
       </nav>
 
       <div class="sidebar-footer">
         <div v-if="auth.state === 'authenticated'" class="session-card">
-          <span class="session-user">{{ auth.username }}</span>
+          <span class="session-user">{{ auth.username }}<span v-if="auth.role" class="session-role fx-mono"> · {{ auth.role }}</span></span>
           <button type="button" class="session-signout" @click="signOut">Sign out</button>
         </div>
         <div class="runtime-card">
@@ -359,6 +370,12 @@ function refresh(): void {
   font-size: 12px;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.session-role {
+  font-weight: 400;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .session-signout {

@@ -14,10 +14,13 @@ export type AuthState = 'unknown' | 'local' | 'authenticated' | 'unauthenticated
 export const useAuthStore = defineStore('auth', () => {
   const state = ref<AuthState>('unknown')
   const username = ref<string | null>(null)
+  const role = ref<'ADMIN' | 'MEMBER' | null>(null)
   const csrfToken = ref<string | null>(sessionStorage.getItem(CSRF_STORAGE_KEY))
   let checked = false
 
   const requiresLogin = computed(() => state.value === 'unauthenticated')
+  /** True for administrators (server mode); local mode is unauthenticated-but-privileged. */
+  const isAdmin = computed(() => state.value === 'local' || role.value === 'ADMIN')
 
   async function ensureChecked(): Promise<AuthState> {
     if (checked) {
@@ -41,7 +44,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function probeSession(): Promise<void> {
     try {
       const session = await fetchSession()
-      applySession(session.username, session.csrfToken)
+      applySession(session.username, session.csrfToken, session.role === 'MEMBER' ? 'MEMBER' : 'ADMIN')
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === 'SERVER_MODE_NOT_READY') {
         state.value = 'server-not-ready'
@@ -54,7 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(name: string, password: string): Promise<void> {
     const response = await loginRequest({ username: name, password })
-    applySession(response.username, response.csrfToken)
+    applySession(response.username, response.csrfToken, 'ADMIN')
   }
 
   async function logout(): Promise<void> {
@@ -71,18 +74,31 @@ export const useAuthStore = defineStore('auth', () => {
     clearSession()
   }
 
-  function applySession(name: string, csrf: string): void {
+  function applySession(name: string, csrf: string, userRole: 'ADMIN' | 'MEMBER' = 'ADMIN'): void {
     state.value = 'authenticated'
     username.value = name
+    role.value = userRole
     csrfToken.value = csrf
     sessionStorage.setItem(CSRF_STORAGE_KEY, csrf)
   }
 
   function clearSession(): void {
     username.value = null
+    role.value = null
     csrfToken.value = null
     sessionStorage.removeItem(CSRF_STORAGE_KEY)
   }
 
-  return { state, username, csrfToken, requiresLogin, ensureChecked, login, logout, markUnauthenticated }
+  return {
+    state,
+    username,
+    role,
+    csrfToken,
+    requiresLogin,
+    isAdmin,
+    ensureChecked,
+    login,
+    logout,
+    markUnauthenticated,
+  }
 })

@@ -15,6 +15,7 @@ export interface LoginResponse {
 export interface SessionResponse {
   authenticated: boolean
   username: string
+  role?: 'ADMIN' | 'MEMBER'
   csrfToken: string
 }
 

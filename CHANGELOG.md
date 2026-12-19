@@ -3,6 +3,26 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 43: User Management UI and Role-Aware Navigation
+
+### Frontend — account administration page
+
+- New `/users` page (administrators only): lists accounts with role and status, creates accounts
+  (username, optional display name, password, role), toggles roles and active/disabled status and
+  resets passwords, surfacing backend errors such as the last-administrator guard inline.
+- The auth store tracks the session role (`isAdmin` = local mode or ADMIN session); the sidebar
+  shows the Users entry and the session role only for administrators, and the users page hides the
+  whole management surface with an explicit notice for members. The backend remains authoritative
+  for every authorization decision.
+
+### Tests
+
+- `UsersView.spec.ts`: list rendering, account creation with the exact request and refresh, role
+  and status toggles, last-administrator failure surfaced, non-administrator view hidden without
+  any API call. Auth store spec asserts the role from the session response.
+- Frontend: vitest 86 tests passed (19 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean. (No backend changes in this sprint.)
+
 ## Unreleased — Sprint 42: Role Enforcement and Profile Ownership (V2.0)
 
 ### Backend — administrator/member authorization matrix (ADR-026)

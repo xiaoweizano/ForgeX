@@ -54,6 +54,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: 'Settings', description: 'Safe platform configuration and storage.' },
       },
       {
+        path: 'users',
+        name: 'users',
+        component: () => import('@/features/users/UsersView.vue'),
+        meta: { title: 'Users', description: 'Platform accounts and roles.' },
+      },
+      {
         path: ':pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/features/not-found/NotFoundView.vue'),

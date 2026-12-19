@@ -48,12 +48,15 @@ describe('auth store', () => {
     auth.fetchSession.mockResolvedValue({
       authenticated: true,
       username: 'ops-admin',
+      role: 'MEMBER',
       csrfToken: 'csrf-1',
     })
 
     const store = useAuthStore()
     expect(await store.ensureChecked()).toBe('authenticated')
     expect(store.username).toBe('ops-admin')
+    expect(store.role).toBe('MEMBER')
+    expect(store.isAdmin).toBe(false)
     expect(sessionStorage.getItem(CSRF_STORAGE_KEY)).toBe('csrf-1')
   })
 
