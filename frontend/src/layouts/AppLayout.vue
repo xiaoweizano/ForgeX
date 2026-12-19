@@ -14,9 +14,10 @@ import {
 } from '@element-plus/icons-vue'
 import type { Component as VueComponent } from 'vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import ForgeMark from '@/components/ForgeMark.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useSystemStore } from '@/stores/system'
 
 interface NavItem {
@@ -35,8 +36,15 @@ const primaryNav: NavItem[] = [
 ]
 
 const route = useRoute()
+const router = useRouter()
 const system = useSystemStore()
+const auth = useAuthStore()
 const mobileOpen = ref(false)
+
+async function signOut(): Promise<void> {
+  await auth.logout()
+  await router.replace({ name: 'login' })
+}
 
 const pageTitle = computed(() =>
   typeof route.meta.title === 'string' ? route.meta.title : 'ForgeX',
@@ -133,6 +141,10 @@ function refresh(): void {
       </nav>
 
       <div class="sidebar-footer">
+        <div v-if="auth.state === 'authenticated'" class="session-card">
+          <span class="session-user">{{ auth.username }}</span>
+          <button type="button" class="session-signout" @click="signOut">Sign out</button>
+        </div>
         <div class="runtime-card">
           <div class="runtime-row">
             <span class="runtime-label">Runtime</span>
@@ -330,6 +342,38 @@ function refresh(): void {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.session-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--fx-sidebar-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.session-user {
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.session-signout {
+  border: 1px solid var(--fx-sidebar-line);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.session-signout:hover {
+  color: #fff;
 }
 
 .runtime-card {

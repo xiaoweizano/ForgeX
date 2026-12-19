@@ -1,6 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { useAuthStore } from '@/stores/auth'
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -60,12 +61,30 @@ export const routes: RouteRecordRaw[] = [
       },
     ],
   },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/features/login/LoginView.vue'),
+    meta: { title: 'Sign in' },
+  },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior: () => ({ top: 0 }),
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  const state = await auth.ensureChecked()
+  if (to.name === 'login') {
+    return state === 'authenticated' ? { path: '/' } : true
+  }
+  if (state === 'unauthenticated') {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  return true
 })
 
 router.afterEach((to) => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { apiRequest } from '@/api/http'
+import { apiRequest, CSRF_STORAGE_KEY, UNAUTHORIZED_EVENT } from '@/api/http'
 
 function envelopeResponse(
   body: unknown,
@@ -90,5 +90,48 @@ describe('apiRequest', () => {
     await expect(apiRequest('/api/v1/system/health')).rejects.toMatchObject({
       code: 'INVALID_RESPONSE',
     })
+  })
+
+  it('attaches the stored CSRF token to state-changing requests only', async () => {
+    sessionStorage.setItem(CSRF_STORAGE_KEY, 'csrf-token-1')
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        envelopeResponse({ code: 'OK', message: 'OK', data: null, traceId: 't' }, 200),
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiRequest('/api/v1/projects', { method: 'POST', body: '{}' })
+    await apiRequest('/api/v1/projects')
+    sessionStorage.clear()
+
+    const [, postInit] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect((postInit.headers as Headers).get('X-CSRF-Token')).toBe('csrf-token-1')
+    const [, getInit] = fetchMock.mock.calls[1] as [string, RequestInit]
+    expect((getInit.headers as Headers).get('X-CSRF-Token')).toBeNull()
+  })
+
+  it('clears the CSRF token and announces a 401', async () => {
+    sessionStorage.setItem(CSRF_STORAGE_KEY, 'csrf-token-2')
+    const listener = vi.fn()
+    window.addEventListener(UNAUTHORIZED_EVENT, listener)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        envelopeResponse(
+          { code: 'UNAUTHORIZED', message: 'Authentication is required.', data: null, traceId: 't' },
+          401,
+        ),
+      ),
+    )
+
+    await expect(apiRequest('/api/v1/settings')).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+      status: 401,
+    })
+    window.removeEventListener(UNAUTHORIZED_EVENT, listener)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem(CSRF_STORAGE_KEY)).toBeNull()
   })
 })

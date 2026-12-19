@@ -3,6 +3,36 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 40: Sign-in UI and Session Handling
+
+### Frontend — server-mode login and credential plumbing
+
+- New `/login` page and an auth store: on load the app checks liveness health for the runtime mode —
+  local mode needs no login; server mode probes the session and either proceeds, asks for sign-in,
+  or explains that the server has **no credentials configured** (`SERVER_MODE_NOT_READY`, where a
+  login cannot succeed either). Login follows the `?redirect=` target; failures (wrong credentials,
+  unconfigured server) surface inline.
+- `apiRequest` now attaches the stored CSRF token (`X-CSRF-Token`) to state-changing requests and,
+  on any 401, clears the token and broadcasts an event that the router turns into a redirect to
+  `/login` (preserving the current path). The layout sidebar shows the signed-in administrator with
+  a **Sign out** action (logout is CSRF-protected).
+
+### Tests
+
+- `auth.spec.ts`: local/server branches, existing-session acceptance, login-required, unconfigured
+  server, login/logout with CSRF storage, single check per page load.
+- `LoginView.spec.ts`: redirect after sign-in, inline credential failure, unconfigured-server hint.
+- `http.spec.ts`: CSRF header only on state-changing requests; 401 clears the token and fires the
+  event.
+- **Process smoke (2026-12-19)**: real server-mode jar with configured credentials — health public,
+  unauth settings 401, login issuing cookie + CSRF, session GET 200, CSRF-missing write 403,
+  CSRF-valid write reaching validation, logout then 401.
+
+### Verification (2026-12-19)
+
+- **Frontend: vitest 81 tests passed (18 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
+  clean.** (No backend changes in this sprint.)
+
 ## Unreleased — Sprint 39: Server-Mode Authentication (V2.0 foundation)
 
 ### Backend — single-administrator authentication (ADR-017)

@@ -4,6 +4,11 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 const TRACE_HEADER = 'X-Trace-Id'
 const ACCEPTED_CODES = new Set(['OK', 'ACCEPTED'])
 
+/** Session-storage key for the CSRF double-submit token (ADR-017). */
+export const CSRF_STORAGE_KEY = 'forgex-csrf'
+/** Window event fired when the API rejects a request with 401 (the router redirects to /login). */
+export const UNAUTHORIZED_EVENT = 'forgex:unauthorized'
+
 export interface ApiErrorOptions {
   code?: string
   status?: number
@@ -54,6 +59,15 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
+  // Server-mode sessions require the CSRF double-submit token on state-changing requests
+  // (ADR-017); the auth store keeps it in session storage after login.
+  const method = (init.method ?? 'GET').toUpperCase()
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method) && !headers.has('X-CSRF-Token')) {
+    const csrf = sessionStorage.getItem(CSRF_STORAGE_KEY)
+    if (csrf) {
+      headers.set('X-CSRF-Token', csrf)
+    }
+  }
 
   let response: Response
   try {
@@ -84,6 +98,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      sessionStorage.removeItem(CSRF_STORAGE_KEY)
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT))
+    }
     throw new ApiError(envelope?.message ?? `The API request failed (${response.status}).`, {
       code: envelope?.code ?? 'HTTP_ERROR',
       status: response.status,
