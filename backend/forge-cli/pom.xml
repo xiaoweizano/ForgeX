@@ -19,6 +19,11 @@
             <artifactId>forge-core</artifactId>
         </dependency>
         <dependency>
+            <groupId>dev.forgex</groupId>
+            <artifactId>forge-agent</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>

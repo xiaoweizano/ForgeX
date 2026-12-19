@@ -57,6 +57,9 @@ public final class ForgeXCli {
         if ("generate".equals(args[0])) {
             return GenerateCommand.run(rest(args), out, err);
         }
+        if ("write".equals(args[0])) {
+            return WriteCommand.run(rest(args), out, err);
+        }
         if ("compare-plans".equals(args[0])) {
             return ComparePlansCommand.run(rest(args), out, err);
         }
@@ -218,12 +221,14 @@ public final class ForgeXCli {
                   forge-cli generate --template <dir|zip> [--provider <dir|zip>]... \\
                       --spec <spec.json> [--out <project.zip>] [--emit-plan <plan.json>] [--json]
                   forge-cli compare-plans <left-plan.json> <right-plan.json> [--json]
+                  forge-cli write --agent <url> --token <token> --zip <artifact.zip> --dir <dir> [--preview]
 
                 Commands:
                   validate      run the same archive and manifest checks as the server import
                   scaffold      generate a starter-kit package skeleton that validates as-is
                   generate      render a project ZIP from local packages with the core engine
                   compare-plans report the structural differences between two generation plans
+                  write         write an artifact through the local agent (V1.3)
 
                 Exit codes: 0 success/valid, 1 invalid/blocked, 2 usage or I/O error.
                 Nothing is installed and no code from a package is ever executed.

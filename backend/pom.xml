@@ -81,6 +81,11 @@
             </dependency>
             <dependency>
                 <groupId>dev.forgex</groupId>
+                <artifactId>forge-agent</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.forgex</groupId>
                 <artifactId>forge-test</artifactId>
                 <version>${project.version}</version>
             </dependency>

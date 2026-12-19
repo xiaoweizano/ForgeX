@@ -3,7 +3,42 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 37: Agent Mode in the UI and IDE Launch
+## 1.3.0 — 2026-12-19
+
+V1.3 release (Sprints 34–38): safe writing of generated projects into local directories. The
+platform's local mode gained preflighted, reversible writes into user-selected directories; a
+standalone **local agent** now serves the same operations over authenticated loopback communication
+for any deployment; the write UI drives both channels with explicit conflict decisions and
+automatic backups; and the CLI can write artifacts through the agent. Both V1.3 exit criteria hold:
+the agent cannot write outside its approved workspaces, and every overwrite is previewed and
+reversible. Per-sprint details follow below.
+
+### Release verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: 264 tests green** across ten modules (agent included; 92 core, 26 repository, 7 storage, 10 api, 90 app, 18 cli, 9 agent, 12 contract).
+- **Frontend: vitest 70 tests, build and lint clean.**
+- **Process smoke**: packaged agent — 401 without a token, workspace-scoped preflight/write
+  (six files), 403 outside; the CLI write round-trip and conflict-decision refusal were driven
+  end-to-end against a live agent in tests.
+
+## Sprint 38: CLI-to-Agent Write
+
+### forge-cli — `write` command
+
+- `forge-cli write --agent <url> --token <token> --zip <artifact.zip> --dir <absolute-dir>
+  [--decisions <path>=overwrite|skip]... [--preview] [--json]` writes a downloaded artifact
+  through a running local agent. Preflight runs first: conflicts without decisions exit 1 and
+  print the exact `--decisions` invocations needed; `--preview` reports and writes nothing. The
+  agent remains authoritative for its workspace boundary, decisions and backups.
+- Tests drive the command end-to-end against a real agent served by `AgentMain.createServer`
+  (now public): new-file write, conflict refusal + decision-driven overwrite with backup, and the
+  outside-workspace 403 mapping.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS** (totals in the 1.3.0 block).
+
+## Sprint 37: Agent Mode in the UI and IDE Launch
 
 ### Frontend — drive the local agent from the write panel
 
@@ -39,7 +74,7 @@ packages have independent versions.
 - **Frontend: vitest 70 tests passed (16 files), `vue-tsc --noEmit` + `vite build` clean, ESLint
   clean.**
 
-## Unreleased — Sprint 36: Local Agent Process
+## Sprint 36: Local Agent Process
 
 ### Backend — loopback agent with authenticated writes
 
@@ -74,7 +109,7 @@ packages have independent versions.
   (forge-core 92, repository 26, storage 7, api 10, app 90, cli 15, agent 8, contract 12; the
   reactor now includes the local agent).
 
-## Unreleased — Sprint 35: Local Write UI Flow
+## Sprint 35: Local Write UI Flow
 
 ### Frontend — write a completed generation into a local directory
 

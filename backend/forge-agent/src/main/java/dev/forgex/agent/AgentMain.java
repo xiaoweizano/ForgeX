@@ -91,11 +91,11 @@ public final class AgentMain {
     }
 
     /** Builds the loopback HTTP server for the given core (also used by the HTTP tests). */
-    static HttpServer createServer(AgentCore core, int port) throws IOException {
+    public static HttpServer createServer(AgentCore core, int port) throws IOException {
         return createServer(core, port, List.of());
     }
 
-    static HttpServer createServer(AgentCore core, int port, List<String> openCommand) throws IOException {
+    public static HttpServer createServer(AgentCore core, int port, List<String> openCommand) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/v1/info", exchange -> handle(exchange, core, AgentMain::info));
         server.createContext("/v1/write/preview", exchange -> handle(exchange, core, AgentMain::writePreview));
@@ -114,7 +114,7 @@ public final class AgentMain {
     private static Object info(AgentCore core, JsonNode body) {
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("agent", "forge-agent");
-        info.put("version", "0.1.0-SNAPSHOT");
+        info.put("version", "1.3.0");
         info.put("workspaces", core.workspaces());
         return info;
     }
