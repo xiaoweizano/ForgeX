@@ -3,7 +3,18 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 45: Audit Export (CSV and JSON)
+## 1.6.0 — 2026-12-19
+
+Audit visibility release (Sprints 44–45): administrators can now inspect and export the
+append-only audit trail — a paged/filtered read API with an `/audit` page, plus CSV/JSON export
+with RFC 4180 escaping and spreadsheet-formula neutralization. Details in Sprints 44–45 below.
+
+### Release verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: 283 tests green**; **frontend vitest 90 tests, build and lint
+  clean.**
+
+## Sprint 45: Audit Export (CSV and JSON)
 
 ### Backend — filtered audit export endpoint
 
@@ -31,7 +42,7 @@ packages have independent versions.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS, 283 tests, 0 failures, 0 errors, 2 skipped**
   (forge-core 100, repository 26, storage 7, api 12, app 98, cli 19, agent 9, contract 12).
 
-## Unreleased — Sprint 44: Audit Log API and UI (V2.0)
+## Sprint 44: Audit Log API and UI (V2.0)
 
 ### Backend — administrator-only audit log read API
 

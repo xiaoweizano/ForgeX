@@ -67,7 +67,7 @@ Java scaffold and not a Spring Initializr clone.
 | Sprint 43 — user management UI | **Implemented.** `/users` page for administrators (list/create/role toggle/disable/reset password with inline error surfacing) and role-aware navigation: the Users entry and session role show only for administrators, members see an explicit notice. |
 | Sprint 44 — audit log API and UI | **Implemented.** Administrator-only `GET /api/v1/audit` (paged, newest first; free-text `q` over event type/actor/subject/trace plus exact `eventType`/`actor` filters) and an `/audit` page with search, page navigation and role gating. |
 | Sprint 45 — audit export | **Implemented.** `GET /api/v1/audit/export?format=csv|json` streams the filtered events newest first (RFC 4180 CSV with formula neutralization, or a JSON array, capped at 10 000); the audit page adds Export CSV/JSON links carrying the active filters. |
-| Releases | **v1.2.0, v1.2.1, v1.3.0, v1.4.0 and v1.5.0 cut** (V1 core + V1.1 tooling + V1.2 lifecycle + V1.3 local writes and agent, catalog 2026.12.2). Remaining release-management items: Docker clean-install validation on a Docker host and a database migration rollback drill (see `roadmap/RELEASE_PLAN.md`).
+| Releases | **v1.2.0, v1.2.1, v1.3.0, v1.4.0, v1.5.0 and v1.6.0 cut** (V1 core + V1.1 tooling + V1.2 lifecycle + V1.3 local writes and agent, catalog 2026.12.2). Remaining release-management items: Docker clean-install validation on a Docker host and a database migration rollback drill (see `roadmap/RELEASE_PLAN.md`).
 
 What runs today:
 
