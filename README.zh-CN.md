@@ -63,6 +63,7 @@ Spring Initializr。
 | Sprint 39 — server 模式认证（V2.0 基础） | **已实现。** 按 ADR-017 的单管理员认证：`forge-cli hash-password` 生成 PBKDF2 凭据、HttpOnly 会话 cookie + CSRF 双提交、静态 bearer API token、登录限速、登录审计——未配置凭据的 server 保持 `SERVER_MODE_NOT_READY` fail-closed。 |
 | Sprint 40 — 登录 UI 与会话 | **已实现。** `/login` 页面 + auth store（local 模式免登录；server 模式探测会话或说明未配置凭据）、状态变更请求自动附加 CSRF、401 触发重登并保留原路径、侧栏会话卡与受 CSRF 保护的登出。对真实 server 模式 jar 做了全链路冒烟。 |
 | Sprint 41 — 账户数据库 | **已实现。** ADR-026 基础：`organization` + `app_user` 表（V004 双方言）、legacy 管理员配置转为首启引导、数据库认证与角色快照、禁用/重置即时失效会话、最后管理员保护、ADMIN 专属 `/api/v1/users` 管理接口（含审计）。 |
+| Sprint 42 — 角色授权与归属 | **已实现。** `AuthorizationFilter` 执行 ADMIN/MEMBER 矩阵（包管理、用户、设置写入仅管理员；目录读取与生成对 member 开放）；profiles 带 `owner_id`（V005）使 member 只见自己的；生成任务记录真实操作者。 |
 | 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0 与 v1.4.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

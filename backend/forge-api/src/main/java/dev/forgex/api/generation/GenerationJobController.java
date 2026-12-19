@@ -122,7 +122,7 @@ public class GenerationJobController {
                 spec,
                 body.acknowledgedWarnings() == null ? List.of() : body.acknowledgedWarnings(),
                 body.clientRequestId(),
-                "local-operator",
+                actor(request),
                 TraceContext.from(request));
         return ApiEnvelope.ok(toDto(result), TraceContext.from(request));
     }
@@ -199,7 +199,7 @@ public class GenerationJobController {
                 body == null || body.acknowledgedWarnings() == null ? List.of() : body.acknowledgedWarnings();
         String clientRequestId = body == null ? null : body.clientRequestId();
         var result = jobService.regenerate(
-                generationId, confirmed, acknowledged, clientRequestId, "local-operator", TraceContext.from(request));
+                generationId, confirmed, acknowledged, clientRequestId, actor(request), TraceContext.from(request));
         JsonNode diff = result.diff() == null ? null : objectMapper.valueToTree(result.diff());
         JobDto job = result.job() == null ? null : toDto(result.job());
         List<DiagnosticDto> diagnostics =
@@ -241,8 +241,14 @@ public class GenerationJobController {
             throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A target directory is required.");
         }
         var outcome = directoryWriteService.write(
-                generationId, body.directory(), body.decisions(), "local-operator", TraceContext.from(request));
+                generationId, body.directory(), body.decisions(), actor(request), TraceContext.from(request));
         return ApiEnvelope.ok(objectMapper.valueToTree(outcome), TraceContext.from(request));
+    }
+
+    /** The acting account username from server-mode auth; local mode keeps the legacy operator. */
+    private static String actor(HttpServletRequest request) {
+        Object value = request.getAttribute("forgex.auth.username");
+        return value == null ? "local-operator" : value.toString();
     }
 
     private void requireLocalMode() {

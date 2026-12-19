@@ -36,17 +36,17 @@ class DatabaseMigratorTest {
         MigrationResult first = migrator.migrate();
 
         assertThat(first.initialVersion()).isZero();
-        assertThat(first.currentVersion()).isEqualTo(4);
-        assertThat(first.schemaVersion()).isEqualTo("004");
-        assertThat(first.applied()).hasSize(4);
+        assertThat(first.currentVersion()).isEqualTo(5);
+        assertThat(first.schemaVersion()).isEqualTo("005");
+        assertThat(first.applied()).hasSize(5);
         assertThat(tableExists(dataSource, "template_package")).isTrue();
         assertThat(tableExists(dataSource, "generation_job")).isTrue();
         assertThat(tableExists(dataSource, "schema_migration")).isTrue();
 
         MigrationResult second = migrator.migrate();
 
-        assertThat(second.initialVersion()).isEqualTo(4);
-        assertThat(second.currentVersion()).isEqualTo(4);
+        assertThat(second.initialVersion()).isEqualTo(5);
+        assertThat(second.currentVersion()).isEqualTo(5);
         assertThat(second.applied()).isEmpty();
     }
 
@@ -122,7 +122,7 @@ class DatabaseMigratorTest {
         new DatabaseMigrator(dataSource, DatabaseDialect.SQLITE, new ClasspathMigrationSource(), CLOCK).migrate();
 
         assertThat(diagnostics.diagnose().up()).isTrue();
-        assertThat(diagnostics.diagnose().schemaVersion()).isEqualTo("004");
+        assertThat(diagnostics.diagnose().schemaVersion()).isEqualTo("005");
     }
 
     private DataSource sqliteDataSource() {

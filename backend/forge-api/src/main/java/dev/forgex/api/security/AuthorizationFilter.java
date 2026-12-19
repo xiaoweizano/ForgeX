@@ -1,0 +1,86 @@
+package dev.forgex.api.security;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.forgex.api.web.ApiEnvelope;
+import dev.forgex.api.web.TraceContext;
+import dev.forgex.common.error.ApiErrorCode;
+import dev.forgex.core.platform.PlatformMetadata;
+import dev.forgex.core.platform.RuntimeMode;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Server-mode role enforcement (ADR-026). Catalog administration, account management and settings
+ * writes are administrator-only; members can read the catalog, generate, manage their own profiles
+ * and view team history. Runs after {@link AuthenticationFilter}, which put the authenticated role
+ * on the request.
+ */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 40)
+public class AuthorizationFilter extends OncePerRequestFilter {
+
+    private final PlatformMetadata metadata;
+    private final ServerAuthState authState;
+    private final ObjectMapper objectMapper;
+
+    public AuthorizationFilter(PlatformMetadata metadata, ServerAuthState authState, ObjectMapper objectMapper) {
+        this.metadata = metadata;
+        this.authState = authState;
+        this.objectMapper = objectMapper;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
+        if (metadata.runtimeMode() != RuntimeMode.SERVER || !authState.isEnabled()) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        String path = pathWithinApplication(request);
+        if (!administratorOnly(request.getMethod(), path)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        Object role = request.getAttribute(AuthenticationFilter.ATTR_ROLE);
+        if ("ADMIN".equals(role)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        String traceId = TraceContext.from(request);
+        ApiEnvelope<Object> envelope =
+                ApiEnvelope.error(ApiErrorCode.FORBIDDEN, "Administrator role required for this operation.", traceId);
+        response.setStatus(ApiErrorCode.FORBIDDEN.httpStatus());
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        objectMapper.writeValue(response.getOutputStream(), envelope);
+        response.flushBuffer();
+    }
+
+    /** The V2.0 administrator surface: package registry changes, accounts and settings writes. */
+    static boolean administratorOnly(String method, String path) {
+        String normalizedMethod = method == null ? "GET" : method.toUpperCase(Locale.ROOT);
+        if (path.startsWith("/api/v1/packages/")) {
+            return true;
+        }
+        if (path.startsWith("/api/v1/users")) {
+            return true;
+        }
+        return "PUT".equals(normalizedMethod) && path.equals("/api/v1/settings");
+    }
+
+    private static String pathWithinApplication(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        return contextPath.isEmpty() ? uri : uri.substring(contextPath.length());
+    }
+}

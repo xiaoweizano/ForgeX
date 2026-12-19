@@ -3,6 +3,34 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 42: Role Enforcement and Profile Ownership (V2.0)
+
+### Backend — administrator/member authorization matrix (ADR-026)
+
+- New `AuthorizationFilter` (server mode, after authentication): the administrator surface —
+  everything under `/api/v1/packages/`, `/api/v1/users` and `PUT /api/v1/settings` — answers 403
+  for members; reading the catalog, settings and generation remains open to members. Bearer API
+  tokens act as administrators.
+- Profiles are owned: migration V005 adds `project_profile.owner_id`; creating a profile records
+  the authenticated account, members list only their own, and reading, updating, deleting or
+  exporting someone else's profile is a 404 for them (administrators see everything). Local mode
+  keeps unowned drafts.
+- Generation jobs record the real actor: the authenticated username becomes the job's audit actor
+  in server mode (local mode keeps `local-operator` across create, regenerate and directory write).
+
+### Tests
+
+- `UserManagementApiIntegrationTest.memberRoleIsEnforcedAcrossTheAdministratorSurfaceAndProfileOwnership`:
+  members get 403 on package import/enable and settings writes, keep read access to catalog and
+  settings, see only their own profiles (admin sees both) and cannot fetch another user's profile
+  (404).
+- Migration assertions updated for V005 in both dialects.
+
+### Verification (2026-12-19)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 280 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 100, repository 26, storage 7, api 10, app 97, cli 19, agent 9, contract 12).
+
 ## Unreleased — Sprint 41: Account Database and Authentication Migration (V2.0)
 
 ### Backend — database-backed accounts (ADR-026)

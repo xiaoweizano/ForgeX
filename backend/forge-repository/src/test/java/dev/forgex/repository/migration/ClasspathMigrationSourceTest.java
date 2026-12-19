@@ -14,9 +14,9 @@ class ClasspathMigrationSourceTest {
     void loadsSqliteMigrationsWithChecksumsAndSql() {
         List<Migration> migrations = source.load(DatabaseDialect.SQLITE);
 
-        assertThat(migrations).hasSize(4);
+        assertThat(migrations).hasSize(5);
         var migration = migrations.get(0);
-        assertThat(migrations).extracting("version").containsExactly(1, 2, 3, 4);
+        assertThat(migrations).extracting("version").containsExactly(1, 2, 3, 4, 5);
         assertThat(migration.label()).isEqualTo("001");
         assertThat(migration.checksum()).matches("^[a-f0-9]{64}$");
         assertThat(migration.sql()).contains("CREATE TABLE template_package");
@@ -26,7 +26,7 @@ class ClasspathMigrationSourceTest {
     void loadsPostgresqlMigrations() {
         List<Migration> migrations = source.load(DatabaseDialect.POSTGRESQL);
 
-        assertThat(migrations).hasSize(4);
+        assertThat(migrations).hasSize(5);
         assertThat(migrations.get(0).sql()).contains("TIMESTAMPTZ", "JSONB");
         assertThat(migrations.get(1).sql()).contains("JSONB", "capabilities_json");
         assertThat(migrations.get(2).sql()).contains("report_storage_key");

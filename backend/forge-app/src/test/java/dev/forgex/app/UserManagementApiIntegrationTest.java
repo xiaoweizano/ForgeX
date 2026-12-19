@@ -121,6 +121,107 @@ class UserManagementApiIntegrationTest {
     }
 
     @Test
+    void memberRoleIsEnforcedAcrossTheAdministratorSurfaceAndProfileOwnership() throws Exception {
+        Session admin = login("bootstrap-admin", ADMIN_PASSWORD);
+
+        MvcResult created = mockMvc.perform(post("/api/v1/users")
+                        .cookie(admin.cookie())
+                        .header("X-CSRF-Token", admin.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "username", "member-two",
+                                "password", MEMBER_PASSWORD,
+                                "displayName", "Member Two",
+                                "role", "MEMBER"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String memberId = objectMapper
+                .readTree(created.getResponse().getContentAsString())
+                .path("data")
+                .path("id")
+                .asText();
+        Session member = login("member-two", MEMBER_PASSWORD);
+
+        // Members cannot touch the package registry or settings writes.
+        mockMvc.perform(post("/api/v1/packages/providers/import")
+                        .cookie(member.cookie())
+                        .header("X-CSRF-Token", member.csrf())
+                        .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/packages/provider/org.forgex.auth.sa-token/enable")
+                        .cookie(member.cookie())
+                        .header("X-CSRF-Token", member.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":\"1.0.0\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/v1/settings")
+                        .cookie(member.cookie())
+                        .header("X-CSRF-Token", member.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+        // Reading the catalog and settings stays open to members.
+        mockMvc.perform(get("/api/v1/settings").cookie(member.cookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/templates").cookie(member.cookie())).andExpect(status().isOk());
+
+        // Profiles are owned: the member sees only their own; the admin sees both.
+        String adminProfileId = createProfile(admin, "admin-draft-" + System.nanoTime());
+        String memberProfileId = createProfile(member, "member-draft-" + System.nanoTime());
+        MvcResult memberList = mockMvc.perform(get("/api/v1/projects").cookie(member.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode memberItems = objectMapper
+                .readTree(memberList.getResponse().getContentAsString())
+                .path("data")
+                .path("items");
+        org.assertj.core.api.Assertions.assertThat(memberItems)
+                .allSatisfy(item -> org.assertj.core.api.Assertions.assertThat(
+                                item.path("name").asText())
+                        .doesNotContain("admin-draft"));
+        org.assertj.core.api.Assertions.assertThat(memberItems)
+                .anySatisfy(item -> org.assertj.core.api.Assertions.assertThat(
+                                item.path("id").asText())
+                        .isEqualTo(memberProfileId));
+        // Fetching someone else's profile is a 404 for the member, 200 for the admin.
+        mockMvc.perform(get("/api/v1/projects/" + adminProfileId).cookie(member.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/projects/" + memberProfileId).cookie(admin.cookie()))
+                .andExpect(status().isOk());
+
+        // Restore the member so later runs start from a clean state.
+        mockMvc.perform(put("/api/v1/users/" + memberId)
+                        .cookie(admin.cookie())
+                        .header("X-CSRF-Token", admin.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"DISABLED\"}"))
+                .andExpect(status().isOk());
+    }
+
+    private String createProfile(Session session, String name) throws Exception {
+        MvcResult created = mockMvc.perform(post("/api/v1/projects")
+                        .cookie(session.cookie())
+                        .header("X-CSRF-Token", session.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("name", name, "spec", objectMapper.readTree(specJson())))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper
+                .readTree(created.getResponse().getContentAsString())
+                .path("data")
+                .path("id")
+                .asText();
+    }
+
+    private static String specJson() {
+        return "{\"schemaVersion\":\"1\","
+                + "\"template\":{\"id\":\"org.forgex.template.spring-boot-web\",\"versionRange\":\"1.0.0\"},"
+                + "\"project\":{\"groupId\":\"com.acme\",\"artifactId\":\"role-test\",\"name\":\"Role Test\","
+                + "\"packageName\":\"com.acme.roletest\",\"version\":\"0.1.0\",\"javaVersion\":\"21\"},"
+                + "\"build\":{\"system\":\"maven\"},\"capabilities\":[]}";
+    }
+
+    @Test
     void rejectsInvalidAccountRequests() throws Exception {
         Session admin = login("bootstrap-admin", ADMIN_PASSWORD);
 

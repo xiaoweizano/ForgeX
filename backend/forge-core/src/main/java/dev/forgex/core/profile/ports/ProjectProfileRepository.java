@@ -18,5 +18,8 @@ public interface ProjectProfileRepository {
 
     Page<ProjectProfile> list(PageRequest request);
 
+    /** Page of profiles restricted to one owner; {@code ownerId == null} means all profiles. */
+    Page<ProjectProfile> list(PageRequest request, String ownerId);
+
     boolean deleteById(String id);
 }

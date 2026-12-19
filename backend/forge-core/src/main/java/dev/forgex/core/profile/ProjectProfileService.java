@@ -30,11 +30,16 @@ public class ProjectProfileService {
     }
 
     public ProjectProfile create(String name, String specJson) {
+        return create(name, specJson, null);
+    }
+
+    /** Creates a profile owned by {@code ownerId} (ADR-026); null keeps the local-mode unowned draft. */
+    public ProjectProfile create(String name, String specJson, String ownerId) {
         String normalizedName = normalizeName(name);
         requireAvailableName(normalizedName, null);
         Instant now = clock.instant();
-        ProjectProfile profile =
-                new ProjectProfile(idGenerator.generate(), normalizedName, specJson, Sha256.hex(specJson), now, now);
+        ProjectProfile profile = new ProjectProfile(
+                idGenerator.generate(), normalizedName, specJson, Sha256.hex(specJson), now, now, ownerId);
         repository.insert(profile);
         return profile;
     }
@@ -45,9 +50,29 @@ public class ProjectProfileService {
         requireAvailableName(normalizedName, existing);
         Instant now = clock.instant();
         ProjectProfile updated = new ProjectProfile(
-                existing.id(), normalizedName, specJson, Sha256.hex(specJson), existing.createdAt(), now);
+                existing.id(),
+                normalizedName,
+                specJson,
+                Sha256.hex(specJson),
+                existing.createdAt(),
+                now,
+                existing.ownerId());
         repository.update(updated);
         return updated;
+    }
+
+    /** Throws NOT_FOUND when the profile belongs to another user; administrators see all. */
+    public ProjectProfile findByIdForUser(String id, String userId, boolean admin) {
+        ProjectProfile profile = findById(id);
+        if (!admin && profile.ownerId() != null && !profile.ownerId().equals(userId)) {
+            throw notFound(id);
+        }
+        return profile;
+    }
+
+    public void deleteForUser(String id, String userId, boolean admin) {
+        ProjectProfile profile = findByIdForUser(id, userId, admin);
+        delete(profile.id());
     }
 
     public ProjectProfile findById(String id) {
@@ -56,6 +81,11 @@ public class ProjectProfileService {
 
     public Page<ProjectProfile> list(PageRequest request) {
         return repository.list(request);
+    }
+
+    /** Lists every profile for administrators, or only the user's own for members. */
+    public Page<ProjectProfile> listForUser(PageRequest request, String userId, boolean admin) {
+        return admin ? repository.list(request) : repository.list(request, userId);
     }
 
     public void delete(String id) {

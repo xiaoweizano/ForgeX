@@ -26,11 +26,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class JdbcProjectProfileRepository implements ProjectProfileRepository {
 
-    private static final String COLUMNS = "id, name, spec_json, spec_sha256, created_at, updated_at";
+    private static final String COLUMNS = "id, name, spec_json, spec_sha256, created_at, updated_at, owner_id";
 
     private static final String INSERT =
-            "INSERT INTO project_profile (id, name, spec_json, spec_sha256, created_at, updated_at)"
-                    + " VALUES (?, ?, ?, ?, ?, ?)";
+            "INSERT INTO project_profile (id, name, spec_json, spec_sha256, created_at, updated_at, owner_id)"
+                    + " VALUES (?, ?, ?, ?, ?, ?, ?)";
 
     private final DataSource dataSource;
     private final DatabaseDialect dialect;
@@ -50,6 +50,11 @@ public class JdbcProjectProfileRepository implements ProjectProfileRepository {
             statement.setString(4, profile.specSha256());
             JdbcTimestamps.set(statement, 5, profile.createdAt(), dialect);
             JdbcTimestamps.set(statement, 6, profile.updatedAt(), dialect);
+            if (profile.ownerId() == null) {
+                statement.setNull(7, java.sql.Types.VARCHAR);
+            } else {
+                statement.setString(7, profile.ownerId());
+            }
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new ForgeXException(ApiErrorCode.DATABASE_UNAVAILABLE, "Project profile insert failed.", e);
@@ -95,19 +100,33 @@ public class JdbcProjectProfileRepository implements ProjectProfileRepository {
 
     @Override
     public Page<ProjectProfile> list(PageRequest request) {
+        return list(request, null);
+    }
+
+    @Override
+    public Page<ProjectProfile> list(PageRequest request, String ownerId) {
+        String where = ownerId == null ? "" : " WHERE owner_id = ?";
         long total;
         List<ProjectProfile> items = new ArrayList<>(request.size());
         try (Connection connection = dataSource.getConnection()) {
-            try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM project_profile")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT COUNT(*) FROM project_profile" + where)) {
+                if (ownerId != null) {
+                    statement.setString(1, ownerId);
+                }
                 try (ResultSet resultSet = statement.executeQuery()) {
                     resultSet.next();
                     total = resultSet.getLong(1);
                 }
             }
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLUMNS + " FROM project_profile ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?")) {
-                statement.setInt(1, request.size());
-                statement.setInt(2, request.offset());
+            try (PreparedStatement statement = connection.prepareStatement("SELECT " + COLUMNS + " FROM project_profile"
+                    + where + " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?")) {
+                int index = 1;
+                if (ownerId != null) {
+                    statement.setString(index++, ownerId);
+                }
+                statement.setInt(index++, request.size());
+                statement.setInt(index, request.offset());
                 try (ResultSet resultSet = statement.executeQuery()) {
                     while (resultSet.next()) {
                         items.add(mapRow(resultSet));
@@ -157,6 +176,7 @@ public class JdbcProjectProfileRepository implements ProjectProfileRepository {
                 resultSet.getString("spec_json"),
                 resultSet.getString("spec_sha256"),
                 JdbcTimestamps.get(resultSet, "created_at", dialect),
-                JdbcTimestamps.get(resultSet, "updated_at", dialect));
+                JdbcTimestamps.get(resultSet, "updated_at", dialect),
+                resultSet.getString("owner_id"));
     }
 }

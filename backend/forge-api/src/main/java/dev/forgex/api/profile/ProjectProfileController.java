@@ -78,7 +78,7 @@ public class ProjectProfileController {
             @RequestParam(defaultValue = "20") int size,
             HttpServletRequest request) {
         PageRequest pageRequest = pageRequest(page, size);
-        Page<ProjectProfile> result = profileService.list(pageRequest);
+        Page<ProjectProfile> result = profileService.listForUser(pageRequest, userId(request), isAdmin(request));
         List<ProfileSummaryDto> items =
                 result.items().stream().map(this::toSummaryDto).toList();
         return ApiEnvelope.ok(
@@ -93,7 +93,7 @@ public class ProjectProfileController {
     @Operation(summary = "Save a project profile")
     public ApiEnvelope<ProfileDto> create(@RequestBody SaveProfileRequestDto body, HttpServletRequest request) {
         String specJson = validatedSpecJson(body.spec());
-        ProjectProfile profile = profileService.create(body.name(), specJson);
+        ProjectProfile profile = profileService.create(body.name(), specJson, userId(request));
         return ApiEnvelope.ok(toDto(profile), TraceContext.from(request));
     }
 
@@ -101,7 +101,9 @@ public class ProjectProfileController {
     @Operation(summary = "Get a project profile")
     public ApiEnvelope<ProfileDto> get(@PathVariable String profileId, HttpServletRequest request) {
         requireValidProfileId(profileId);
-        return ApiEnvelope.ok(toDto(profileService.findById(profileId)), TraceContext.from(request));
+        return ApiEnvelope.ok(
+                toDto(profileService.findByIdForUser(profileId, userId(request), isAdmin(request))),
+                TraceContext.from(request));
     }
 
     @PutMapping("/{profileId}")
@@ -109,6 +111,7 @@ public class ProjectProfileController {
     public ApiEnvelope<ProfileDto> update(
             @PathVariable String profileId, @RequestBody SaveProfileRequestDto body, HttpServletRequest request) {
         requireValidProfileId(profileId);
+        profileService.findByIdForUser(profileId, userId(request), isAdmin(request));
         String specJson = validatedSpecJson(body.spec());
         return ApiEnvelope.ok(
                 toDto(profileService.update(profileId, body.name(), specJson)), TraceContext.from(request));
@@ -117,9 +120,9 @@ public class ProjectProfileController {
     @DeleteMapping("/{profileId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete a project profile")
-    public void delete(@PathVariable String profileId) {
+    public void delete(@PathVariable String profileId, HttpServletRequest request) {
         requireValidProfileId(profileId);
-        profileService.delete(profileId);
+        profileService.deleteForUser(profileId, userId(request), isAdmin(request));
     }
 
     /**
@@ -129,9 +132,9 @@ public class ProjectProfileController {
     @GetMapping("/{profileId}/export")
     @Operation(summary = "Export a project profile as a portable JSON document")
     public org.springframework.http.ResponseEntity<java.util.Map<String, Object>> export(
-            @PathVariable String profileId) {
+            @PathVariable String profileId, HttpServletRequest request) {
         requireValidProfileId(profileId);
-        ProjectProfile profile = profileService.findById(profileId);
+        ProjectProfile profile = profileService.findByIdForUser(profileId, userId(request), isAdmin(request));
         java.util.Map<String, Object> document = new java.util.LinkedHashMap<>();
         document.put("format", EXPORT_FORMAT);
         document.put("formatVersion", EXPORT_FORMAT_VERSION);
@@ -187,8 +190,18 @@ public class ProjectProfileController {
         String name = nameOverride != null && !nameOverride.isBlank()
                 ? nameOverride
                 : document.path("name").asText(null);
-        ProjectProfile profile = profileService.create(name, specJson);
+        ProjectProfile profile = profileService.create(name, specJson, userId(request));
         return ApiEnvelope.ok(toDto(profile), TraceContext.from(request));
+    }
+
+    /** The acting account id from the authenticated request; null in local mode. */
+    private static String userId(HttpServletRequest request) {
+        Object value = request.getAttribute("forgex.auth.userId");
+        return value == null ? null : value.toString();
+    }
+
+    private static boolean isAdmin(HttpServletRequest request) {
+        return "ADMIN".equals(request.getAttribute("forgex.auth.role"));
     }
 
     private static ForgeXException invalidExport(String message) {
