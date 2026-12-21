@@ -116,6 +116,20 @@
         }
       }
     },
+    "organizationFiles": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Custom organization template files (V2.1) frozen with the plan; rendered with the restricted renderer and added to the generated project.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "content"],
+        "properties": {
+          "path": { "$ref": "#/$defs/projectRelativePath" },
+          "content": { "type": "string", "minLength": 1, "maxLength": 32768 }
+        }
+      }
+    },
     "dependencyMirrors": {
       "type": "array",
       "maxItems": 10,

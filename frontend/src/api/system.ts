@@ -128,3 +128,27 @@ export function updateDependencyMirrors(mirrors: DependencyMirror[]): Promise<De
     body: JSON.stringify({ mirrors }),
   })
 }
+
+/** Custom organization template files (V2.1) added to every generated project. */
+export interface OrganizationTemplateFile {
+  path: string
+  content: string
+}
+
+export function getOrganizationTemplate(): Promise<OrganizationTemplateFile[]> {
+  return apiRequest<{ files: OrganizationTemplateFile[] }>(
+    '/api/v1/settings/organization-template',
+  ).then((template) => template.files)
+}
+
+export function updateOrganizationTemplate(
+  files: OrganizationTemplateFile[],
+): Promise<OrganizationTemplateFile[]> {
+  return apiRequest<{ files: OrganizationTemplateFile[] }>(
+    '/api/v1/settings/organization-template',
+    {
+      method: 'PUT',
+      body: JSON.stringify({ files }),
+    },
+  ).then((template) => template.files)
+}

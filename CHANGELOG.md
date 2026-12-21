@@ -3,6 +3,48 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 60: Custom Organization Templates (V2.1)
+
+### Backend — organization files injected into every generated project
+
+- New `OrganizationTemplate` (core): administrator-defined files every generated project receives
+  (standard `CODEOWNERS`, license notes, org README fragments…), stored as the
+  `organization-template` platform setting. Limits: 20 files, each ≤ 32 768 chars, 128 K total;
+  paths are safe project-relative paths (generator rules).
+- New endpoints `GET /api/v1/settings/organization-template` (members read) and
+  `PUT /api/v1/settings/organization-template` (administrators write; audited
+  `settings.organization-template`; validation 400; empty list clears).
+- The resolver freezes the files into new plans (`organizationFiles: [{path, content}]`) and
+  blocks the plan when an organization file collides with a template/provider output
+  (`ORG_TEMPLATE_COLLISION`). Existing plans stay immutable.
+- The generator renders each organization file through the restricted FreeMarker renderer with
+  the regular project model (`${project.artifactId}`, `${project.groupId}`, …) and writes it into
+  the generated project; the plan file inventory accounts for the organization files.
+
+### Frontend — organization template editor
+
+- The Settings page gains an administrator **Organization template files** panel: editable
+  path/content list, add/remove files, save with backend validation surfacing, file count badge.
+
+### Tests
+
+- `OrganizationTemplateTest` (core): validation/sorting, path safety rules, settings round-trip,
+  file-count cap, malformed settings.
+- `OrganizationTemplateInjectionTest` (core): files frozen into the plan, rendered with the
+  project model (`${project.artifactId}` → demo-service), deterministic output, collision blocks
+  the plan, plans without the template unchanged.
+- `OrganizationTemplateApiIntegrationTest` (server mode): member read-only, admin PUT/GET, unsafe
+  paths 400, a generation carries both rendered files in its ZIP, audit event, clearing restores
+  empty.
+- `OrganizationTemplatePanel.spec.ts`: rendering, add/save/reload, remove-then-save, backend error
+  surfacing, member hiding.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 346 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 149, repository 26, storage 7, api 12, app 112, cli 19, agent 9, contract 12).
+- **Frontend: vitest 140 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 59: Private Artifact and Dependency Mirrors (V2.1)
 
 ### Backend — organization mirror configuration frozen into plans

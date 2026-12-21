@@ -349,6 +349,23 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   files: `<repositories>`/`<pluginRepositories>` in Maven POMs and `maven { url = uri(...) }`
   entries at the top of Gradle `repositories { }` blocks — deterministic and idempotent.
 
+## ADR-037: Custom organization templates (V2.1)
+**Status:** Accepted — implemented in Sprint 60  
+- **Organization files, not full templates.** "Custom organization templates" are
+  administrator-defined files (standard `CODEOWNERS`, license notes, org README fragments…) added
+  to every generated project — not separate template packages (private catalogs already cover
+  those). Stored as the `organization-template` platform setting; limits: 20 files, 32 768 chars
+  each, 128 K total.
+- **Frozen into plans, rendered at generation.** The resolver freezes path+content into the plan
+  (`organizationFiles`) so plans stay immutable and reproducible; the generator renders the
+  content through the restricted FreeMarker renderer with the regular project model
+  (`${project.artifactId}`, `${project.groupId}`, …).
+- **No collisions.** A path colliding with a template/provider output blocks the plan
+  (`ORG_TEMPLATE_COLLISION`) at resolution time and again defensively at generation; the plan file
+  inventory includes the organization files.
+- **Governance split.** Members read the overlay definition; only administrators change it
+  (audited `settings.organization-template`).
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

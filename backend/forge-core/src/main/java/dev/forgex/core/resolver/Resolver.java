@@ -58,6 +58,8 @@ public class Resolver {
     private final java.util.function.Supplier<CompatibilityMatrix> compatibilityMatrix;
     /** Organization dependency mirrors (V2.1): private Maven/Gradle repositories frozen into plans. */
     private final java.util.function.Supplier<DependencyMirrors> dependencyMirrors;
+    /** Custom organization template files (V2.1) added to every generated project. */
+    private final java.util.function.Supplier<OrganizationTemplate> organizationTemplate;
 
     public Resolver(
             TemplatePackageRepository templateRepository,
@@ -159,6 +161,34 @@ public class Resolver {
             java.util.function.Supplier<PackagePolicy> packagePolicy,
             java.util.function.Supplier<CompatibilityMatrix> compatibilityMatrix,
             java.util.function.Supplier<DependencyMirrors> dependencyMirrors) {
+        this(
+                templateRepository,
+                providerRepository,
+                capabilityRepository,
+                compatibilityRepository,
+                idGenerator,
+                clock,
+                generatorVersion,
+                catalogOverrides,
+                packagePolicy,
+                compatibilityMatrix,
+                dependencyMirrors,
+                OrganizationTemplate::disabled);
+    }
+
+    public Resolver(
+            TemplatePackageRepository templateRepository,
+            ProviderPackageRepository providerRepository,
+            CapabilityDefinitionRepository capabilityRepository,
+            CompatibilityCatalogRepository compatibilityRepository,
+            IdGenerator idGenerator,
+            Clock clock,
+            String generatorVersion,
+            java.util.function.Supplier<Map<String, String>> catalogOverrides,
+            java.util.function.Supplier<PackagePolicy> packagePolicy,
+            java.util.function.Supplier<CompatibilityMatrix> compatibilityMatrix,
+            java.util.function.Supplier<DependencyMirrors> dependencyMirrors,
+            java.util.function.Supplier<OrganizationTemplate> organizationTemplate) {
         this.templateRepository = templateRepository;
         this.providerRepository = providerRepository;
         this.capabilityRepository = capabilityRepository;
@@ -170,6 +200,8 @@ public class Resolver {
         this.packagePolicy = packagePolicy == null ? PackagePolicy::disabled : packagePolicy;
         this.compatibilityMatrix = compatibilityMatrix == null ? CompatibilityMatrix::disabled : compatibilityMatrix;
         this.dependencyMirrors = dependencyMirrors == null ? DependencyMirrors::disabled : dependencyMirrors;
+        this.organizationTemplate =
+                organizationTemplate == null ? OrganizationTemplate::disabled : organizationTemplate;
     }
 
     /** Outcome of one resolution run. {@code plan} is present only when nothing is blocked. */
@@ -319,6 +351,7 @@ public class Resolver {
         DependencyResolution dependencies = resolveDependencies(
                 templateRecord, templateManifest, selected, catalog, allowUncatalogedVersions, diagnostics);
         OutputPlan outputs = resolveOutputs(spec, templateRecord, templateManifest, selected, diagnostics);
+        checkOrganizationTemplateCollisions(outputs, diagnostics);
 
         catalog.projectFamily(templateRecord.projectKind())
                 .ifPresentOrElse(
@@ -815,6 +848,22 @@ public class Resolver {
             resolution.satisfiedPrimary.put(capabilityId, record.packageId());
         } else {
             resolution.satisfiedSupporting.put(capabilityId, record.packageId());
+        }
+    }
+
+    /** Organization template files must not collide with template/provider outputs (V2.1). */
+    private void checkOrganizationTemplateCollisions(OutputPlan outputs, List<PlanDiagnostic> diagnostics) {
+        OrganizationTemplate template = organizationTemplate.get();
+        if (!template.enabled()) {
+            return;
+        }
+        for (OrganizationTemplate.FileTemplate file : template.files()) {
+            if (outputs.createdPaths.contains(file.path())) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "ORG_TEMPLATE_COLLISION",
+                        "Organization template file '" + file.path() + "' collides with a generated project file.",
+                        "Rename the organization template file or remove the conflicting template/provider output."));
+            }
         }
     }
 
@@ -1665,6 +1714,16 @@ public class Resolver {
 
         ArrayNode acknowledged = root.putArray("acknowledgedWarnings");
         spec.acknowledgedWarnings().forEach(acknowledged::add);
+
+        OrganizationTemplate orgTemplate = organizationTemplate.get();
+        if (orgTemplate.enabled()) {
+            ArrayNode orgFiles = root.putArray("organizationFiles");
+            for (OrganizationTemplate.FileTemplate file : orgTemplate.files()) {
+                ObjectNode node = orgFiles.addObject();
+                node.put("path", file.path());
+                node.put("content", file.content());
+            }
+        }
 
         DependencyMirrors mirrors = dependencyMirrors.get();
         if (mirrors.enabled()) {

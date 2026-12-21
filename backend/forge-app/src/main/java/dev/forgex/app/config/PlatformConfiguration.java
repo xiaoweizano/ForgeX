@@ -375,7 +375,8 @@ public class PlatformConfiguration {
                 () -> platformSettingRepository.findAll(),
                 () -> dev.forgex.core.resolver.PackagePolicy.parse(platformSettingRepository.findAll()),
                 () -> dev.forgex.core.resolver.CompatibilityMatrix.parse(platformSettingRepository.findAll()),
-                () -> dev.forgex.core.resolver.DependencyMirrors.parse(platformSettingRepository.findAll()));
+                () -> dev.forgex.core.resolver.DependencyMirrors.parse(platformSettingRepository.findAll()),
+                () -> dev.forgex.core.resolver.OrganizationTemplate.parse(platformSettingRepository.findAll()));
     }
 
     @Bean

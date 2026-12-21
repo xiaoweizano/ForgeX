@@ -284,6 +284,7 @@ public class Generator {
 
         injectMavenDependencies(plan, templateManifest, slots, files);
         injectDependencyMirrors(plan, files);
+        injectOrganizationFiles(plan, files, baseModel);
 
         verifyPlanInventory(plan, files);
         verifyLimits(files);
@@ -692,9 +693,36 @@ public class Generator {
         }
     }
 
+    /**
+     * Custom organization template files frozen in the plan (V2.1) are rendered with the restricted
+     * renderer using the regular project model and added to the generated project. A path already
+     * created by the template or providers blocks generation.
+     */
+    private void injectOrganizationFiles(JsonNode plan, Map<String, byte[]> files, Map<String, Object> baseModel) {
+        JsonNode organizationFiles = plan.path("organizationFiles");
+        if (!organizationFiles.isArray() || organizationFiles.isEmpty()) {
+            return;
+        }
+        for (JsonNode file : organizationFiles) {
+            String path = file.path("path").asText();
+            requireSafePath(path);
+            if (files.containsKey(path)) {
+                throw GenerationException.blocked(
+                        "ORG_TEMPLATE_COLLISION",
+                        "Organization template file '" + path + "' collides with a generated project file.",
+                        "Rename the organization template file or remove the conflicting template/provider output.");
+            }
+            byte[] output = renderBytes(
+                    "organization:" + path, file.path("content").asText().getBytes(StandardCharsets.UTF_8), baseModel);
+            addFile(files, path, output, true);
+        }
+    }
+
     private void verifyPlanInventory(JsonNode plan, Map<String, byte[]> files) {
         TreeSet<String> planPaths = new TreeSet<>();
         plan.path("files").forEach(file -> planPaths.add(file.path("path").asText()));
+        plan.path("organizationFiles")
+                .forEach(file -> planPaths.add(file.path("path").asText()));
         TreeSet<String> renderedPaths = new TreeSet<>(files.keySet());
         if (!planPaths.equals(renderedPaths)) {
             TreeSet<String> missing = new TreeSet<>(planPaths);

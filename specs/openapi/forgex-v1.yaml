@@ -555,6 +555,43 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/settings/organization-template:
+    get:
+      tags: [Settings]
+      operationId: getOrganizationTemplate
+      summary: Read the organization template files
+      responses:
+        '200':
+          description: Organization template files
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationTemplateEnvelope'
+    put:
+      tags: [Settings]
+      operationId: updateOrganizationTemplate
+      summary: Replace the organization template files (administrator only)
+      description: Paths must be safe project-relative paths and must not collide with template/provider outputs; content is rendered as a restricted FreeMarker template with the project model. Empty list removes the template.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationTemplateUpdate'
+      responses:
+        '200':
+          description: Stored organization template files
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationTemplateEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -2036,6 +2073,40 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/PolicyReport'
+
+    OrganizationTemplateFile:
+      type: object
+      required: [path, content]
+      properties:
+        path:
+          $ref: '#/components/schemas/projectRelativePath'
+        content:
+          type: string
+          maxLength: 32768
+
+    OrganizationTemplateUpdate:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/OrganizationTemplateFile'
+
+    OrganizationTemplateEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OrganizationTemplateFile'
 
     DependencyMirror:
       type: object
