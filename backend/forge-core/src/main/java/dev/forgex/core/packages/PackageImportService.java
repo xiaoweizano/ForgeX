@@ -46,6 +46,8 @@ public class PackageImportService {
     private final IdGenerator idGenerator;
     private final Clock clock;
     private final Map<String, String> publisherKeys;
+    private final java.util.function.Function<String, String> publisherKeyLookup;
+    private final java.util.function.Supplier<SigningPolicy> signingPolicy;
 
     public PackageImportService(
             ArchiveInspector archiveInspector,
@@ -84,6 +86,36 @@ public class PackageImportService {
             IdGenerator idGenerator,
             Clock clock,
             Map<String, String> publisherKeys) {
+        this(
+                archiveInspector,
+                manifestValidator,
+                limits,
+                blobStore,
+                installationPort,
+                providerRepository,
+                templateRepository,
+                auditRepository,
+                idGenerator,
+                clock,
+                publisherKeys,
+                null,
+                SigningPolicy::disabled);
+    }
+
+    public PackageImportService(
+            ArchiveInspector archiveInspector,
+            ManifestValidator manifestValidator,
+            ArchiveLimits limits,
+            PackageBlobStore blobStore,
+            PackageInstallationPort installationPort,
+            ProviderPackageRepository providerRepository,
+            TemplatePackageRepository templateRepository,
+            AuditEventRepository auditRepository,
+            IdGenerator idGenerator,
+            Clock clock,
+            Map<String, String> publisherKeys,
+            java.util.function.Function<String, String> publisherKeyLookup,
+            java.util.function.Supplier<SigningPolicy> signingPolicy) {
         this.archiveInspector = archiveInspector;
         this.manifestValidator = manifestValidator;
         this.limits = limits;
@@ -95,6 +127,8 @@ public class PackageImportService {
         this.idGenerator = idGenerator;
         this.clock = clock;
         this.publisherKeys = Map.copyOf(Objects.requireNonNull(publisherKeys, "publisherKeys"));
+        this.publisherKeyLookup = publisherKeyLookup;
+        this.signingPolicy = signingPolicy == null ? SigningPolicy::disabled : signingPolicy;
     }
 
     public PackageImportResult importPackage(ImportCommand command) {
@@ -133,10 +167,13 @@ public class PackageImportService {
                     "VERSION_INVALID", "/version", "Version must be valid SemVer 2.0.0.", null)));
         }
 
-        // Signing metadata groundwork (V1.1): a declared signature over the canonical manifest
-        // (signing block removed) must verify when the publisher's key is registered; absent
-        // metadata is accepted until V2.1 makes signatures mandatory. Publisher keys are resolved
-        // by publisherId from configuration.
+        // Signing (V1.1 groundwork, V2.1 enforcement): a declared signature over the canonical
+        // manifest (signing block removed) must verify against a publisher key — from the static
+        // configuration first, then the registered publisher keys. When the organization policy
+        // requires signatures, unsigned non-builtin packages are rejected; a configured publisher
+        // allowlist additionally constrains signed packages.
+        SigningPolicy policy = signingPolicy.get();
+        PackageSignatureInfo signatureInfo = PackageSignatureInfo.NONE;
         JsonNode signing = manifest.path("signing");
         if (signing.isObject()) {
             var metadata = new PackageSignatureVerifier.SigningMetadata(
@@ -148,6 +185,11 @@ public class PackageImportService {
             ((com.fasterxml.jackson.databind.node.ObjectNode) withoutSigning).remove("signing");
             String canonicalManifestSha = Sha256.hex(CanonicalJson.serialize(withoutSigning));
             String publisherKey = publisherKeys.get(metadata.publisherId());
+            boolean fromRegistry = false;
+            if (publisherKey == null || publisherKey.isBlank()) {
+                publisherKey = publisherKeyLookup == null ? null : publisherKeyLookup.apply(metadata.publisherId());
+                fromRegistry = publisherKey != null && !publisherKey.isBlank();
+            }
             var result = PackageSignatureVerifier.verify(metadata, canonicalManifestSha, publisherKey);
             if (result == PackageSignatureVerifier.Result.INVALID) {
                 throw invalid(combined.with(ValidationDiagnostic.error(
@@ -158,6 +200,22 @@ public class PackageImportService {
                         "Publish the package with a correct signature, or remove the signing block if"
                                 + " the package is unsigned.")));
             }
+            if (!command.builtin() && !policy.publisherAllowed(metadata.publisherId())) {
+                throw invalid(combined.with(ValidationDiagnostic.error(
+                        "SIGNATURE_PUBLISHER_NOT_APPROVED",
+                        "/signing/publisherId",
+                        "Publisher '" + metadata.publisherId() + "' is not approved by the organization"
+                                + " package signing policy.",
+                        "Ask an administrator to approve the publisher or sign with an approved publisher key.")));
+            }
+            signatureInfo = new PackageSignatureInfo(
+                    metadata.publisherId(), metadata.keyId(), PackageSignatureInfo.Status.VERIFIED, fromRegistry);
+        } else if (!command.builtin() && policy.required()) {
+            throw invalid(combined.with(ValidationDiagnostic.error(
+                    "SIGNATURE_REQUIRED",
+                    "/signing",
+                    "The organization requires signed packages.",
+                    "Add a signing block to the manifest and sign it with a registered publisher key.")));
         }
 
         String manifestJson = CanonicalJson.serialize(manifest);
@@ -169,7 +227,7 @@ public class PackageImportService {
         if (existing.isPresent()) {
             InstalledPackageRecord record = existing.get();
             if (archiveSha256.equals(record.archiveSha256()) && manifestSha256.equals(record.manifestSha256())) {
-                return new PackageImportResult(record, combined, true);
+                return new PackageImportResult(record, combined, true, signatureInfo);
             }
             throw new ForgeXException(
                     ApiErrorCode.PACKAGE_VERSION_IMMUTABLE,
@@ -275,7 +333,7 @@ public class PackageImportService {
             installationPort.install(installation, inspection.files(), source, audit);
             record = installation.toRecord(now);
         }
-        return new PackageImportResult(record, combined, false);
+        return new PackageImportResult(record, combined, false, signatureInfo);
     }
 
     private static boolean isZip(byte[] content) {

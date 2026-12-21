@@ -4,6 +4,7 @@ import SectionCard from '@/components/SectionCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import PackagePolicyPanel from '@/components/PackagePolicyPanel.vue'
 import AuditRetentionPanel from '@/components/AuditRetentionPanel.vue'
+import PackageSigningPanel from '@/components/PackageSigningPanel.vue'
 import { useSystemStore } from '@/stores/system'
 import { formatBytes, formatDateTime, formatNumber, formatUptime, percentOf } from '@/utils/format'
 
@@ -183,6 +184,8 @@ function refresh(): void {
     <PackagePolicyPanel />
 
     <AuditRetentionPanel />
+
+    <PackageSigningPanel />
 
     <SectionCard
       title="Storage diagnostics"

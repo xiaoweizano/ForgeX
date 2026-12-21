@@ -198,6 +198,15 @@ const severityTone = computed(() => (report.value ? 'success' : 'neutral'))
           :label="report.lifecycleStatus"
         />
         <StatusBadge v-if="report.visibility" tone="info" :label="report.visibility" />
+        <StatusBadge
+          v-if="report.signature"
+          :tone="report.signature.status === 'VERIFIED' ? 'success' : 'neutral'"
+          :label="
+            report.signature.status === 'VERIFIED'
+              ? `SIGNED · ${report.signature.publisherId ?? ''}`
+              : 'UNSIGNED'
+          "
+        />
       </header>
       <dl class="report-meta">
         <div>

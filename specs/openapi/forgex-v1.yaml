@@ -320,6 +320,110 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/settings/package-signing:
+    get:
+      tags: [Settings]
+      operationId: getSigningPolicy
+      summary: Read the organization package signing policy
+      responses:
+        '200':
+          description: Current signing policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningPolicyEnvelope'
+    put:
+      tags: [Settings]
+      operationId: updateSigningPolicy
+      summary: Replace the organization package signing policy (administrator only)
+      description: required=true rejects unsigned imports (SIGNATURE_REQUIRED); non-empty allowedPublishers restricts signed packages to those publishers (SIGNATURE_PUBLISHER_NOT_APPROVED).
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SigningPolicyUpdate'
+      responses:
+        '200':
+          description: Stored signing policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningPolicyEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/settings/publisher-keys:
+    get:
+      tags: [Settings]
+      operationId: listPublisherKeys
+      summary: List registered publisher keys
+      responses:
+        '200':
+          description: Registered publisher keys sorted by id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublisherKeyListEnvelope'
+
+  /api/v1/settings/publisher-keys/{publisherId}:
+    put:
+      tags: [Settings]
+      operationId: registerPublisherKey
+      summary: Register or replace a publisher public key (administrator only)
+      description: publicKey must be the Base64 X.509 SubjectPublicKeyInfo (RSA, EC or Ed25519).
+      parameters:
+        - name: publisherId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9]*(.[a-z][a-z0-9-]*)+$'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublisherKeyRegisterRequest'
+      responses:
+        '200':
+          description: Registered publisher key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublisherKeyEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [Settings]
+      operationId: deletePublisherKey
+      summary: Remove a registered publisher key (administrator only)
+      parameters:
+        - name: publisherId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '200':
+          description: Publisher key removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -1802,6 +1906,91 @@ components:
             data:
               $ref: '#/components/schemas/PolicyReport'
 
+    SigningPolicy:
+      type: object
+      required: [required, allowedPublishers]
+      properties:
+        required:
+          type: boolean
+        allowedPublishers:
+          type: array
+          items:
+            type: string
+
+    SigningPolicyUpdate:
+      type: object
+      properties:
+        required:
+          type: boolean
+        allowedPublishers:
+          type: array
+          items:
+            type: string
+
+    SigningPolicyEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/SigningPolicy'
+
+    PublisherKey:
+      type: object
+      required: [publisherId, publicKey, registeredAt, registeredBy]
+      properties:
+        publisherId:
+          type: string
+        publicKey:
+          type: string
+        registeredAt:
+          type: string
+          format: date-time
+        registeredBy:
+          type: string
+
+    PublisherKeyRegisterRequest:
+      type: object
+      required: [publicKey]
+      properties:
+        publicKey:
+          type: string
+
+    PublisherKeyEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PublisherKey'
+
+    PublisherKeyListEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/PublisherKey'
+
+    PackageSignature:
+      type: object
+      required: [status]
+      properties:
+        publisherId:
+          type: string
+          nullable: true
+        keyId:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [NONE, VERIFIED]
+        keySource:
+          type: string
+          enum: [CONFIG, REGISTRY]
+
     AuditRetentionPolicy:
       type: object
       properties:
@@ -2347,6 +2536,8 @@ components:
         visibility:
           type: string
           enum: [SHARED, PRIVATE]
+        signature:
+          $ref: '#/components/schemas/PackageSignature'
         archiveSha256:
           type: string
         fileCount:

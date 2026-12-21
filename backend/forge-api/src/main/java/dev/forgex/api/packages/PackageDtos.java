@@ -50,6 +50,8 @@ public final class PackageDtos {
 
     public record DiagnosticDto(String code, String severity, String field, String message, String remediation) {}
 
+    public record SignatureDto(String publisherId, String keyId, String status, String keySource) {}
+
     public record PackageReportDto(
             String instanceId,
             String packageType,
@@ -64,6 +66,7 @@ public final class PackageDtos {
             String archiveSha256,
             long fileCount,
             int entryCount,
+            SignatureDto signature,
             List<DiagnosticDto> diagnostics,
             Instant importedAt,
             boolean idempotent) {}

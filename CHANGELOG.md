@@ -3,6 +3,51 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 56: Package Signing Enforcement (V2.1)
+
+### Backend — publisher key registry and signing policy
+
+- New `PublisherKeyService` (core): administrators register the Base64 X.509 SubjectPublicKeyInfo
+  of a publisher's public key (validated as RSA/EC/Ed25519, stored as `publisher.key.<id>`
+  settings); registration and removal are audited (`publisher-key.register` /
+  `publisher-key.delete`). Endpoints: `GET /api/v1/settings/publisher-keys` and
+  `PUT/DELETE /api/v1/settings/publisher-keys/{publisherId}` (writes administrator-only).
+- New `SigningPolicy` (core): `signing.required` rejects unsigned imports and
+  `signing.allowed-publishers` restricts signed imports to approved publishers.
+  `GET/PUT /api/v1/settings/package-signing` (administrators write; audited
+  `settings.package-signing`).
+- Import pipeline: signature verification resolves publisher keys from the static configuration
+  first and then the registry. Required signatures reject unsigned non-builtin imports with
+  `SIGNATURE_REQUIRED`; a publisher allowlist rejects other publishers with
+  `SIGNATURE_PUBLISHER_NOT_APPROVED`; built-in official packages stay exempt. Every non-GET under
+  `/api/v1/settings/**` is administrator-only.
+- Import responses report the signature evaluation (`signature: {publisherId, keyId, status,
+  keySource}`; omitted for unsigned imports).
+
+### Frontend — signing settings panel
+
+- The Settings page gains an administrator **Package signing** panel: required toggle, allowed
+  publishers, publisher key registration and the registry list with confirmed removal. The import
+  report shows a `SIGNED · publisher` / `UNSIGNED` badge.
+
+### Tests
+
+- `SigningPolicyTest` and `PublisherKeyServiceTest` (core): setting parsing, allowlist semantics,
+  key validation, registry round-trip, audit events.
+- `PackageSigningPolicyApiIntegrationTest` (server mode): publisher key registration + list,
+  required signatures reject unsigned imports (`SIGNATURE_REQUIRED`), a signed import verifies
+  through the registry (`VERIFIED`, `keySource: REGISTRY`), the publisher allowlist rejects
+  others (`SIGNATURE_PUBLISHER_NOT_APPROVED`), invalid ids/keys/policies 400, members 403,
+  every policy change audited, clearing restores unsigned imports, key removal works.
+- `PackageSigningPanel.spec.ts`: policy rendering/saving, key registration, confirmation flow,
+  member hiding.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 323 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 130, repository 26, storage 7, api 12, app 108, cli 19, agent 9, contract 12).
+- **Frontend: vitest 122 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 55: Audit Retention (V2.1)
 
 ### Backend — configurable retention window and purge

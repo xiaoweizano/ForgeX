@@ -141,6 +141,8 @@ public class PlatformConfiguration {
             dev.forgex.core.audit.AuditEventRepository auditEventRepository,
             dev.forgex.common.id.IdGenerator idGenerator,
             java.time.Clock clock,
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
+            dev.forgex.core.packages.PublisherKeyService publisherKeyService,
             ForgeXProperties properties) {
         return new dev.forgex.core.packages.PackageImportService(
                 archiveInspector,
@@ -153,7 +155,19 @@ public class PlatformConfiguration {
                 auditEventRepository,
                 idGenerator,
                 clock,
-                publisherKeys(properties));
+                publisherKeys(properties),
+                publisherKeyService::publicKeyFor,
+                () -> dev.forgex.core.packages.SigningPolicy.parse(platformSettingRepository.findAll()));
+    }
+
+    @Bean
+    public dev.forgex.core.packages.PublisherKeyService publisherKeyService(
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.packages.PublisherKeyService(
+                platformSettingRepository, auditEventRepository, idGenerator, clock);
     }
 
     /**

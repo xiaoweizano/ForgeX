@@ -287,6 +287,24 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - **Export before purge.** Export (Sprint 45) remains the way to retain evidence beyond the
   window; the purge never touches events at or after the cutoff.
 
+## ADR-033: Package signing verification and policy enforcement (V2.1)
+**Status:** Accepted — implemented in Sprint 56  
+- **Publisher key registry.** Administrators register a publisher's public key (Base64 X.509
+  SubjectPublicKeyInfo, validated as RSA/EC/Ed25519) as `publisher.key.<publisherId>`. Private
+  keys never reach the platform. The import pipeline resolves keys from the static
+  `forgex.publishers` configuration first, then the registry.
+- **Signing policy, optional by default.** `signing.required` rejects unsigned non-builtin imports
+  with `SIGNATURE_REQUIRED`; `signing.allowed-publishers` (when non-empty) restricts signed
+  packages to those publishers (`SIGNATURE_PUBLISHER_NOT_APPROVED`). Built-in official packages
+  are always exempt. Without policy the V1 semantics stay: a present signature must verify, an
+  absent one is accepted (ADR-013/016 groundwork).
+- **Administrator-only and audited.** Setting changes (`settings.package-signing`), publisher key
+  registration (`publisher-key.register`) and removal (`publisher-key.delete`) are audited;
+  members may read policies and the key registry (public data) but every non-GET under
+  `/api/v1/settings/**` is administrator-only.
+- **Visible outcomes.** Successful imports report `signature: {publisherId, keyId, status,
+  keySource}`; rejected imports carry the stable diagnostic codes above in the validation report.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

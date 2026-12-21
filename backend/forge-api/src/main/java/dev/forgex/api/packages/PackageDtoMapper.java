@@ -4,6 +4,7 @@ import dev.forgex.core.packages.InstalledPackageRecord;
 import dev.forgex.core.packages.LifecycleStatus;
 import dev.forgex.core.packages.PackageCatalogService;
 import dev.forgex.core.packages.PackageImportResult;
+import dev.forgex.core.packages.PackageSignatureInfo;
 import dev.forgex.core.packages.PackageType;
 import dev.forgex.core.packages.PackageVersionView;
 import dev.forgex.core.packages.ProviderSummary;
@@ -64,6 +65,7 @@ public class PackageDtoMapper {
                 record.archiveSha256(),
                 files(record),
                 record.archiveEntryCount(),
+                signatureDto(result.signature()),
                 diagnostics,
                 record.updatedAt(),
                 result.idempotent());
@@ -84,9 +86,21 @@ public class PackageDtoMapper {
                 record.archiveSha256(),
                 files(record),
                 record.archiveEntryCount(),
+                null,
                 diagnostics(record),
                 record.updatedAt(),
                 false);
+    }
+
+    private static PackageDtos.SignatureDto signatureDto(PackageSignatureInfo signature) {
+        if (signature == null || signature.status() == PackageSignatureInfo.Status.NONE) {
+            return null;
+        }
+        return new PackageDtos.SignatureDto(
+                signature.publisherId(),
+                signature.keyId(),
+                signature.status().name(),
+                signature.keyFromRegistry() ? "REGISTRY" : "CONFIG");
     }
 
     public PackageDtos.PackageSummaryDto toSummaryDto(InstalledPackageRecord record, PackageType type) {

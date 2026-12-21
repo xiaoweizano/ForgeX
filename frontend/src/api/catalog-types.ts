@@ -86,6 +86,13 @@ export interface CapabilitySummary {
   release: string
 }
 
+export interface PackageSignature {
+  publisherId?: string | null
+  keyId?: string | null
+  status: 'NONE' | 'VERIFIED'
+  keySource?: string | null
+}
+
 export interface PackageReport {
   instanceId: string
   packageType: 'provider' | 'template'
@@ -97,6 +104,7 @@ export interface PackageReport {
   lifecycleStatus: LifecycleStatus
   trustLevel: TrustLevel
   visibility?: PackageVisibility
+  signature?: PackageSignature
   archiveSha256: string
   fileCount: number
   entryCount: number
