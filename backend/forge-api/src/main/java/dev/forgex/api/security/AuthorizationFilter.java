@@ -89,6 +89,9 @@ public class AuthorizationFilter extends OncePerRequestFilter {
             if ("POST".equals(normalizedMethod) && PACKAGE_SUBMISSION_WITHDRAW_PATH.equals(path)) {
                 return false;
             }
+            if ("POST".equals(normalizedMethod) && path.equals("/api/v1/packages/offline-catalog/import")) {
+                return false;
+            }
             return !("POST".equals(normalizedMethod) && PACKAGE_SUBMISSION_PATHS.contains(path));
         }
         if (path.startsWith("/api/v1/users")) {

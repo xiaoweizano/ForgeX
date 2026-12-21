@@ -79,6 +79,7 @@ Spring Initializr。
 | Sprint 55 — 审计保留策略（V2.1） | **已实现。** `GET/PUT /api/v1/settings/audit-retention` 配置 1–3650 天的保留窗口（或默认永久保留；审计）；`POST .../run` 手动清理过期事件；每小时清扫器执行同一窗口；设置页新增 Audit retention 面板。 |
 | Sprint 56 — 包签名强制（V2.1） | **已实现。** `GET/PUT /api/v1/settings/package-signing`（强制签名导入、发布者白名单）与 `GET/PUT/DELETE /api/v1/settings/publisher-keys`（校验 X.509 公钥，审计，写入仅管理员）；导入经注册表验签并在响应中报告 `signature` 状态；设置页新增 Package signing 面板。 |
 | Sprint 57 — 组织级兼容矩阵（V2.1） | **已实现。** `GET/PUT /api/v1/settings/compatibility-matrix` 限定允许的 Java 版本、构建系统与各依赖的目录版本范围（审计、写入仅管理员）；Resolver 以 `ORG_JAVA_NOT_ALLOWED` / `ORG_BUILD_SYSTEM_NOT_ALLOWED` / `ORG_DEPENDENCY_NOT_ALLOWED` 阻断；设置页新增矩阵编辑器与合规摘要。 |
+| Sprint 58 — 离线／气隙包目录（V2.1） | **已实现。** `GET /api/v1/packages/offline-catalog/export`（管理员）导出全部已启用包的确定性离线包（manifest + 归档）；`POST .../import` 逐包重跑常规导入流水线（到达时 DISABLED + UNTRUSTED，来源 `OFFLINE_CATALOG`，V009）；Providers/Templates 页新增 Offline catalog 面板。 |
 | 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0 与 v1.8.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

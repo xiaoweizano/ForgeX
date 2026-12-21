@@ -320,6 +320,22 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   `settings.compatibility-matrix`, and GET exposes the effective matrix including per-artifact
   compliance for the Settings editor.
 
+## ADR-035: Offline / air-gapped package catalog bundles (V2.1)
+**Status:** Accepted — implemented in Sprint 58  
+- **One deterministic bundle.** `GET /api/v1/packages/offline-catalog/export` (administrator-only)
+  produces a deterministic ZIP with `catalog.json` (`format: forgex.offline-catalog`, version 1;
+  per-package type, id, version, archive SHA-256, path) and `packages/<type>/<id>/<version>.zip`
+  for every enabled, valid, non-tombstoned package version. Exporting the same catalog twice is
+  byte-identical.
+- **Import re-runs the regular pipeline.** `POST /api/v1/packages/offline-catalog/import` feeds
+  each archive through the unchanged import pipeline (archive safety, manifest validation,
+  signature and policy checks); imported versions arrive DISABLED + UNTRUSTED in the shared
+  catalog and provenance records `source_type = OFFLINE_CATALOG` (migration V009). Each package
+  keeps its own outcome; a missing/malformed manifest or checksum mismatch fails the package or
+  bundle explicitly.
+- **Role split.** Exports are administrator-only; imports follow the member submission path (the
+  same rule as upload and Git imports).
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

@@ -161,6 +161,16 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.packages.OfflineCatalogService offlineCatalogService(
+            dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
+            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,
+            dev.forgex.core.packages.ports.PackageBlobStore packageBlobStore,
+            dev.forgex.core.packages.PackageImportService packageImportService) {
+        return new dev.forgex.core.packages.OfflineCatalogService(
+                providerPackageRepository, templatePackageRepository, packageBlobStore, packageImportService);
+    }
+
+    @Bean
     public dev.forgex.core.packages.PublisherKeyService publisherKeyService(
             dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
             dev.forgex.core.audit.AuditEventRepository auditEventRepository,

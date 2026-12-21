@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import PackageCard from '@/components/PackageCard.vue'
 import PackageImportPanel from '@/components/PackageImportPanel.vue'
+import OfflineCatalogPanel from '@/components/OfflineCatalogPanel.vue'
 import PackageReviewPanel from '@/components/PackageReviewPanel.vue'
 import PackageSubmissionsPanel from '@/components/PackageSubmissionsPanel.vue'
 import PackageVersionsPanel from '@/components/PackageVersionsPanel.vue'
@@ -88,6 +89,8 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
     </div>
 
     <PackageImportPanel type="template" type-label="template" @imported="onImported" />
+
+    <OfflineCatalogPanel @imported="onImported" />
 
     <PackageSubmissionsPanel type="template" type-label="template" :refresh-key="catalogRefresh" />
 

@@ -3,6 +3,45 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 58: Offline / Air-gapped Package Catalog (V2.1)
+
+### Backend — deterministic catalog bundles
+
+- New `OfflineCatalogService` (core): exports every enabled, valid, non-tombstoned provider and
+  template version into one deterministic ZIP — `catalog.json` (format `forgex.offline-catalog`,
+  format version 1, per-package type/id/version/archive SHA-256/path) plus
+  `packages/<type>/<id>/<version>.zip` — and imports such bundles through the regular package
+  pipeline. Each archive keeps its own outcome (`OK`/`FAILED`, idempotent flag, signature
+  status); a missing or malformed manifest rejects the whole bundle.
+- New endpoints: `GET /api/v1/packages/offline-catalog/export` (administrator-only; attachment
+  `forgex-offline-catalog.zip` with `X-Bundle-SHA256` and `X-Package-Count` headers) and
+  `POST /api/v1/packages/offline-catalog/import` (member submission path — imported archives
+  arrive DISABLED + UNTRUSTED, shared catalog).
+- Migration V009 (both dialects) adds `OFFLINE_CATALOG` to the `package_source.source_type`
+  check (SQLite table rebuild / PostgreSQL constraint swap); provenance records the new source
+  type.
+
+### Frontend — offline catalog panel
+
+- Providers and Templates pages gain an administrator **Offline catalog** panel: one-click
+  bundle export link, bundle upload, and the per-package result summary with failed entries.
+
+### Tests
+
+- `OfflineCatalogApiIntegrationTest` (server mode): member export 403; deterministic bundle with
+  manifest + archives and a byte-identical second export; idempotent re-import; a new package in
+  a bundle arrives DISABLED + UNTRUSTED; a tampered archive checksum fails only that package; a
+  missing manifest or non-ZIP upload is rejected (400).
+- `OfflineCatalogPanel.spec.ts`: export link, import summary and failed listing, error
+  surfacing, member hiding.
+- Migration assertions updated for V009 in both dialects.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 330 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 135, repository 26, storage 7, api 12, app 110, cli 19, agent 9, contract 12).
+- **Frontend: vitest 130 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 57: Organization Compatibility Matrix (V2.1)
 
 ### Backend — organization bounds layered on the compatibility catalog

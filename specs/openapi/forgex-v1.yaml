@@ -462,6 +462,62 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/packages/offline-catalog/export:
+    get:
+      tags: [Packages]
+      operationId: exportOfflineCatalog
+      summary: Export the enabled package catalog as an offline bundle (administrator only)
+      description: One deterministic ZIP with catalog.json plus packages/<type>/<id>/<version>.zip for every enabled, valid, non-tombstoned package version.
+      responses:
+        '200':
+          description: Offline catalog bundle
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            X-Bundle-SHA256:
+              schema:
+                type: string
+            X-Package-Count:
+              schema:
+                type: integer
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/packages/offline-catalog/import:
+    post:
+      tags: [Packages]
+      operationId: importOfflineCatalog
+      summary: Import an offline catalog bundle
+      description: Imports every archive through the regular package pipeline; each package keeps its own outcome and arrives DISABLED + UNTRUSTED in the shared catalog.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Per-package import outcomes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfflineCatalogImportEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -1943,6 +1999,56 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/PolicyReport'
+
+    OfflineImportedPackage:
+      type: object
+      required: [type, packageId, version, outcome, idempotent, signed]
+      properties:
+        type:
+          type: string
+        packageId:
+          type: string
+        version:
+          type: string
+        outcome:
+          type: string
+          enum: [OK, FAILED]
+        idempotent:
+          type: boolean
+        signed:
+          type: boolean
+        publisherId:
+          type: string
+          nullable: true
+
+    OfflineCatalogImportResult:
+      type: object
+      required: [total, imported, idempotent, failed, packages]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        imported:
+          type: integer
+          minimum: 0
+        idempotent:
+          type: integer
+          minimum: 0
+        failed:
+          type: integer
+          minimum: 0
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfflineImportedPackage'
+
+    OfflineCatalogImportEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/OfflineCatalogImportResult'
 
     CompatibilityMatrixArtifact:
       type: object
