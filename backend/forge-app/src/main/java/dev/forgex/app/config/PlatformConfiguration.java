@@ -415,6 +415,33 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.api.security.oidc.OidcTokenVerifier oidcTokenVerifier(java.time.Clock clock) {
+        return new dev.forgex.api.security.oidc.OidcTokenVerifier(clock);
+    }
+
+    @Bean
+    public dev.forgex.api.security.oidc.OidcService oidcService(
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
+            dev.forgex.core.users.UserService userService,
+            dev.forgex.api.security.SessionStore sessionStore,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock,
+            dev.forgex.api.security.oidc.OidcTokenVerifier oidcTokenVerifier,
+            dev.forgex.api.config.ForgeXSecurityProperties securityProperties) {
+        return new dev.forgex.api.security.oidc.OidcService(
+                platformSettingRepository,
+                userService,
+                sessionStore,
+                auditEventRepository,
+                idGenerator,
+                clock,
+                oidcTokenVerifier,
+                dev.forgex.api.security.oidc.OidcService.defaultTokenExchanger(),
+                securityProperties);
+    }
+
+    @Bean
     public dev.forgex.core.generation.DirectoryWriteService directoryWriteService(
             dev.forgex.core.generation.GenerationJobService generationJobService,
             dev.forgex.core.audit.AuditEventRepository auditEventRepository,

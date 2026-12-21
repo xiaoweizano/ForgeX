@@ -103,6 +103,34 @@ public class UserService {
         return require(id);
     }
 
+    /**
+     * Provisions an account for an externally authenticated identity (OIDC SSO, V2.1). External
+     * accounts carry a random, never-shared password hash so they cannot log in with a password
+     * unless an administrator resets one.
+     */
+    public AppUser provisionExternal(String username, String displayName, UserRole role) {
+        String normalized = normalizeUsername(username);
+        if (role == null) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A role is required (ADMIN or MEMBER).");
+        }
+        if (repository.findByUsername(normalized).isPresent()) {
+            throw new ForgeXException(ApiErrorCode.CONFLICT, "The username '" + normalized + "' is already taken.");
+        }
+        Instant now = clock.instant();
+        AppUser user = new AppUser(
+                idGenerator.generate(),
+                DEFAULT_ORG,
+                normalized,
+                PasswordHashes.hash(idGenerator.generate() + idGenerator.generate()),
+                displayName,
+                role,
+                UserStatus.ACTIVE,
+                now,
+                now);
+        repository.insert(user);
+        return user;
+    }
+
     public List<AppUser> list() {
         return repository.list();
     }

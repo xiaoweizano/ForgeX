@@ -3,6 +3,59 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 61: OIDC Single Sign-On (V2.1)
+
+### Backend — OIDC authorization-code login
+
+- New `OidcSettings` / `OidcTokenVerifier` / `OidcService` / `OidcController` /
+  `OidcSettingsController` (forge-api, JDK-only crypto — no new dependencies):
+  - `GET /api/v1/settings/sso-oidc` and `PUT /api/v1/settings/sso-oidc` (administrators write,
+    audited `settings.sso-oidc`): issuer, client id, authorization/token endpoints, JWKS URI,
+    username claim, default role, auto-provision, redirect URI. Endpoints must be https (http for
+    localhost only); the client secret comes from `forgex.security.oidc-client-secret` and is never
+    stored or returned.
+  - `GET /api/v1/auth/oidc/status` (public probe for the sign-in page),
+    `GET /api/v1/auth/oidc/start` (redirects to the provider with state + nonce),
+    `GET /api/v1/auth/oidc/callback` (state/nonce check, code exchange, ID-token verification,
+    account mapping, regular session cookie, redirect back to the app; failures redirect to
+    `/login?oidcError=…`).
+  - ID tokens are verified with RS256/384/512 and ES256/384/512 against the provider's JWKS
+    (fetched with a bounded timeout and cached briefly); `none`/HMAC algorithms, bad signatures,
+    wrong issuer/audience/nonce and expired tokens are rejected (401).
+  - Accounts are mapped by the configured username claim (email / preferred_username / sub
+    fallbacks) to a normalized platform username; with auto-provisioning the first sign-in creates
+    the account (`UserService.provisionExternal`) with the default role (the very first account
+    becomes ADMIN), otherwise unknown identities are rejected. Disabled accounts cannot sign in.
+  - The OIDC endpoints are public in `AuthenticationFilter`/`ServerModeGuardFilter`; the callback
+    shares the login rate limit.
+- New `UserService.provisionExternal` for externally authenticated accounts (random, unusable
+  password hash).
+
+### Frontend — sign-in and settings surfaces
+
+- The login page shows a **Sign in with single sign-on (OIDC)** link when the deployment enables
+  OIDC (status probe) and surfaces the callback error from `?oidcError=`.
+- The Settings page gains an administrator **Single sign-on (OIDC)** panel: enable toggle,
+  endpoints, claim, default role, auto-provision and the client-secret status.
+
+### Tests
+
+- `OidcSettingsTest` (forge-api): parsing/validation, https-only (loopback http allowed), setting
+  map round-trip.
+- `OidcTokenVerifierTest` (forge-api): valid RS256 token, tampered payload, wrong nonce/issuer/
+  audience/expiry, audience arrays, `none`/HS256 rejection, unknown kid, unreachable JWKS.
+- `OidcSsoApiIntegrationTest` (server mode, loopback identity provider): member 403 on config,
+  admin PUT/GET + invalid URL 400, start redirect with state/nonce, callback verifies the token
+  and starts a MEMBER session for the auto-provisioned account, repeated logins reuse the account,
+  unknown state redirects with an error, disabling closes the start endpoint, audit event.
+- `LoginView.spec.ts` (OIDC link shown/hidden, callback error) and `OidcSettingsPanel.spec.ts`.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 357 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 149, repository 26, storage 7, api 22, app 113, cli 19, agent 9, contract 12).
+- **Frontend: vitest 147 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 60: Custom Organization Templates (V2.1)
 
 ### Backend — organization files injected into every generated project

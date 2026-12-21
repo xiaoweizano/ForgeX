@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { fetchOidcStatus, oidcErrorFromQuery, oidcStartUrl } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -11,6 +12,25 @@ const username = ref('')
 const password = ref('')
 const submitting = ref(false)
 const error = ref<string | null>(null)
+const oidcEnabled = ref(false)
+
+const redirectTarget = computed(() => {
+  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+  return redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
+})
+const oidcStart = computed(() => oidcStartUrl(redirectTarget.value))
+
+onMounted(async () => {
+  const callbackError = oidcErrorFromQuery(window.location.search)
+  if (callbackError) {
+    error.value = callbackError
+  }
+  try {
+    oidcEnabled.value = (await fetchOidcStatus()).enabled
+  } catch {
+    oidcEnabled.value = false
+  }
+})
 
 async function submit(): Promise<void> {
   if (!username.value.trim() || !password.value) {
@@ -20,8 +40,7 @@ async function submit(): Promise<void> {
   error.value = null
   try {
     await auth.login(username.value.trim(), password.value)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    await router.replace(redirect.startsWith('/') ? redirect : '/')
+    await router.replace(redirectTarget.value)
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
     error.value =
@@ -73,6 +92,9 @@ async function submit(): Promise<void> {
           Sign in
         </el-button>
       </form>
+      <a v-if="oidcEnabled" class="oidc-link" :href="oidcStart"
+        >Sign in with single sign-on (OIDC)</a
+      >
       <p v-if="error" class="login-error" role="alert">{{ error }}</p>
     </section>
   </main>
@@ -101,6 +123,24 @@ async function submit(): Promise<void> {
 
 h1 {
   font-size: 22px;
+}
+
+.oidc-link {
+  display: block;
+  text-align: center;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-surface-muted);
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--fx-ink);
+  text-decoration: none;
+}
+
+.oidc-link:hover {
+  border-color: var(--fx-ember);
+  color: var(--fx-ember);
 }
 
 .login-note {

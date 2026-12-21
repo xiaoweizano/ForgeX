@@ -75,7 +75,7 @@ public class ServerModeGuardFilter extends OncePerRequestFilter {
             return false;
         }
         String path = pathWithinApplication(request);
-        if (HEALTH_PATH.equals(path)) {
+        if (HEALTH_PATH.equals(path) || path.startsWith("/api/v1/auth/oidc/")) {
             return false;
         }
         return path.startsWith("/api/") || path.startsWith("/v3/api-docs") || path.startsWith("/swagger-ui");

@@ -36,6 +36,9 @@ public class ForgeXSecurityProperties {
     /** Login attempt cap per client per minute. */
     private int loginAttemptsPerMinute = 10;
 
+    /** OIDC client secret (V2.1); comes from configuration/environment, never the settings table. */
+    private String oidcClientSecret;
+
     /** True when at least one credential is configured; server mode then authenticates instead. */
     public boolean authenticationConfigured() {
         return (adminPasswordHash != null && !adminPasswordHash.isBlank())
@@ -96,5 +99,13 @@ public class ForgeXSecurityProperties {
 
     public void setLoginAttemptsPerMinute(int loginAttemptsPerMinute) {
         this.loginAttemptsPerMinute = loginAttemptsPerMinute;
+    }
+
+    public String getOidcClientSecret() {
+        return oidcClientSecret;
+    }
+
+    public void setOidcClientSecret(String oidcClientSecret) {
+        this.oidcClientSecret = oidcClientSecret;
     }
 }

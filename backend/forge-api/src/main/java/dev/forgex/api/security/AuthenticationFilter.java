@@ -36,6 +36,10 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 
     private static final String HEALTH_PATH = "/api/v1/system/health";
     private static final String LOGIN_PATH = "/api/v1/auth/login";
+    /** OIDC single sign-on endpoints (V2.1): public by design — they produce the session. */
+    private static final java.util.Set<String> OIDC_PUBLIC_PATHS =
+            java.util.Set.of("/api/v1/auth/oidc/status", "/api/v1/auth/oidc/start", "/api/v1/auth/oidc/callback");
+
     private static final Set<String> STATE_CHANGING = Set.of("POST", "PUT", "DELETE", "PATCH");
 
     /** Request attribute holding the authenticated user's id. */
@@ -78,7 +82,7 @@ public class AuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         String path = pathWithinApplication(request);
-        if (HEALTH_PATH.equals(path) || LOGIN_PATH.equals(path)) {
+        if (HEALTH_PATH.equals(path) || LOGIN_PATH.equals(path) || OIDC_PUBLIC_PATHS.contains(path)) {
             filterChain.doFilter(request, response);
             return;
         }

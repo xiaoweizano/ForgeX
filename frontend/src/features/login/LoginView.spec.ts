@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import * as authApi from '@/api/auth'
 import LoginView from '@/features/login/LoginView.vue'
 
 const mockAuth = {
@@ -13,6 +14,13 @@ const mockAuth = {
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => mockAuth,
 }))
+
+vi.mock('@/api/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/auth')>()
+  return { ...actual, fetchOidcStatus: vi.fn() }
+})
+
+const oidcApi = vi.mocked(authApi)
 
 async function mountLogin() {
   const router = createRouter({
@@ -33,6 +41,8 @@ async function mountLogin() {
 describe('LoginView', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    oidcApi.fetchOidcStatus.mockResolvedValue({ enabled: false, clientSecretConfigured: false })
+    window.history.replaceState({}, '', '/login')
   })
 
   it('signs in and follows the redirect target', async () => {
@@ -49,7 +59,10 @@ describe('LoginView', () => {
   })
 
   it('shows credential failures without navigating', async () => {
-    mockAuth.login.mockRejectedValue({ code: 'UNAUTHORIZED', message: 'Invalid username or password.' })
+    mockAuth.login.mockRejectedValue({
+      code: 'UNAUTHORIZED',
+      message: 'Invalid username or password.',
+    })
     const { wrapper, router } = await mountLogin()
 
     await wrapper.find('input[aria-label="Administrator username"]').setValue('ops-admin')
@@ -70,6 +83,42 @@ describe('LoginView', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toContain('no administrator credentials configured')
+    expect(wrapper.find('[role="alert"]').text()).toContain(
+      'no administrator credentials configured',
+    )
+  })
+})
+describe('LoginView OIDC', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.history.replaceState({}, '', '/login')
+  })
+
+  it('shows the single sign-on link only when OIDC is enabled', async () => {
+    oidcApi.fetchOidcStatus.mockResolvedValue({ enabled: true, clientSecretConfigured: true })
+    const { wrapper } = await mountLogin()
+    await flushPromises()
+
+    const link = wrapper.find('a.oidc-link')
+    expect(link.exists()).toBe(true)
+    expect(link.attributes('href')).toBe('/api/v1/auth/oidc/start?redirect=%2Fhistory')
+    expect(link.text()).toContain('single sign-on')
+  })
+
+  it('hides the single sign-on link when OIDC is disabled', async () => {
+    oidcApi.fetchOidcStatus.mockResolvedValue({ enabled: false, clientSecretConfigured: false })
+    const { wrapper } = await mountLogin()
+    await flushPromises()
+
+    expect(wrapper.find('a.oidc-link').exists()).toBe(false)
+  })
+
+  it('surfaces the callback error from the query string', async () => {
+    oidcApi.fetchOidcStatus.mockResolvedValue({ enabled: true, clientSecretConfigured: true })
+    window.history.replaceState({}, '', '/login?oidcError=The%20ID%20token%20has%20expired.')
+    const { wrapper } = await mountLogin()
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('The ID token has expired.')
   })
 })

@@ -366,6 +366,24 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - **Governance split.** Members read the overlay definition; only administrators change it
   (audited `settings.organization-template`).
 
+## ADR-038: OIDC single sign-on (V2.1)
+**Status:** Accepted — implemented in Sprint 61  
+- **Authorization-code flow, JDK-only crypto.** OIDC login uses the authorization-code flow with
+  `state` and `nonce` protection; ID tokens are verified with the JDK's RSA/ECDSA implementations
+  against the provider's JWKS (RS256/384/512, ES256/384/512; `none`/HMAC rejected). Claims
+  checked: `iss`, `aud`, `exp`/`nbf` (60 s leeway), `nonce`, non-empty `sub`.
+- **Configuration vs secrets.** Provider endpoints and the account mapping live in
+  `sso.oidc.*` platform settings (administrators write, audited `settings.sso-oidc`; https only,
+  loopback http allowed). The client secret comes from `forgex.security.oidc-client-secret` and
+  is never stored in settings or returned by the API.
+- **Identity mapping.** The configured username claim (email / preferred_username / sub
+  fallbacks) is normalized into a platform username. With auto-provisioning the first sign-in
+  creates the account (`UserService.provisionExternal`) with the default role — the very first
+  account becomes ADMIN; without it unknown identities are rejected. Disabled accounts cannot
+  sign in.
+- **Public endpoints.** `/api/v1/auth/oidc/status|start|callback` are public (they produce the
+  session); the callback shares the login rate limit; failures redirect to `/login?oidcError=…`.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

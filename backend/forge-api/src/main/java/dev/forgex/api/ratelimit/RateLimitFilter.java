@@ -41,8 +41,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         String path = request.getRequestURI();
         String key = clientKey(request);
-        if (path.equals("/api/v1/auth/login")) {
-            // Brute-force protection for the single administrator account (ADR-017).
+        if (path.equals("/api/v1/auth/login") || path.equals("/api/v1/auth/oidc/callback")) {
+            // Brute-force protection for the single administrator account (ADR-017) and the OIDC
+            // authorization-code callback (V2.1).
             if (!loginLimiter.tryAcquire(key, Instant.now())) {
                 reject(request, response);
                 return;
