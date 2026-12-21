@@ -69,8 +69,14 @@ public class PackageImportController {
         }
         PackageType type = parseType(body.type());
         var result = gitImportService.importFromGit(
-                type, body.repositoryUrl(), body.commit(), "local-operator", TraceContext.from(request));
+                type, body.repositoryUrl(), body.commit(), actor(request), TraceContext.from(request));
         return ApiEnvelope.ok(mapper.toReportDto(result, type), TraceContext.from(request));
+    }
+
+    /** The authenticated account in server mode; local mode keeps the legacy operator label. */
+    private static String actor(HttpServletRequest request) {
+        Object value = request.getAttribute("forgex.auth.username");
+        return value == null ? "local-operator" : value.toString();
     }
 
     private static PackageType parseType(String type) {
@@ -101,7 +107,7 @@ public class PackageImportController {
                 PackageSourceType.UPLOAD,
                 null,
                 null,
-                "local-operator",
+                actor(request),
                 TraceContext.from(request),
                 false);
         var result = importService.importPackage(command);

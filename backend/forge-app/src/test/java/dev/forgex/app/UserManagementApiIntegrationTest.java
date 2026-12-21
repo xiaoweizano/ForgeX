@@ -143,17 +143,19 @@ class UserManagementApiIntegrationTest {
                 .asText();
         Session member = login("member-two", MEMBER_PASSWORD);
 
-        // Members cannot touch the package registry or settings writes.
-        mockMvc.perform(post("/api/v1/packages/providers/import")
-                        .cookie(member.cookie())
-                        .header("X-CSRF-Token", member.csrf())
-                        .contentType(MediaType.MULTIPART_FORM_DATA))
-                .andExpect(status().isForbidden());
+        // Members submit packages for review but cannot perform lifecycle actions or settings writes
+        // (V2.0 publishing workflow: submission is allowed, enabling is the administrator's call).
         mockMvc.perform(post("/api/v1/packages/provider/org.forgex.auth.sa-token/enable")
                         .cookie(member.cookie())
                         .header("X-CSRF-Token", member.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"version\":\"1.0.0\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/packages/review/approve")
+                        .cookie(member.cookie())
+                        .header("X-CSRF-Token", member.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"provider\",\"id\":\"x\",\"version\":\"1.0.0\"}"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/api/v1/settings")
                         .cookie(member.cookie())

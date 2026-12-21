@@ -3,6 +3,37 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 48: Package Publishing Review (V2.0)
+
+### Backend — members submit, administrators review
+
+- Members may now **submit** packages through the regular import endpoints (provider/template ZIP
+  upload and the Git import); the role filter allows only those three POST paths while every
+  lifecycle action (enable/rollback/disable/delete) stays administrator-only. Submitted versions
+  arrive VALID + DISABLED + UNTRUSTED, as before.
+- `PackageReviewService` (core): the pending list collects every VALID + DISABLED + UNTRUSTED,
+  non-tombstoned version across providers and templates, newest first, carrying the submitter.
+  `approve` enables the version (disabling any other active version) and `reject` tombstones it
+  (retained for history, ADR-018); both audit `package.review.approve` / `package.review.reject`,
+  and approving a version that is not pending is a 409.
+- New endpoints `GET /api/v1/packages/review/pending`, `POST /api/v1/packages/review/approve`
+  and `POST /api/v1/packages/review/reject` (administrator-only).
+- Fixed: the import controller recorded `local-operator` as `installed_by` even in server mode; it
+  now records the authenticated account (local mode keeps the legacy label).
+
+### Tests
+
+- `PackageReviewApiIntegrationTest` (server mode): a member submits a package (arrives DISABLED +
+  UNTRUSTED), the pending list is admin-only and shows the submitter, members get 403 on
+  approve/reject/enable, the admin approves (2xx, version ENABLED, trust USER_APPROVED, drops out
+  of pending), a second submission is rejected and disappears from pending and the version list,
+  and approving a non-pending version conflicts.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 289 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 103, repository 26, storage 7, api 12, app 101, cli 19, agent 9, contract 12).
+
 ## 1.7.0 — 2026-12-21
 
 Team collaboration release (Sprints 46–47): shared project profiles (visible to and cloneable by

@@ -190,6 +190,23 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.packages.PackageReviewService packageReviewService(
+            dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
+            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,
+            dev.forgex.core.packages.PackageLifecycleService packageLifecycleService,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.packages.PackageReviewService(
+                providerPackageRepository,
+                templatePackageRepository,
+                packageLifecycleService,
+                auditEventRepository,
+                idGenerator,
+                clock);
+    }
+
+    @Bean
     public dev.forgex.core.packages.PackageLifecycleService packageLifecycleService(
             dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
             dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,

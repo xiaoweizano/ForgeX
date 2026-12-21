@@ -66,11 +66,19 @@ public class AuthorizationFilter extends OncePerRequestFilter {
         response.flushBuffer();
     }
 
-    /** The V2.0 administrator surface: package registry changes, accounts and settings writes. */
+    /** Package submission endpoints members may call; imported versions wait disabled for review. */
+    private static final java.util.Set<String> PACKAGE_SUBMISSION_PATHS = java.util.Set.of(
+            "/api/v1/packages/providers/import", "/api/v1/packages/templates/import", "/api/v1/packages/git-import");
+
+    /**
+     * The V2.0 administrator surface: package registry review/lifecycle changes, accounts and
+     * settings writes. Members may submit packages for review (V2.0 publishing workflow) — the
+     * submission arrives disabled and untrusted, and enabling is the administrator's decision.
+     */
     static boolean administratorOnly(String method, String path) {
         String normalizedMethod = method == null ? "GET" : method.toUpperCase(Locale.ROOT);
         if (path.startsWith("/api/v1/packages/")) {
-            return true;
+            return !("POST".equals(normalizedMethod) && PACKAGE_SUBMISSION_PATHS.contains(path));
         }
         if (path.startsWith("/api/v1/users")) {
             return true;
