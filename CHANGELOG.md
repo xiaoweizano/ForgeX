@@ -3,7 +3,21 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 61: OIDC Single Sign-On (V2.1)
+## 1.9.0 — 2026-12-21
+
+Enterprise governance release (V2.1, Sprints 52–61): the policy engine extended to catalogued
+dependencies and SPDX licenses with a compliance report; approved technology stacks (golden
+paths) with wizard pre-fill; configurable audit retention; package signing enforcement with a
+publisher key registry; an organization-level compatibility matrix; offline / air-gapped catalog
+bundles; private dependency mirrors; custom organization template files; and OIDC single sign-on.
+Details in Sprints 52–61 below.
+
+### Release verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: 357 tests green** (migrations V009 in both dialects);
+  frontend vitest 147 tests, build and lint clean.
+
+## Sprint 61: OIDC Single Sign-On (V2.1)
 
 ### Backend — OIDC authorization-code login
 
@@ -56,7 +70,7 @@ packages have independent versions.
   (forge-core 149, repository 26, storage 7, api 22, app 113, cli 19, agent 9, contract 12).
 - **Frontend: vitest 147 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 60: Custom Organization Templates (V2.1)
+## Sprint 60: Custom Organization Templates (V2.1)
 
 ### Backend — organization files injected into every generated project
 
@@ -98,7 +112,7 @@ packages have independent versions.
   (forge-core 149, repository 26, storage 7, api 12, app 112, cli 19, agent 9, contract 12).
 - **Frontend: vitest 140 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 59: Private Artifact and Dependency Mirrors (V2.1)
+## Sprint 59: Private Artifact and Dependency Mirrors (V2.1)
 
 ### Backend — organization mirror configuration frozen into plans
 
@@ -141,7 +155,7 @@ packages have independent versions.
   (forge-core 141, repository 26, storage 7, api 12, app 111, cli 19, agent 9, contract 12).
 - **Frontend: vitest 135 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 58: Offline / Air-gapped Package Catalog (V2.1)
+## Sprint 58: Offline / Air-gapped Package Catalog (V2.1)
 
 ### Backend — deterministic catalog bundles
 
@@ -180,7 +194,7 @@ packages have independent versions.
   (forge-core 135, repository 26, storage 7, api 12, app 110, cli 19, agent 9, contract 12).
 - **Frontend: vitest 130 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 57: Organization Compatibility Matrix (V2.1)
+## Sprint 57: Organization Compatibility Matrix (V2.1)
 
 ### Backend — organization bounds layered on the compatibility catalog
 
@@ -219,7 +233,7 @@ packages have independent versions.
   (forge-core 135, repository 26, storage 7, api 12, app 109, cli 19, agent 9, contract 12).
 - **Frontend: vitest 126 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 56: Package Signing Enforcement (V2.1)
+## Sprint 56: Package Signing Enforcement (V2.1)
 
 ### Backend — publisher key registry and signing policy
 
@@ -264,7 +278,7 @@ packages have independent versions.
   (forge-core 130, repository 26, storage 7, api 12, app 108, cli 19, agent 9, contract 12).
 - **Frontend: vitest 122 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 55: Audit Retention (V2.1)
+## Sprint 55: Audit Retention (V2.1)
 
 ### Backend — configurable retention window and purge
 
@@ -301,7 +315,7 @@ packages have independent versions.
   (forge-core 123, repository 26, storage 7, api 12, app 107, cli 19, agent 9, contract 12).
 - **Frontend: vitest 116 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 54: Approved Technology Stacks (Golden Paths, V2.1)
+## Sprint 54: Approved Technology Stacks (Golden Paths, V2.1)
 
 ### Backend — golden path registry
 
@@ -340,7 +354,7 @@ packages have independent versions.
   (forge-core 117, repository 26, storage 7, api 12, app 106, cli 19, agent 9, contract 12).
 - **Frontend: vitest 111 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 53: Policy Compliance Report (V2.1)
+## Sprint 53: Policy Compliance Report (V2.1)
 
 ### Backend — report endpoint
 
@@ -372,7 +386,7 @@ packages have independent versions.
   (forge-core 113, repository 26, storage 7, api 12, app 105, cli 19, agent 9, contract 12).
 - **Frontend: vitest 105 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 52: Policy Engine — Dependencies and Licenses (V2.1)
+## Sprint 52: Policy Engine — Dependencies and Licenses (V2.1)
 
 ### Backend — dependency and license policy dimensions
 
