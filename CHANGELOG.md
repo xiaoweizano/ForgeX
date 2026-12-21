@@ -3,6 +3,38 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 53: Policy Compliance Report (V2.1)
+
+### Backend — report endpoint
+
+- New `PolicyReportService` (core): evaluates the organization policy with the exact
+  `PackagePolicy` checks the resolver applies, over every enabled template/provider version and
+  every artifact pinned in the active compatibility catalog. Returns per-kind summaries
+  (total / approved / blocked), every evaluated item and the violations with stable diagnostic
+  codes (`TEMPLATE_NOT_APPROVED`, `PROVIDER_NOT_APPROVED`, `DEPENDENCY_NOT_APPROVED`,
+  `LICENSE_NOT_APPROVED`).
+- New `GET /api/v1/settings/package-policy/report`, readable by members like the policy itself.
+
+### Frontend — report in the policy editor
+
+- The Settings policy editor loads the compliance report with the policy and refreshes it after
+  every save: per-kind approval badges plus the violation list (kind, id@version, license, code,
+  reason).
+
+### Tests
+
+- `PolicyReportApiIntegrationTest` (server mode): an empty policy reports zero violations;
+  package and dependency allowlists produce matching summaries and violations; a license-only
+  policy flags pins under other licenses with `LICENSE_NOT_APPROVED`; members can read the
+  report; clearing the policy restores a clean report.
+- `PackagePolicyPanel.spec.ts` covers the report rendering and refresh after save.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 303 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 113, repository 26, storage 7, api 12, app 105, cli 19, agent 9, contract 12).
+- **Frontend: vitest 105 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 52: Policy Engine — Dependencies and Licenses (V2.1)
 
 ### Backend — dependency and license policy dimensions

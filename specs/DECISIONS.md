@@ -248,6 +248,16 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   `LICENSE_NOT_APPROVED`, alongside ADR-028's `TEMPLATE_NOT_APPROVED` / `PROVIDER_NOT_APPROVED`;
   stored plan snapshots stay immutable and the policy applies to new resolutions only.
 
+## ADR-030: Policy compliance report (V2.1)
+**Status:** Accepted — implemented in Sprint 53  
+- `GET /api/v1/settings/package-policy/report` evaluates the organization policy with the same
+  `PackagePolicy` checks the resolver uses, against what a new resolution could pick: the
+  enabled + valid template/provider versions and every artifact pinned in the active
+  compatibility catalog. Report violations and resolution diagnostics therefore share the same
+  stable codes (ADR-028/029).
+- The report is read-only and advisory; it mutates nothing, is readable wherever the policy is
+  readable (members included), and only administrators change the policy that produces it.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

@@ -15,6 +15,7 @@ import dev.forgex.core.packages.ports.ProviderPackageRepository;
 import dev.forgex.core.packages.ports.TemplatePackageRepository;
 import dev.forgex.core.platform.ports.PlatformSettingRepository;
 import dev.forgex.core.resolver.PackagePolicy;
+import dev.forgex.core.resolver.PolicyReportService;
 import dev.forgex.core.resolver.VersionRange;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -52,6 +53,7 @@ public class PackagePolicyController {
     private final TemplatePackageRepository templateRepository;
     private final CompatibilityCatalogRepository catalogRepository;
     private final PlatformSettingRepository settingRepository;
+    private final PolicyReportService reportService;
     private final AuditEventRepository auditRepository;
     private final IdGenerator idGenerator;
     private final Clock clock;
@@ -61,6 +63,7 @@ public class PackagePolicyController {
             TemplatePackageRepository templateRepository,
             CompatibilityCatalogRepository catalogRepository,
             PlatformSettingRepository settingRepository,
+            PolicyReportService reportService,
             AuditEventRepository auditRepository,
             IdGenerator idGenerator,
             Clock clock) {
@@ -68,6 +71,7 @@ public class PackagePolicyController {
         this.templateRepository = templateRepository;
         this.catalogRepository = catalogRepository;
         this.settingRepository = settingRepository;
+        this.reportService = reportService;
         this.auditRepository = auditRepository;
         this.idGenerator = idGenerator;
         this.clock = clock;
@@ -90,6 +94,15 @@ public class PackagePolicyController {
     @Operation(summary = "Read the organization package policy")
     public ApiEnvelope<PolicyDto> get(HttpServletRequest request) {
         return ApiEnvelope.ok(toDto(PackagePolicy.parse(settingRepository.findAll())), TraceContext.from(request));
+    }
+
+    @GetMapping("/report")
+    @Operation(
+            summary = "Policy compliance report",
+            description =
+                    "Evaluates the policy with the resolver checks against the enabled template/provider versions and every artifact pinned in the active compatibility catalog.")
+    public ApiEnvelope<PolicyReportService.PolicyReport> report(HttpServletRequest request) {
+        return ApiEnvelope.ok(reportService.report(), TraceContext.from(request));
     }
 
     @PutMapping

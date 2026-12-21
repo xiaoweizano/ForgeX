@@ -163,6 +163,23 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/settings/package-policy/report:
+    get:
+      tags: [Settings]
+      operationId: getPolicyReport
+      summary: Policy compliance report
+      description: |
+        Evaluates the organization policy with the resolver's PackagePolicy checks against the
+        enabled template/provider versions and every artifact pinned in the active compatibility
+        catalog. Read-only; members may read it like the policy itself.
+      responses:
+        '200':
+          description: Policy compliance report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyReportEnvelope'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -1573,6 +1590,78 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/PackagePolicy'
+
+    PolicyReportItem:
+      type: object
+      required: [kind, id, version, approved]
+      properties:
+        kind:
+          type: string
+          enum: [provider, template, dependency]
+        id:
+          type: string
+        version:
+          type: string
+        license:
+          type: string
+          nullable: true
+        approved:
+          type: boolean
+        code:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+
+    PolicyReportSummary:
+      type: object
+      required: [total, approved, blocked]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        approved:
+          type: integer
+          minimum: 0
+        blocked:
+          type: integer
+          minimum: 0
+
+    PolicyReport:
+      type: object
+      required: [policyEnabled, catalogVersion, generatedAt, providers, templates, dependencies, items, violations]
+      properties:
+        policyEnabled:
+          type: boolean
+        catalogVersion:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        providers:
+          $ref: '#/components/schemas/PolicyReportSummary'
+        templates:
+          $ref: '#/components/schemas/PolicyReportSummary'
+        dependencies:
+          $ref: '#/components/schemas/PolicyReportSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PolicyReportItem'
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/PolicyReportItem'
+
+    PolicyReportEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PolicyReport'
+
 
     PlatformSettings:
       type: object

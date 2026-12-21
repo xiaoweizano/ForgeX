@@ -43,3 +43,35 @@ export function updatePackagePolicy(policy: PackagePolicyUpdate): Promise<Packag
     body: JSON.stringify(policy),
   })
 }
+
+/** One evaluated package version or catalog dependency in the policy compliance report. */
+export interface PolicyReportItem {
+  kind: 'provider' | 'template' | 'dependency'
+  id: string
+  version: string
+  license: string | null
+  approved: boolean
+  code: string | null
+  reason: string | null
+}
+
+export interface PolicyReportSummary {
+  total: number
+  approved: number
+  blocked: number
+}
+
+export interface PolicyReport {
+  policyEnabled: boolean
+  catalogVersion: string
+  generatedAt: string
+  providers: PolicyReportSummary
+  templates: PolicyReportSummary
+  dependencies: PolicyReportSummary
+  items: PolicyReportItem[]
+  violations: PolicyReportItem[]
+}
+
+export function getPolicyReport(): Promise<PolicyReport> {
+  return apiRequest<PolicyReport>('/api/v1/settings/package-policy/report')
+}

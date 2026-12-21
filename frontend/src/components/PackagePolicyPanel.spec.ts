@@ -13,9 +13,21 @@ vi.mock('@/stores/auth', () => ({
 vi.mock('@/api/system', () => ({
   getPackagePolicy: vi.fn(),
   updatePackagePolicy: vi.fn(),
+  getPolicyReport: vi.fn(),
 }))
 
 const api = vi.mocked(systemApi)
+
+const emptyReport = {
+  policyEnabled: false,
+  catalogVersion: '2026.12.2',
+  generatedAt: '2026-12-21T10:00:00Z',
+  providers: { total: 1, approved: 1, blocked: 0 },
+  templates: { total: 2, approved: 2, blocked: 0 },
+  dependencies: { total: 4, approved: 4, blocked: 0 },
+  items: [],
+  violations: [],
+}
 
 const emptyPolicy = {
   enabled: false,
@@ -35,6 +47,7 @@ describe('PackagePolicyPanel', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     authState.isAdmin = true
+    api.getPolicyReport.mockResolvedValue(emptyReport)
   })
 
   it('renders the current allowlists one package per line', async () => {
@@ -150,6 +163,56 @@ describe('PackagePolicyPanel', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Unknown compatibility-catalog key')
+  })
+
+  it('renders the compliance report with violations and refreshes it after save', async () => {
+    api.getPackagePolicy.mockResolvedValue({
+      enabled: true,
+      providers: { 'org.forgex.auth.sa-token': '*' },
+      templates: {},
+      dependencies: {},
+      allowedLicenses: [],
+    })
+    api.updatePackagePolicy.mockResolvedValue({
+      enabled: true,
+      providers: { 'org.forgex.auth.sa-token': '*' },
+      templates: {},
+      dependencies: {},
+      allowedLicenses: [],
+    })
+    api.getPolicyReport.mockResolvedValue({
+      ...emptyReport,
+      policyEnabled: true,
+      templates: { total: 2, approved: 1, blocked: 1 },
+      violations: [
+        {
+          kind: 'template',
+          id: 'org.forgex.template.java-basic',
+          version: '1.0.0',
+          license: 'Apache-2.0',
+          approved: false,
+          code: 'TEMPLATE_NOT_APPROVED',
+          reason:
+            "Template 'org.forgex.template.java-basic' is not approved by the organization package policy.",
+        },
+      ],
+    })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+
+    const text = wrapper.text()
+    expect(text).toContain('Compliance report')
+    expect(text).toContain('1 violations')
+    expect(text).toContain('TEMPLATE_NOT_APPROVED')
+    expect(text).toContain('org.forgex.template.java-basic@1.0.0')
+    expect(text).toContain('Templates 1/2 approved · 1 blocked')
+    expect(api.getPolicyReport).toHaveBeenCalledTimes(1)
+
+    const save = wrapper.findAll('button').find((button) => button.text().includes('Save policy'))
+    await save!.trigger('click')
+    await flushPromises()
+    expect(api.getPolicyReport).toHaveBeenCalledTimes(2)
   })
 
   it('stays hidden for members', async () => {

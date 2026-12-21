@@ -230,6 +230,21 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.resolver.PolicyReportService policyReportService(
+            dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
+            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,
+            dev.forgex.core.catalog.ports.CompatibilityCatalogRepository compatibilityCatalogRepository,
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
+            java.time.Clock clock) {
+        return new dev.forgex.core.resolver.PolicyReportService(
+                providerPackageRepository,
+                templatePackageRepository,
+                compatibilityCatalogRepository,
+                platformSettingRepository,
+                clock);
+    }
+
+    @Bean
     public dev.forgex.core.packages.PackageCatalogService packageCatalogService(
             dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
             dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository) {

@@ -2,12 +2,14 @@
 import { computed, onMounted, ref } from 'vue'
 import SectionCard from '@/components/SectionCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { getPackagePolicy, updatePackagePolicy, type PackagePolicy } from '@/api/system'
+import { getPackagePolicy, getPolicyReport, updatePackagePolicy } from '@/api/system'
+import type { PackagePolicy, PolicyReport } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 
 const policy = ref<PackagePolicy | null>(null)
+const report = ref<PolicyReport | null>(null)
 const providers = ref('')
 const templates = ref('')
 const dependencies = ref('')
@@ -19,6 +21,21 @@ const saved = ref(false)
 
 const visible = computed(() => auth.isAdmin)
 const active = computed(() => policy.value?.enabled ?? false)
+const summaryRows = computed(() => {
+  if (!report.value) {
+    return []
+  }
+  const row = (label: string, summary: PolicyReport['providers']) => ({
+    label,
+    blocked: summary.blocked,
+    text: `${label} ${summary.approved}/${summary.total} approved${summary.blocked ? ` · ${summary.blocked} blocked` : ''}`,
+  })
+  return [
+    row('Providers', report.value.providers),
+    row('Templates', report.value.templates),
+    row('Dependencies', report.value.dependencies),
+  ]
+})
 
 function toText(entries: Record<string, string>): string {
   return Object.entries(entries)
@@ -58,6 +75,14 @@ function apply(policyValue: PackagePolicy): void {
   licenses.value = policyValue.allowedLicenses.join('\n')
 }
 
+async function loadReport(): Promise<void> {
+  try {
+    report.value = await getPolicyReport()
+  } catch {
+    report.value = null
+  }
+}
+
 async function load(): Promise<void> {
   if (!visible.value) {
     return
@@ -66,6 +91,7 @@ async function load(): Promise<void> {
   error.value = null
   try {
     apply(await getPackagePolicy())
+    await loadReport()
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
     error.value = apiError.message ?? 'Could not load the package policy.'
@@ -87,6 +113,7 @@ async function save(): Promise<void> {
         allowedLicenses: parseList(licenses.value),
       }),
     )
+    await loadReport()
     saved.value = true
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
@@ -178,6 +205,39 @@ onMounted(load)
           <el-button type="primary" plain :loading="saving" @click="save">Save policy</el-button>
         </div>
       </footer>
+
+      <section v-if="report" class="policy-report" aria-label="Policy compliance report">
+        <div class="report-head">
+          <span class="policy-label">Compliance report</span>
+          <span class="fx-mono report-meta">
+            catalog {{ report.catalogVersion }} · {{ report.violations.length }} violations
+          </span>
+        </div>
+        <div class="report-summaries">
+          <StatusBadge
+            v-for="row in summaryRows"
+            :key="row.label"
+            :tone="row.blocked ? 'warning' : 'success'"
+            :label="row.text"
+          />
+        </div>
+        <ul v-if="report.violations.length" class="report-violations">
+          <li
+            v-for="item in report.violations"
+            :key="item.kind + ':' + item.id + ':' + item.version"
+            class="violation-row"
+          >
+            <span class="fx-mono violation-kind">{{ item.kind }}</span>
+            <span class="violation-id">{{ item.id }}@{{ item.version }}</span>
+            <span v-if="item.license" class="fx-mono violation-license">{{ item.license }}</span>
+            <StatusBadge tone="warning" :label="item.code ?? 'BLOCKED'" />
+            <span class="violation-reason">{{ item.reason }}</span>
+          </li>
+        </ul>
+        <p v-else class="policy-note">
+          No policy violations among enabled packages and catalog dependencies.
+        </p>
+      </section>
     </template>
   </SectionCard>
 </template>
@@ -261,6 +321,76 @@ onMounted(load)
 .policy-saved {
   font-size: 12px;
   color: var(--fx-moss);
+}
+
+.policy-report {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--fx-line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.report-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.report-meta {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+.report-summaries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-violations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.violation-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--fx-line);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.violation-kind {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fx-faint);
+  min-width: 72px;
+}
+
+.violation-id {
+  font-weight: 560;
+}
+
+.violation-license {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+.violation-reason {
+  color: var(--fx-muted);
+  flex: 1 1 260px;
 }
 
 @media (max-width: 800px) {
