@@ -305,6 +305,21 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - **Visible outcomes.** Successful imports report `signature: {publisherId, keyId, status,
   keySource}`; rejected imports carry the stable diagnostic codes above in the validation report.
 
+## ADR-034: Organization-level compatibility matrix (V2.1)
+**Status:** Accepted — implemented in Sprint 57  
+- **Organization bounds layered on the catalog.** The central compatibility catalog (ADR-024,
+  with V2.0 overrides) decides which artifact versions exist; the organization matrix decides
+  which of them are accepted: `compat.java` (allowed Java versions), `compat.build-systems`
+  (maven/gradle) and `compat.dependency.<catalogKey>` (version ranges). Empty dimensions are
+  unrestricted.
+- **Enforced by the resolver.** Java and build-system checks block with `ORG_JAVA_NOT_ALLOWED`
+  / `ORG_BUILD_SYSTEM_NOT_ALLOWED`; catalogued dependencies outside their organization range
+  block with `ORG_DEPENDENCY_NOT_ALLOWED`. Existing plan snapshots stay immutable.
+- **Administrator-only and audited.** `PUT /api/v1/settings/compatibility-matrix` replaces the
+  bounds (validating Java versions, build systems and catalog keys/ranges), is audited as
+  `settings.compatibility-matrix`, and GET exposes the effective matrix including per-artifact
+  compliance for the Settings editor.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

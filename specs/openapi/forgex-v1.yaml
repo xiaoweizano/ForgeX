@@ -424,6 +424,44 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/settings/compatibility-matrix:
+    get:
+      tags: [Settings]
+      operationId: getCompatibilityMatrix
+      summary: Read the organization compatibility matrix
+      description: Organization bounds plus every catalog artifact with its organization range and compliance flag.
+      responses:
+        '200':
+          description: Effective organization compatibility matrix
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompatibilityMatrixEnvelope'
+    put:
+      tags: [Settings]
+      operationId: updateCompatibilityMatrix
+      summary: Replace the organization compatibility matrix (administrator only)
+      description: Empty collections clear that dimension; the resolver blocks violations with ORG_JAVA_NOT_ALLOWED / ORG_BUILD_SYSTEM_NOT_ALLOWED / ORG_DEPENDENCY_NOT_ALLOWED.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompatibilityMatrixUpdate'
+      responses:
+        '200':
+          description: Stored organization compatibility matrix
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompatibilityMatrixEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -1905,6 +1943,72 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/PolicyReport'
+
+    CompatibilityMatrixArtifact:
+      type: object
+      required: [key, version, compliant]
+      properties:
+        key:
+          type: string
+        version:
+          type: string
+        license:
+          type: string
+          nullable: true
+        orgRange:
+          type: string
+          nullable: true
+        compliant:
+          type: boolean
+
+    CompatibilityMatrix:
+      type: object
+      required: [catalogVersion, allowedJava, allowedBuildSystems, dependencyRanges, artifacts]
+      properties:
+        catalogVersion:
+          type: string
+        allowedJava:
+          type: array
+          items:
+            type: string
+        allowedBuildSystems:
+          type: array
+          items:
+            type: string
+            enum: [maven, gradle]
+        dependencyRanges:
+          type: object
+          additionalProperties:
+            type: string
+        artifacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompatibilityMatrixArtifact'
+
+    CompatibilityMatrixUpdate:
+      type: object
+      properties:
+        allowedJava:
+          type: array
+          items:
+            type: string
+        allowedBuildSystems:
+          type: array
+          items:
+            type: string
+            enum: [maven, gradle]
+        dependencyRanges:
+          type: object
+          additionalProperties:
+            type: string
+
+    CompatibilityMatrixEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/CompatibilityMatrix'
 
     SigningPolicy:
       type: object

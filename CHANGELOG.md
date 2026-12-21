@@ -3,6 +3,45 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 57: Organization Compatibility Matrix (V2.1)
+
+### Backend — organization bounds layered on the compatibility catalog
+
+- New `CompatibilityMatrix` (core): organization bounds stored as platform settings —
+  `compat.java` (allowed Java versions), `compat.build-systems` (allowed build systems) and
+  `compat.dependency.<catalogKey>` (accepted version ranges). Empty dimensions are unrestricted.
+- `GET/PUT /api/v1/settings/compatibility-matrix` (members read, administrators write, audited
+  `settings.compatibility-matrix`). GET returns the effective matrix: bounds plus every catalog
+  artifact with its catalog version, license, organization range and compliance flag. PUT
+  validates Java versions, build systems (maven/gradle) and catalog keys/ranges.
+- Resolver enforcement: Java and build-system checks against the organization bounds
+  (`ORG_JAVA_NOT_ALLOWED`, `ORG_BUILD_SYSTEM_NOT_ALLOWED`) and version ranges on every catalogued
+  dependency (`ORG_DEPENDENCY_NOT_ALLOWED`). Catalog pins and the V2.0 artifact overrides still
+  decide which version exists; the matrix decides whether it is accepted.
+
+### Frontend — matrix editor
+
+- The Settings page gains an administrator **Organization compatibility matrix** panel: allowed
+  Java versions, allowed build systems, dependency ranges, a catalog summary and the artifacts
+  outside the organization ranges.
+
+### Tests
+
+- `CompatibilityMatrixTest` (core): setting parsing, Java/build-system bounds, dependency range
+  grammar and the malformed-range fallback.
+- `CompatibilityMatrixApiIntegrationTest` (server mode): the default matrix is fully compliant;
+  members get 403; Java/build/dependency bounds block the fixture resolution with the stable
+  codes; a matching matrix resolves; invalid inputs are rejected (400); changes are audited;
+  clearing restores unrestricted resolution.
+- `CompatibilityMatrixPanel.spec.ts`: rendering with violations, saving bounds/ranges, backend
+  validation surfacing, member hiding.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 329 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 135, repository 26, storage 7, api 12, app 109, cli 19, agent 9, contract 12).
+- **Frontend: vitest 126 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 56: Package Signing Enforcement (V2.1)
 
 ### Backend — publisher key registry and signing policy

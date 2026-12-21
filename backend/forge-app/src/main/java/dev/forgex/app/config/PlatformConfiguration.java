@@ -363,7 +363,8 @@ public class PlatformConfiguration {
                 clock,
                 properties.getPlatform().getGeneratorVersion(),
                 () -> platformSettingRepository.findAll(),
-                () -> dev.forgex.core.resolver.PackagePolicy.parse(platformSettingRepository.findAll()));
+                () -> dev.forgex.core.resolver.PackagePolicy.parse(platformSettingRepository.findAll()),
+                () -> dev.forgex.core.resolver.CompatibilityMatrix.parse(platformSettingRepository.findAll()));
     }
 
     @Bean

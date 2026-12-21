@@ -54,6 +54,8 @@ public class Resolver {
     private final java.util.function.Supplier<Map<String, String>> catalogOverrides;
     /** Organization package policy: the packages (and ranges) resolutions may use (V2.0). */
     private final java.util.function.Supplier<PackagePolicy> packagePolicy;
+    /** Organization-level compatibility matrix (V2.1): Java/build bounds and dependency ranges. */
+    private final java.util.function.Supplier<CompatibilityMatrix> compatibilityMatrix;
 
     public Resolver(
             TemplatePackageRepository templateRepository,
@@ -105,6 +107,30 @@ public class Resolver {
             String generatorVersion,
             java.util.function.Supplier<Map<String, String>> catalogOverrides,
             java.util.function.Supplier<PackagePolicy> packagePolicy) {
+        this(
+                templateRepository,
+                providerRepository,
+                capabilityRepository,
+                compatibilityRepository,
+                idGenerator,
+                clock,
+                generatorVersion,
+                catalogOverrides,
+                packagePolicy,
+                CompatibilityMatrix::disabled);
+    }
+
+    public Resolver(
+            TemplatePackageRepository templateRepository,
+            ProviderPackageRepository providerRepository,
+            CapabilityDefinitionRepository capabilityRepository,
+            CompatibilityCatalogRepository compatibilityRepository,
+            IdGenerator idGenerator,
+            Clock clock,
+            String generatorVersion,
+            java.util.function.Supplier<Map<String, String>> catalogOverrides,
+            java.util.function.Supplier<PackagePolicy> packagePolicy,
+            java.util.function.Supplier<CompatibilityMatrix> compatibilityMatrix) {
         this.templateRepository = templateRepository;
         this.providerRepository = providerRepository;
         this.capabilityRepository = capabilityRepository;
@@ -114,6 +140,7 @@ public class Resolver {
         this.generatorVersion = generatorVersion;
         this.catalogOverrides = catalogOverrides == null ? Map::of : catalogOverrides;
         this.packagePolicy = packagePolicy == null ? PackagePolicy::disabled : packagePolicy;
+        this.compatibilityMatrix = compatibilityMatrix == null ? CompatibilityMatrix::disabled : compatibilityMatrix;
     }
 
     /** Outcome of one resolution run. {@code plan} is present only when nothing is blocked. */
@@ -490,6 +517,24 @@ public class Resolver {
             CompatibilityCatalog catalog,
             List<PlanDiagnostic> diagnostics,
             List<PlanDiagnostic.RelatedSelection> templateRef) {
+        CompatibilityMatrix matrix = compatibilityMatrix.get();
+        if (!matrix.javaAllowed(spec.javaVersion())) {
+            diagnostics.add(PlanDiagnostic.blocked(
+                    CompatibilityMatrix.ORG_JAVA_NOT_ALLOWED,
+                    "Java " + spec.javaVersion() + " is not allowed by the organization compatibility matrix.",
+                    null,
+                    "Choose an allowed Java version: " + matrix.allowedJava() + ".",
+                    templateRef));
+        }
+        if (!matrix.buildSystemAllowed(spec.buildSystem())) {
+            diagnostics.add(PlanDiagnostic.blocked(
+                    CompatibilityMatrix.ORG_BUILD_SYSTEM_NOT_ALLOWED,
+                    "Build system '" + spec.buildSystem()
+                            + "' is not allowed by the organization compatibility matrix.",
+                    null,
+                    "Choose an allowed build system: " + matrix.allowedBuildSystems() + ".",
+                    templateRef));
+        }
         if ("gradle".equals(spec.buildSystem())) {
             // ADR-010: Gradle is allowed only for combinations the compatibility catalog records
             // (a non-blocked Gradle family); every other Gradle request stays blocked.
@@ -1003,6 +1048,7 @@ public class Resolver {
             List<PlanDiagnostic> diagnostics) {
         DependencyResolution resolution = new DependencyResolution();
         PackagePolicy policy = packagePolicy.get();
+        CompatibilityMatrix matrix = compatibilityMatrix.get();
         collectDependencies(
                 "template",
                 templateRecord,
@@ -1010,6 +1056,7 @@ public class Resolver {
                 catalog,
                 allowUncatalogedVersions,
                 policy,
+                matrix,
                 resolution,
                 diagnostics);
         selected.values().stream()
@@ -1021,6 +1068,7 @@ public class Resolver {
                         catalog,
                         allowUncatalogedVersions,
                         policy,
+                        matrix,
                         resolution,
                         diagnostics));
         resolution.resolved.addAll(resolution.byCoordinates.values().stream()
@@ -1036,6 +1084,7 @@ public class Resolver {
             CompatibilityCatalog catalog,
             boolean allowUncatalogedVersions,
             PackagePolicy policy,
+            CompatibilityMatrix matrix,
             DependencyResolution resolution,
             List<PlanDiagnostic> diagnostics) {
         for (JsonNode dependency : dependencies) {
@@ -1096,6 +1145,17 @@ public class Resolver {
                         policyDecision.reason(),
                         null,
                         "Ask an administrator to approve this dependency in the organization package policy.",
+                        PlanDiagnostic.RelatedSelection.provider(null, owner.packageId())));
+                continue;
+            }
+            if (catalogKey != null && !matrix.dependencyVersionAllowed(catalogKey, version)) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        CompatibilityMatrix.ORG_DEPENDENCY_NOT_ALLOWED,
+                        "Dependency '" + coordinates + "' version " + version
+                                + " is outside the organization compatibility matrix range '"
+                                + matrix.dependencyRange(catalogKey) + "'.",
+                        null,
+                        "Ask an administrator to update the organization compatibility matrix or the catalog pin.",
                         PlanDiagnostic.RelatedSelection.provider(null, owner.packageId())));
                 continue;
             }

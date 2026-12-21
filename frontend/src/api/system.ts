@@ -75,3 +75,39 @@ export interface PolicyReport {
 export function getPolicyReport(): Promise<PolicyReport> {
   return apiRequest<PolicyReport>('/api/v1/settings/package-policy/report')
 }
+
+/** Organization-level compatibility matrix (V2.1). */
+export interface CompatibilityMatrixArtifact {
+  key: string
+  version: string
+  license?: string | null
+  orgRange?: string | null
+  compliant: boolean
+}
+
+export interface CompatibilityMatrix {
+  catalogVersion: string
+  allowedJava: string[]
+  allowedBuildSystems: string[]
+  dependencyRanges: Record<string, string>
+  artifacts: CompatibilityMatrixArtifact[]
+}
+
+export interface CompatibilityMatrixUpdate {
+  allowedJava: string[]
+  allowedBuildSystems: string[]
+  dependencyRanges: Record<string, string>
+}
+
+export function getCompatibilityMatrix(): Promise<CompatibilityMatrix> {
+  return apiRequest<CompatibilityMatrix>('/api/v1/settings/compatibility-matrix')
+}
+
+export function updateCompatibilityMatrix(
+  update: CompatibilityMatrixUpdate,
+): Promise<CompatibilityMatrix> {
+  return apiRequest<CompatibilityMatrix>('/api/v1/settings/compatibility-matrix', {
+    method: 'PUT',
+    body: JSON.stringify(update),
+  })
+}
