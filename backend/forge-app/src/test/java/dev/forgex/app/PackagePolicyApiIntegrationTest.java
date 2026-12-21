@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,10 +101,35 @@ class PackagePolicyApiIntegrationTest {
         assertThat(blockedTemplate.path("status").asText()).isEqualTo("blocked");
         assertThat(codes(blockedTemplate)).contains("TEMPLATE_NOT_APPROVED");
 
+        // Dependency allowlists apply to every resolved catalogued dependency.
+        putPolicy(admin, Map.of(), Map.of(), Map.of("spring-boot-starter-web", "*"), List.of())
+                .andExpect(status().isOk());
+        JsonNode blockedDependency = resolve(member);
+        assertThat(blockedDependency.path("status").asText()).isEqualTo("blocked");
+        assertThat(codes(blockedDependency)).contains("DEPENDENCY_NOT_APPROVED");
+
+        // License allowlists gate packages and dependencies alike.
+        putPolicy(admin, Map.of(), Map.of(), Map.of(), List.of("GPL-3.0")).andExpect(status().isOk());
+        JsonNode blockedLicense = resolve(member);
+        assertThat(blockedLicense.path("status").asText()).isEqualTo("blocked");
+        assertThat(codes(blockedLicense)).contains("LICENSE_NOT_APPROVED");
+
+        putPolicy(admin, Map.of(), Map.of(), Map.of(), List.of("Apache-2.0")).andExpect(status().isOk());
+        assertThat(resolve(member).path("status").asText()).isNotEqualTo("blocked");
+        mockMvc.perform(get("/api/v1/settings/package-policy").cookie(member.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.enabled").value(true))
+                .andExpect(jsonPath("$.data.allowedLicenses[0]").value("Apache-2.0"));
+
         // Unknown packages, blank and malformed ranges are rejected on write.
         putPolicy(admin, Map.of("org.example.unknown", "*"), Map.of()).andExpect(status().isBadRequest());
         putPolicy(admin, Map.of(PROVIDER_ID, " "), Map.of()).andExpect(status().isBadRequest());
         putPolicy(admin, Map.of(), Map.of(TEMPLATE_ID, "[1.0,2.0)")).andExpect(status().isBadRequest());
+        putPolicy(admin, Map.of(), Map.of(), Map.of("not-a-catalog-key", "*"), List.of())
+                .andExpect(status().isBadRequest());
+        putPolicy(admin, Map.of(), Map.of(), Map.of("spring-boot-starter-web", "[1.0,2.0)"), List.of())
+                .andExpect(status().isBadRequest());
+        putPolicy(admin, Map.of(), Map.of(), Map.of(), List.of("bad license")).andExpect(status().isBadRequest());
 
         // Members may read the policy but never change it.
         mockMvc.perform(put("/api/v1/settings/package-policy")
@@ -128,15 +154,38 @@ class PackagePolicyApiIntegrationTest {
 
     private org.springframework.test.web.servlet.ResultActions putPolicy(
             Session session, Map<String, String> providers, Map<String, String> templates) throws Exception {
+        return putPolicy(session, providers, templates, Map.of(), List.of());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions putPolicy(
+            Session session,
+            Map<String, String> providers,
+            Map<String, String> templates,
+            Map<String, String> dependencies,
+            List<String> allowedLicenses)
+            throws Exception {
         return mockMvc.perform(put("/api/v1/settings/package-policy")
                 .cookie(session.cookie())
                 .header("X-CSRF-Token", session.csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(policyBody(providers, templates)));
+                .content(policyBody(providers, templates, dependencies, allowedLicenses)));
     }
 
     private String policyBody(Map<String, String> providers, Map<String, String> templates) throws Exception {
-        return objectMapper.writeValueAsString(Map.of("providers", providers, "templates", templates));
+        return policyBody(providers, templates, Map.of(), List.of());
+    }
+
+    private String policyBody(
+            Map<String, String> providers,
+            Map<String, String> templates,
+            Map<String, String> dependencies,
+            List<String> allowedLicenses)
+            throws Exception {
+        return objectMapper.writeValueAsString(Map.of(
+                "providers", providers,
+                "templates", templates,
+                "dependencies", dependencies,
+                "allowedLicenses", allowedLicenses));
     }
 
     private JsonNode resolve(Session session) throws Exception {

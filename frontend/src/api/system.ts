@@ -17,16 +17,20 @@ export function getSettings(): Promise<PlatformSettings> {
   return apiRequest<PlatformSettings>('/api/v1/settings')
 }
 
-/** Organization package policy (V2.0): allowlisted packages and version ranges. */
+/** Organization package policy (V2.0/V2.1): allowlisted packages, dependencies and licenses. */
 export interface PackagePolicy {
   enabled: boolean
   providers: Record<string, string>
   templates: Record<string, string>
+  dependencies: Record<string, string>
+  allowedLicenses: string[]
 }
 
 export interface PackagePolicyUpdate {
   providers: Record<string, string>
   templates: Record<string, string>
+  dependencies: Record<string, string>
+  allowedLicenses: string[]
 }
 
 export function getPackagePolicy(): Promise<PackagePolicy> {

@@ -10,6 +10,8 @@ const auth = useAuthStore()
 const policy = ref<PackagePolicy | null>(null)
 const providers = ref('')
 const templates = ref('')
+const dependencies = ref('')
+const licenses = ref('')
 const loading = ref(false)
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -41,6 +43,21 @@ function parseText(text: string): Record<string, string> {
   return entries
 }
 
+function parseList(text: string): string[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+}
+
+function apply(policyValue: PackagePolicy): void {
+  policy.value = policyValue
+  providers.value = toText(policyValue.providers)
+  templates.value = toText(policyValue.templates)
+  dependencies.value = toText(policyValue.dependencies)
+  licenses.value = policyValue.allowedLicenses.join('\n')
+}
+
 async function load(): Promise<void> {
   if (!visible.value) {
     return
@@ -48,9 +65,7 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = null
   try {
-    policy.value = await getPackagePolicy()
-    providers.value = toText(policy.value.providers)
-    templates.value = toText(policy.value.templates)
+    apply(await getPackagePolicy())
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
     error.value = apiError.message ?? 'Could not load the package policy.'
@@ -64,12 +79,14 @@ async function save(): Promise<void> {
   error.value = null
   saved.value = false
   try {
-    policy.value = await updatePackagePolicy({
-      providers: parseText(providers.value),
-      templates: parseText(templates.value),
-    })
-    providers.value = toText(policy.value.providers)
-    templates.value = toText(policy.value.templates)
+    apply(
+      await updatePackagePolicy({
+        providers: parseText(providers.value),
+        templates: parseText(templates.value),
+        dependencies: parseText(dependencies.value),
+        allowedLicenses: parseList(licenses.value),
+      }),
+    )
     saved.value = true
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
@@ -87,7 +104,7 @@ onMounted(load)
     v-if="visible"
     title="Approved package policy"
     eyebrow="Organization"
-    description="Allowlist the packages (and version ranges) that resolutions may use. An empty list leaves that package type unrestricted; the resolver blocks unapproved selections with TEMPLATE_NOT_APPROVED / PROVIDER_NOT_APPROVED diagnostics."
+    description="Allowlist the providers, templates and catalogued dependencies (with version ranges) that resolutions may use, and the licenses you accept. An empty list leaves that dimension unrestricted; the resolver blocks unapproved selections with TEMPLATE_NOT_APPROVED / PROVIDER_NOT_APPROVED / DEPENDENCY_NOT_APPROVED / LICENSE_NOT_APPROVED diagnostics."
   >
     <template #actions>
       <StatusBadge
@@ -124,6 +141,28 @@ onMounted(load)
             aria-label="Approved template packages, one per line"
           />
         </label>
+        <label class="policy-field">
+          <span class="policy-label">Dependencies (catalog keys)</span>
+          <textarea
+            v-model="dependencies"
+            class="policy-input"
+            rows="5"
+            spellcheck="false"
+            placeholder="spring-boot-starter-web 3.5.x"
+            aria-label="Approved catalog dependencies, one per line"
+          />
+        </label>
+        <label class="policy-field">
+          <span class="policy-label">Allowed licenses</span>
+          <textarea
+            v-model="licenses"
+            class="policy-input"
+            rows="5"
+            spellcheck="false"
+            placeholder="Apache-2.0"
+            aria-label="Allowed licenses, one per line"
+          />
+        </label>
       </div>
 
       <footer class="policy-footer">
@@ -131,7 +170,8 @@ onMounted(load)
           One entry per line: <code class="fx-mono">&lt;package-id&gt; &lt;version-range&gt;</code>.
           Ranges accept <code class="fx-mono">*</code>, exact versions, wildcards,
           <code class="fx-mono">^</code>, <code class="fx-mono">~</code> and comparator sets; a bare
-          package id means <code class="fx-mono">*</code>.
+          package id means <code class="fx-mono">*</code>. Licenses are SPDX identifiers, one per
+          line; dependencies use their compatibility-catalog key.
         </p>
         <div class="policy-actions">
           <span v-if="saved" class="policy-saved" role="status">Saved.</span>

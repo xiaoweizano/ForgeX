@@ -452,15 +452,25 @@ public class Resolver {
         }
         Optional<TemplatePackageRecord> chosen =
                 matching.stream().max(Comparator.comparing(record -> SemVer.parse(record.version())));
-        PackagePolicy.Decision policyDecision = packagePolicy
-                .get()
-                .checkTemplate(packageId, chosen.orElseThrow().version());
+        TemplatePackageRecord selectedTemplate = chosen.orElseThrow();
+        PackagePolicy policy = packagePolicy.get();
+        PackagePolicy.Decision policyDecision = policy.checkTemplate(packageId, selectedTemplate.version());
         if (!policyDecision.approved()) {
             diagnostics.add(PlanDiagnostic.blocked(
                     policyDecision.code(),
                     policyDecision.reason(),
                     null,
                     "Ask an administrator to approve this package in the organization package policy.",
+                    List.of(PlanDiagnostic.RelatedSelection.template(packageId))));
+            return Optional.empty();
+        }
+        PackagePolicy.Decision licenseDecision = policy.checkLicense(selectedTemplate.license(), "Template", packageId);
+        if (!licenseDecision.approved()) {
+            diagnostics.add(PlanDiagnostic.blocked(
+                    licenseDecision.code(),
+                    licenseDecision.reason(),
+                    null,
+                    "Choose a template with an allowed license or ask an administrator to extend the policy.",
                     List.of(PlanDiagnostic.RelatedSelection.template(packageId))));
             return Optional.empty();
         }
@@ -691,13 +701,24 @@ public class Resolver {
             return;
         }
         ProviderPackageRecord record = chosen.get();
-        PackagePolicy.Decision policyDecision = packagePolicy.get().checkProvider(record.packageId(), record.version());
+        PackagePolicy policy = packagePolicy.get();
+        PackagePolicy.Decision policyDecision = policy.checkProvider(record.packageId(), record.version());
         if (!policyDecision.approved()) {
             diagnostics.add(PlanDiagnostic.blocked(
                     policyDecision.code(),
                     policyDecision.reason(),
                     null,
                     "Ask an administrator to approve this package in the organization package policy.",
+                    related));
+            return;
+        }
+        PackagePolicy.Decision licenseDecision = policy.checkLicense(record.license(), "Provider", record.packageId());
+        if (!licenseDecision.approved()) {
+            diagnostics.add(PlanDiagnostic.blocked(
+                    licenseDecision.code(),
+                    licenseDecision.reason(),
+                    null,
+                    "Choose a provider with an allowed license or ask an administrator to extend the policy.",
                     related));
             return;
         }
@@ -981,12 +1002,14 @@ public class Resolver {
             boolean allowUncatalogedVersions,
             List<PlanDiagnostic> diagnostics) {
         DependencyResolution resolution = new DependencyResolution();
+        PackagePolicy policy = packagePolicy.get();
         collectDependencies(
                 "template",
                 templateRecord,
                 templateManifest.path("dependencies"),
                 catalog,
                 allowUncatalogedVersions,
+                policy,
                 resolution,
                 diagnostics);
         selected.values().stream()
@@ -997,6 +1020,7 @@ public class Resolver {
                         provider.manifest.path("dependencies"),
                         catalog,
                         allowUncatalogedVersions,
+                        policy,
                         resolution,
                         diagnostics));
         resolution.resolved.addAll(resolution.byCoordinates.values().stream()
@@ -1011,6 +1035,7 @@ public class Resolver {
             JsonNode dependencies,
             CompatibilityCatalog catalog,
             boolean allowUncatalogedVersions,
+            PackagePolicy policy,
             DependencyResolution resolution,
             List<PlanDiagnostic> diagnostics) {
         for (JsonNode dependency : dependencies) {
@@ -1028,6 +1053,7 @@ public class Resolver {
 
             String version;
             String catalogKey = null;
+            String license = null;
             if (dependency.hasNonNull("versionRef")) {
                 catalogKey = dependency.path("versionRef").asText();
                 var pin = catalog.artifact(catalogKey);
@@ -1042,6 +1068,7 @@ public class Resolver {
                     continue;
                 }
                 version = pin.get().version();
+                license = pin.get().license();
             } else {
                 version = dependency.path("version").asText();
                 if (!allowUncatalogedVersions) {
@@ -1060,6 +1087,17 @@ public class Resolver {
                         null,
                         null,
                         PlanDiagnostic.RelatedSelection.provider(null, owner.packageId())));
+            }
+
+            PackagePolicy.Decision policyDecision = policy.checkDependency(catalogKey, version, coordinates, license);
+            if (!policyDecision.approved()) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        policyDecision.code(),
+                        policyDecision.reason(),
+                        null,
+                        "Ask an administrator to approve this dependency in the organization package policy.",
+                        PlanDiagnostic.RelatedSelection.provider(null, owner.packageId())));
+                continue;
             }
 
             PlanDependency.Owner request = new PlanDependency.Owner(ownerType, owner.packageId(), owner.version());

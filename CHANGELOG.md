@@ -3,6 +3,42 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 52: Policy Engine — Dependencies and Licenses (V2.1)
+
+### Backend — dependency and license policy dimensions
+
+- The organization package policy now also covers **catalogued dependencies** and **licenses**:
+  `policy.approved.dependency.<catalogKey>` (version range) and `policy.allowed-license.<id>`
+  platform settings, alongside the existing provider/template allowlists.
+- `GET/PUT /api/v1/settings/package-policy` carry `dependencies` and `allowedLicenses`; dependency
+  keys must exist in the active compatibility catalog, license ids are validated, de-duplicated
+  case-insensitively and stored sorted. Writes stay administrator-only and audited.
+- The resolver enforces the new dimensions: an unlisted dependency or a version outside its
+  approved range blocks with `DEPENDENCY_NOT_APPROVED`; a dependency without a catalog key blocks
+  whenever a dependency allowlist exists; dependency-pin licenses and the selected template's /
+  providers' manifest licenses outside the allowed set block with `LICENSE_NOT_APPROVED`.
+
+### Frontend — policy editor extension
+
+- The Settings policy editor gains **Dependencies (catalog keys)** and **Allowed licenses** lists
+  (SPDX ids, one per line) and surfaces backend validation errors inline.
+
+### Tests
+
+- `PackagePolicyTest` extended: catalog-key dependency allowlists, uncataloged dependencies,
+  license case-insensitivity, missing license metadata and the combined dependency+license check.
+- `PackagePolicyApiIntegrationTest` extended: a dependency allowlist blocks the plan with
+  `DEPENDENCY_NOT_APPROVED`, a GPL-only license policy blocks with `LICENSE_NOT_APPROVED`, an
+  Apache-2.0 allowlist resolves cleanly, and unknown dependency keys / invalid ranges / invalid
+  license ids are rejected (400).
+- `PackagePolicyPanel.spec.ts` covers the two new lists and validation-error surfacing.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 302 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 113, repository 26, storage 7, api 12, app 104, cli 19, agent 9, contract 12).
+- **Frontend: vitest 104 tests green; `vue-tsc` build and ESLint clean.**
+
 ## 1.8.0 — 2026-12-21
 
 Organization catalog governance release (Sprints 50–51): private package catalogs (member

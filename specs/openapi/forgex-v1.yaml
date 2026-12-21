@@ -123,8 +123,9 @@ paths:
       operationId: getPackagePolicy
       summary: Read the organization approved-package policy
       description: |
-        V2.0 approved package policies: allowlisted packages (per type) and the version ranges
-        resolutions may use. An empty allowlist leaves that package type unrestricted.
+        Organization policy: allowlisted providers, templates and compatibility-catalog
+        dependencies (each with a version range) plus allowed SPDX licenses. An empty collection
+        leaves that dimension unrestricted.
       responses:
         '200':
           description: Current package policy
@@ -137,9 +138,11 @@ paths:
       operationId: updatePackagePolicy
       summary: Replace the organization approved-package policy (administrator only)
       description: |
-        Each package id must be installed and each value is a version range (*, exact, wildcard,
-        ^, ~ or a comparator set). Empty maps clear the policy for that package type. The resolver
-        blocks unapproved selections with TEMPLATE_NOT_APPROVED / PROVIDER_NOT_APPROVED.
+        Each package id must be installed and every dependency key must exist in the active
+        compatibility catalog; each value is a version range (*, exact, wildcard, ^, ~ or a
+        comparator set). Empty collections clear that dimension. The resolver blocks unapproved
+        selections with TEMPLATE_NOT_APPROVED / PROVIDER_NOT_APPROVED / DEPENDENCY_NOT_APPROVED /
+        LICENSE_NOT_APPROVED.
       parameters:
         - $ref: '#/components/parameters/CsrfHeader'
       requestBody:
@@ -1517,7 +1520,7 @@ components:
 
     PackagePolicy:
       type: object
-      required: [enabled, providers, templates]
+      required: [enabled, providers, templates, dependencies, allowedLicenses]
       properties:
         enabled:
           type: boolean
@@ -1532,6 +1535,16 @@ components:
           additionalProperties:
             type: string
           description: Template package id → approved version range.
+        dependencies:
+          type: object
+          additionalProperties:
+            type: string
+          description: Compatibility-catalog key → approved version range.
+        allowedLicenses:
+          type: array
+          items:
+            type: string
+          description: Allowed SPDX license identifiers (empty means unrestricted).
 
     PackagePolicyUpdate:
       type: object
@@ -1543,6 +1556,14 @@ components:
         templates:
           type: object
           additionalProperties:
+            type: string
+        dependencies:
+          type: object
+          additionalProperties:
+            type: string
+        allowedLicenses:
+          type: array
+          items:
             type: string
 
     PackagePolicyEnvelope:

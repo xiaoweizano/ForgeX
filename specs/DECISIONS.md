@@ -232,6 +232,22 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - **Approval is not implicit.** Enabling a package (review approve) publishes it to the shared
   catalog; organisations that run an allowlist must add the package to the policy explicitly.
 
+## ADR-029: Policy engine — dependency and license rules (V2.1)
+**Status:** Accepted — implemented in Sprint 52  
+- **Two more policy dimensions.** ADR-028's package allowlists are extended with
+  `policy.approved.dependency.<catalogKey>` (version range) and `policy.allowed-license.<licenseId>`
+  settings. The same rules apply: empty means unrestricted, and all dimensions are replaced as one
+  document by `PUT /api/v1/settings/package-policy` (administrator-only, audited).
+- **Catalog keys are validated on write.** Dependency allowlist keys must exist in the active
+  compatibility catalog; the catalog remains the single source of pinned versions (ADR-024).
+  Whenever a dependency allowlist exists, dependencies without a catalog key are unapproved.
+- **Licenses are SPDX-style and case-insensitive.** The allowlist applies to dependency-pin
+  licenses and to the selected template/provider manifest `license` fields. Missing license
+  metadata is treated as not allowed.
+- **Stable diagnostics.** Blocking codes are `DEPENDENCY_NOT_APPROVED` and
+  `LICENSE_NOT_APPROVED`, alongside ADR-028's `TEMPLATE_NOT_APPROVED` / `PROVIDER_NOT_APPROVED`;
+  stored plan snapshots stay immutable and the policy applies to new resolutions only.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |
