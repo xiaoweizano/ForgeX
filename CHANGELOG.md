@@ -3,7 +3,20 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 51: Approved Package Policies (V2.0)
+## 1.8.0 — 2026-12-21
+
+Organization catalog governance release (Sprints 50–51): private package catalogs (member
+submissions stay private until an administrator approves them into the shared team catalog, with
+an owner withdrawal path) and organization approved-package policies (per-type allowlists with
+version ranges enforced by the resolver, editable from the Settings page). Details in Sprints 50–51
+below.
+
+### Release verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: 299 tests green** (migrations V007–V008 in both dialects);
+  frontend vitest 102 tests, build and lint clean.
+
+## Sprint 51: Approved Package Policies (V2.0)
 
 ### Backend — organization allowlists enforced by the resolver
 
