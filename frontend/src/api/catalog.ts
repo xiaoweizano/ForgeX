@@ -17,6 +17,8 @@ export interface TemplateFilters {
   /** Discovery filters (V2.2): manifest publisher id and license identifier. */
   publisher?: string
   license?: string
+  /** Discovery tag filter (V2.2): exact manifest tag, matched case-insensitively. */
+  tag?: string
   /** Curated filter (V2.2): true = featured only, false = non-featured only. */
   curated?: boolean
 }
@@ -30,6 +32,8 @@ export interface ProviderFilters {
   /** Discovery filters (V2.2): manifest publisher id and license identifier. */
   publisher?: string
   license?: string
+  /** Discovery tag filter (V2.2): exact manifest tag, matched case-insensitively. */
+  tag?: string
   /** Curated filter (V2.2): true = featured only, false = non-featured only. */
   curated?: boolean
 }

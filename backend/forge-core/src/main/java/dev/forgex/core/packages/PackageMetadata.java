@@ -1,14 +1,30 @@
 package dev.forgex.core.packages;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.List;
 
 /**
  * Catalog discovery metadata derived from an installed package's manifest (V2.2): license, signing
- * publisher identity and deprecation status. All fields are optional; manifests without these
- * declarations yield a metadata record with nulls.
+ * publisher identity, deprecation status and discovery tags. All fields are optional; manifests
+ * without these declarations yield a metadata record with nulls / an empty tag list.
  */
 public record PackageMetadata(
-        String license, String publisherId, String deprecationStatus, String deprecationMessage, String replacementId) {
+        String license,
+        String publisherId,
+        String deprecationStatus,
+        String deprecationMessage,
+        String replacementId,
+        List<String> tags) {
+
+    public PackageMetadata {
+        tags = List.copyOf(tags == null ? List.of() : tags);
+    }
+
+    /** Backwards-compatible constructor without tags (empty tag list). */
+    public PackageMetadata(
+            String license, String publisherId, String deprecationStatus, String deprecationMessage, String replacementId) {
+        this(license, publisherId, deprecationStatus, deprecationMessage, replacementId, List.of());
+    }
 
     public static PackageMetadata from(InstalledPackageRecord record) {
         JsonNode manifest = Json.parseJson(record.manifestJson());
@@ -18,7 +34,8 @@ public record PackageMetadata(
         String replacement = deprecation.isObject() ? textOrNull(deprecation, "replacementId") : null;
         JsonNode signing = manifest.path("signing");
         String publisherId = signing.isObject() ? textOrNull(signing, "publisherId") : null;
-        return new PackageMetadata(record.license(), publisherId, status, message, replacement);
+        List<String> tags = manifest.path("tags").isArray() ? Json.stringList(manifest.path("tags")) : List.of();
+        return new PackageMetadata(record.license(), publisherId, status, message, replacement, tags);
     }
 
     private static String textOrNull(JsonNode node, String field) {

@@ -57,6 +57,18 @@ describe('PackageCard metadata', () => {
     expect(wrapper.find('.deprecation-note').exists()).toBe(false)
   })
 
+  it('renders discovery tags when present and hides the row otherwise', () => {
+    const tagged = mount(PackageCard, {
+      props: { ...base, metadata: { tags: ['auth', 'token'] } },
+    })
+    const untagged = mount(PackageCard, { props: { ...base, metadata: { tags: [] } } })
+
+    expect(tagged.text()).toContain('#auth')
+    expect(tagged.text()).toContain('#token')
+    expect(tagged.findAll('.tag-chip')).toHaveLength(2)
+    expect(untagged.find('.tag-chips').exists()).toBe(false)
+  })
+
   it('shows the deprecation badge, replacement and message', () => {
     const wrapper = mount(PackageCard, {
       props: {

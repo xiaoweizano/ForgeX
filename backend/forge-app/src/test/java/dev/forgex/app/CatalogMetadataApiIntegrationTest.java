@@ -108,6 +108,9 @@ class CatalogMetadataApiIntegrationTest {
                         .isEqualTo("Use the v2 provider.");
                 assertThat(item.path("metadata").path("replacementId").asText())
                         .isEqualTo("org.forgex.auth.sa-token-v2");
+                assertThat(item.path("metadata").path("tags").toString())
+                        .contains("auth")
+                        .contains("token");
             }
         }
         assertThat(foundSummary).isTrue();
@@ -148,6 +151,24 @@ class CatalogMetadataApiIntegrationTest {
                         .cookie(admin.cookie()))
                 .andExpect(status().isBadRequest());
 
+        // Discovery tag filters narrow the catalog (case-insensitive); invalid tags are rejected.
+        mockMvc.perform(get("/api/v1/providers").param("tag", "auth").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page.totalItems").value(1));
+        mockMvc.perform(get("/api/v1/providers").param("tag", "TOKEN").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page.totalItems").value(1));
+        mockMvc.perform(get("/api/v1/providers").param("tag", "missing").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page.totalItems").value(0));
+        mockMvc.perform(get("/api/v1/providers").param("tag", "Bad Tag!").cookie(admin.cookie()))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/templates").param("tag", "missing").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page.totalItems").value(0));
+        mockMvc.perform(get("/api/v1/templates").param("tag", "Bad Tag!").cookie(admin.cookie()))
+                .andExpect(status().isBadRequest());
+
         // Resolving with the deprecated provider yields a PACKAGE_DEPRECATED warning.
         MvcResult resolved = mockMvc.perform(post("/api/v1/generations/resolve")
                         .cookie(admin.cookie())
@@ -181,7 +202,10 @@ class CatalogMetadataApiIntegrationTest {
                     + "\ndeprecation:\n"
                     + "  status: deprecated\n"
                     + "  message: Use the v2 provider.\n"
-                    + "  replacementId: org.forgex.auth.sa-token-v2\n";
+                    + "  replacementId: org.forgex.auth.sa-token-v2\n"
+                    + "tags:\n"
+                    + "  - auth\n"
+                    + "  - token\n";
         }
         files.put("provider.yaml", manifest.getBytes(StandardCharsets.UTF_8));
         return DeterministicZip.build(files);

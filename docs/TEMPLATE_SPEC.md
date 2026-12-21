@@ -36,6 +36,7 @@ spring-boot-web/
 ## 4. Manifest fields
 
 - schema version, stable ID, name, version, description, license
+- optional discovery tags (≤20 unique lowercase kebab tokens, used for catalog filtering)
 - supported project kinds and build systems
 - required and optional capabilities
 - parameter schema

@@ -38,6 +38,17 @@ class PackageMetadataTest {
     }
 
     @Test
+    void extractsDiscoveryTagsFromTheManifest() {
+        ProviderPackageRecord record = TestRepositories.providerRecord(manifestWith("""
+                "tags":["auth","token"],
+                """));
+
+        PackageMetadata metadata = PackageMetadata.from(record);
+
+        assertThat(metadata.tags()).containsExactly("auth", "token");
+    }
+
+    @Test
     void manifestsWithoutMetadataYieldEmptyMetadata() {
         PackageMetadata metadata = PackageMetadata.from(TestRepositories.providerRecord(manifestWith("")));
 
@@ -45,6 +56,44 @@ class PackageMetadataTest {
         assertThat(metadata.deprecationStatus()).isNull();
         assertThat(metadata.deprecated()).isFalse();
         assertThat(metadata.license()).isEqualTo("Apache-2.0");
+        assertThat(metadata.tags()).isEmpty();
+    }
+
+    @Test
+    void catalogFiltersByTagCaseInsensitively() {
+        TestRepositories repositories = new TestRepositories();
+        repositories.installProvider(TestRepositories.providerRecord(manifestWith("""
+                "tags":["auth","token"],
+                """).replace("org.example.auth", "org.example.auth-a")));
+        repositories.installProvider(TestRepositories.providerRecord(manifestWith("""
+                "tags":["cache"],
+                """).replace("org.example.auth", "org.example.auth-b")));
+        PackageCatalogService service =
+                new PackageCatalogService(repositories.providerRepository(), repositories.templateRepository());
+        var viewer = PackageCatalogService.CatalogViewer.localOperator();
+
+        var byTag = service.listProviders(
+                new dev.forgex.core.shared.PageRequest(1, 20), null, null, null, null, null, null, "AUTH", viewer);
+        assertThat(byTag.items()).hasSize(1);
+        assertThat(byTag.items().get(0).packageId()).isEqualTo("org.example.auth-a");
+
+        var byOtherTag = service.listProviders(
+                new dev.forgex.core.shared.PageRequest(1, 20), null, null, null, null, null, null, "cache", viewer);
+        assertThat(byOtherTag.items()).hasSize(1);
+        assertThat(byOtherTag.items().get(0).packageId()).isEqualTo("org.example.auth-b");
+
+        assertThat(service.listProviders(
+                                new dev.forgex.core.shared.PageRequest(1, 20),
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                "missing",
+                                viewer)
+                        .items())
+                .isEmpty();
     }
 
     @Test

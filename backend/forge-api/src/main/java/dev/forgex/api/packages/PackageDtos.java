@@ -12,13 +12,14 @@ public final class PackageDtos {
 
     public record PageDto<T>(List<T> items, PageMeta page) {}
 
-    /** Discovery metadata derived from the manifest (V2.2): license, publisher, deprecation. */
+    /** Discovery metadata derived from the manifest (V2.2): license, publisher, deprecation, tags. */
     public record PackageMetadataDto(
             String license,
             String publisherId,
             String deprecationStatus,
             String deprecationMessage,
-            String replacementId) {}
+            String replacementId,
+            List<String> tags) {}
 
     public record TemplateSummaryDto(
             String id,

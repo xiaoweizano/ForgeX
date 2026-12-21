@@ -156,7 +156,8 @@ public class PackageDtoMapper {
                 metadata.publisherId(),
                 metadata.deprecationStatus(),
                 metadata.deprecationMessage(),
-                metadata.replacementId());
+                metadata.replacementId(),
+                metadata.tags());
     }
 
     public PackageDtos.PackageVersionDto toDto(PackageVersionView view) {

@@ -3,6 +3,42 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 65: Discovery Tags (V2.2)
+
+### Backend — manifest discovery tags
+
+- Provider and template manifest schemas (both `schemas/manifest/` and the classpath copies in
+  forge-core) accept an optional `tags` array: at most 20 unique tokens, each a lowercase kebab
+  token (`^[a-z0-9][a-z0-9-]{0,31}$`). Unknown fields stay rejected; manifests without tags are
+  unaffected.
+- `PackageMetadata` (core) parses manifest `tags`; catalog summaries and version views expose
+  `metadata.tags` and the API `PackageMetadataDto` carries `tags`.
+- `GET /api/v1/templates` and `GET /api/v1/providers` accept a `tag` filter (exact manifest tag,
+  matched case-insensitively), combined with the publisher/license/curated filters and applied
+  with them after the SQL filters so totals stay exact. Non-token values are rejected with 400.
+
+### Frontend — tag filter and tag chips
+
+- The Templates and Providers pages add a **tag** filter input; the typed API clients send `tag`.
+- Package cards render the package's discovery tags as `#tag` chips.
+
+### Tests
+
+- `PackageMetadataTest` (core): tag extraction from the manifest, empty tag list without tags,
+  and the catalog tag filter (case-insensitive, unknown tag matches nothing).
+- `CatalogMetadataApiIntegrationTest` (server mode): summary/version `metadata.tags`, `tag`
+  filter narrowing (case-insensitive), unknown tag yields nothing, invalid tags 400 for both
+  providers and templates.
+- `catalog.spec.ts`: tag filter is sent by both pages and tags render on cards;
+  `PackageCard.spec.ts`: tag chips render and the row disappears without tags.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 374 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 159, repository 26, storage 7, api 22, app 116, cli 19, agent 9, contract 12,
+  common 4).
+- **Frontend: vitest 163 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 64: Curated Official Packages (V2.2)
 
 ### Backend — curated (featured) packages

@@ -37,6 +37,7 @@ const metaLine = computed(() => {
   }
   return parts.join(' · ')
 })
+const tags = computed(() => props.metadata?.tags ?? [])
 
 const trustTone = computed(() =>
   props.trustLevel === 'OFFICIAL'
@@ -71,6 +72,9 @@ const trustLabel = computed(() =>
       {{ metadata.deprecationMessage }}
     </p>
     <p class="description">{{ description }}</p>
+    <ul v-if="tags.length" class="tag-chips" aria-label="Discovery tags">
+      <li v-for="tag in tags" :key="tag" class="tag-chip fx-mono">#{{ tag }}</li>
+    </ul>
     <ul v-if="chips.length" class="chips">
       <li v-for="chip in chips" :key="chip" class="chip">{{ chip }}</li>
     </ul>
@@ -167,6 +171,22 @@ h3 {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 4px;
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag-chip {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--fx-line);
+  background: transparent;
+  color: var(--fx-muted);
 }
 
 .chip {

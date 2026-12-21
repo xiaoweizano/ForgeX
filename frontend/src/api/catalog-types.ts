@@ -14,13 +14,15 @@ export type LifecycleStatus = 'DISABLED' | 'ENABLED'
 export type TrustLevel = 'OFFICIAL' | 'USER_APPROVED' | 'UNTRUSTED'
 export type ValidationStatus = 'PENDING' | 'VALID' | 'INVALID'
 
-/** Discovery metadata from the manifest (V2.2): license, publisher, deprecation. */
+/** Discovery metadata from the manifest (V2.2): license, publisher, deprecation, tags. */
 export interface PackageMetadata {
   license?: string | null
   publisherId?: string | null
   deprecationStatus?: 'deprecated' | 'retired' | null
   deprecationMessage?: string | null
   replacementId?: string | null
+  /** Discovery tags declared by the manifest (lowercase kebab tokens). */
+  tags?: string[] | null
 }
 
 export interface TemplateSummary {

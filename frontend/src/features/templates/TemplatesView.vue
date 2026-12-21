@@ -30,6 +30,7 @@ const buildSystem = ref('')
 const q = ref('')
 const publisher = ref('')
 const license = ref('')
+const tag = ref('')
 const curatedOnly = ref<'' | 'true' | 'false'>('')
 const versionsTarget = ref<{ id: string; name: string } | null>(null)
 const catalogRefresh = ref(0)
@@ -50,6 +51,7 @@ async function load(): Promise<void> {
     q: q.value || undefined,
     publisher: publisher.value.trim() || undefined,
     license: license.value.trim() || undefined,
+    tag: tag.value.trim() || undefined,
     curated: curatedOnly.value === '' ? undefined : curatedOnly.value === 'true',
   }
   try {
@@ -77,7 +79,7 @@ function onVersionsChanged(): void {
 }
 
 onMounted(load)
-watch([page, projectKind, buildSystem, publisher, license, curatedOnly], load)
+watch([page, projectKind, buildSystem, publisher, license, tag, curatedOnly], load)
 
 const totalPages = computed(() => data.value?.page.totalPages ?? 0)
 const totalItems = computed(() => data.value?.page.totalItems ?? 0)
@@ -151,6 +153,14 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
           type="search"
           placeholder="License, e.g. Apache-2.0"
           aria-label="Filter by license"
+          @keydown.enter="search"
+        />
+        <input
+          v-model="tag"
+          class="filter-input"
+          type="search"
+          placeholder="Tag, e.g. api"
+          aria-label="Filter by tag"
           @keydown.enter="search"
         />
         <select v-model="curatedOnly" class="filter-select" aria-label="Filter by curation">

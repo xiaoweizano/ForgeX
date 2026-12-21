@@ -54,6 +54,7 @@ A manifest should contain:
 - `category`
 - `maintainers`
 - `license`
+- `tags` (optional discovery tags, ≤20 unique lowercase kebab tokens, used for catalog filtering)
 - `capabilities`
 - `requires`
 - `dependencies`

@@ -194,4 +194,37 @@ describe('catalog discovery filters', () => {
       expect.objectContaining({ publisher: 'com.acme.publishing', license: 'Apache-2.0' }),
     )
   })
+
+  it('sends the tag filter and renders discovery tags on cards', async () => {
+    api.listTemplates.mockResolvedValue({
+      ...templatePage,
+      items: [
+        {
+          ...templatePage.items[0],
+          metadata: { license: 'Apache-2.0', tags: ['api', 'spring-boot'] },
+        },
+      ],
+    })
+    const wrapper = mountPage(TemplatesView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('#api')
+    expect(wrapper.text()).toContain('#spring-boot')
+
+    await wrapper.find('input[aria-label="Filter by tag"]').setValue('  api  ')
+    await flushPromises()
+
+    expect(api.listTemplates).toHaveBeenLastCalledWith(expect.objectContaining({ tag: 'api' }))
+  })
+
+  it('sends the tag filter on the providers page', async () => {
+    api.listProviders.mockResolvedValue(providerPage)
+    const wrapper = mountPage(ProvidersView)
+    await flushPromises()
+
+    await wrapper.find('input[aria-label="Filter by tag"]').setValue('auth')
+    await flushPromises()
+
+    expect(api.listProviders).toHaveBeenLastCalledWith(expect.objectContaining({ tag: 'auth' }))
+  })
 })

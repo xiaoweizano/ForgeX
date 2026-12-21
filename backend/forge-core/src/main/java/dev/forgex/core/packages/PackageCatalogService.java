@@ -90,7 +90,7 @@ public class PackageCatalogService {
             String publisher,
             String license,
             CatalogViewer viewer) {
-        return listTemplates(request, projectKind, buildSystem, q, publisher, license, null, viewer);
+        return listTemplates(request, projectKind, buildSystem, q, publisher, license, null, null, viewer);
     }
 
     /**
@@ -106,12 +106,29 @@ public class PackageCatalogService {
             String license,
             Boolean curatedOnly,
             CatalogViewer viewer) {
+        return listTemplates(request, projectKind, buildSystem, q, publisher, license, curatedOnly, null, viewer);
+    }
+
+    /**
+     * Template catalog with the V2.2 discovery filters plus {@code tag} (exact discovery tag from
+     * the manifest, matched case-insensitively); curated packages sort first.
+     */
+    public Page<TemplateSummary> listTemplates(
+            PageRequest request,
+            String projectKind,
+            String buildSystem,
+            String q,
+            String publisher,
+            String license,
+            Boolean curatedOnly,
+            String tag,
+            CatalogViewer viewer) {
         CuratedPackages curation = curated.get();
         List<TemplateSummary> all = allTemplateIds(projectKind, buildSystem, q).stream()
                 .map(id -> visibleTemplateVersions(id, viewer))
                 .map(versions -> toTemplateSummary(versions, curation))
                 .flatMap(Optional::stream)
-                .filter(summary -> matchesMetadata(summary.metadata(), publisher, license))
+                .filter(summary -> matchesMetadata(summary.metadata(), publisher, license, tag))
                 .filter(summary -> curatedOnly == null || summary.curated() == curatedOnly)
                 .sorted(TEMPLATE_CURATED_FIRST)
                 .toList();
@@ -132,7 +149,7 @@ public class PackageCatalogService {
             String publisher,
             String license,
             CatalogViewer viewer) {
-        return listProviders(request, category, capability, q, publisher, license, null, viewer);
+        return listProviders(request, category, capability, q, publisher, license, null, null, viewer);
     }
 
     /** Provider catalog with discovery filters plus the V2.2 curated filter; curated sort first. */
@@ -145,12 +162,26 @@ public class PackageCatalogService {
             String license,
             Boolean curatedOnly,
             CatalogViewer viewer) {
+        return listProviders(request, category, capability, q, publisher, license, curatedOnly, null, viewer);
+    }
+
+    /** Provider catalog with the V2.2 discovery filters plus the {@code tag} filter, see above. */
+    public Page<ProviderSummary> listProviders(
+            PageRequest request,
+            String category,
+            String capability,
+            String q,
+            String publisher,
+            String license,
+            Boolean curatedOnly,
+            String tag,
+            CatalogViewer viewer) {
         CuratedPackages curation = curated.get();
         List<ProviderSummary> all = allProviderIds(category, capability, q).stream()
                 .map(id -> visibleProviderVersions(id, viewer))
                 .map(versions -> toProviderSummary(versions, curation))
                 .flatMap(Optional::stream)
-                .filter(summary -> matchesMetadata(summary.metadata(), publisher, license))
+                .filter(summary -> matchesMetadata(summary.metadata(), publisher, license, tag))
                 .filter(summary -> curatedOnly == null || summary.curated() == curatedOnly)
                 .sorted(PROVIDER_CURATED_FIRST)
                 .toList();
@@ -194,11 +225,19 @@ public class PackageCatalogService {
         }
     }
 
-    private static boolean matchesMetadata(PackageMetadata metadata, String publisher, String license) {
+    private static boolean matchesMetadata(
+            PackageMetadata metadata, String publisher, String license, String tag) {
         if (publisher != null && !publisher.isBlank() && !publisher.strip().equals(metadata.publisherId())) {
             return false;
         }
-        return license == null || license.isBlank() || license.strip().equalsIgnoreCase(metadata.license());
+        if (license != null && !license.isBlank() && !license.strip().equalsIgnoreCase(metadata.license())) {
+            return false;
+        }
+        if (tag != null && !tag.isBlank()) {
+            String wanted = tag.strip().toLowerCase(java.util.Locale.ROOT);
+            return metadata.tags().stream().anyMatch(existing -> existing.equalsIgnoreCase(wanted));
+        }
+        return true;
     }
 
     private static <T> Page<T> pageOf(List<T> all, PageRequest request) {
