@@ -6,6 +6,7 @@ import OfflineCatalogPanel from '@/components/OfflineCatalogPanel.vue'
 import PackageReviewPanel from '@/components/PackageReviewPanel.vue'
 import PackageSubmissionsPanel from '@/components/PackageSubmissionsPanel.vue'
 import PackageVersionsPanel from '@/components/PackageVersionsPanel.vue'
+import PackageReviewsPanel from '@/components/PackageReviewsPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { listProviders, type ProviderFilters } from '@/api/catalog'
 import type { Page, ProviderSummary } from '@/api/catalog-types'
@@ -35,6 +36,7 @@ const license = ref('')
 const tag = ref('')
 const curatedOnly = ref<'' | 'true' | 'false'>('')
 const versionsTarget = ref<{ id: string; name: string } | null>(null)
+const reviewsTarget = ref<{ id: string; name: string } | null>(null)
 const catalogRefresh = ref(0)
 
 function onImported(): void {
@@ -80,6 +82,11 @@ function onVersionsChanged(): void {
   void load()
 }
 
+function onReviewsChanged(): void {
+  reviewsTarget.value = null
+  void load()
+}
+
 onMounted(load)
 watch([page, category, capability, publisher, license, tag, curatedOnly], load)
 
@@ -119,6 +126,16 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
       :title="versionsTarget.name"
       @closed="versionsTarget = null"
       @changed="onVersionsChanged"
+    />
+
+    <PackageReviewsPanel
+      v-if="reviewsTarget"
+      type="provider"
+      type-label="provider"
+      :package-id="reviewsTarget.id"
+      :title="reviewsTarget.name"
+      @closed="reviewsTarget = null"
+      @changed="onReviewsChanged"
     />
 
     <section class="filters">
@@ -194,7 +211,10 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
         :update-available="provider.updateAvailable"
         :metadata="provider.metadata"
         :curated="provider.curated"
+        :review-count="provider.reviewCount"
+        :average-rating="provider.averageRating"
         @show-versions="versionsTarget = { id: provider.id, name: provider.name }"
+        @show-reviews="reviewsTarget = { id: provider.id, name: provider.name }"
       >
         <template #footer>
           <StatusBadge

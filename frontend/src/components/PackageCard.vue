@@ -14,9 +14,11 @@ const props = defineProps<{
   updateAvailable?: boolean
   metadata?: PackageMetadata | null
   curated?: boolean
+  reviewCount?: number | null
+  averageRating?: number | null
 }>()
 
-const emit = defineEmits<{ 'show-versions': [] }>()
+const emit = defineEmits<{ 'show-versions': []; 'show-reviews': [] }>()
 
 const deprecated = computed(() => Boolean(props.metadata?.deprecationStatus))
 const deprecationLabel = computed(() => {
@@ -38,6 +40,13 @@ const metaLine = computed(() => {
   return parts.join(' · ')
 })
 const tags = computed(() => props.metadata?.tags ?? [])
+const ratingLine = computed(() => {
+  if (!props.reviewCount) {
+    return ''
+  }
+  const average = props.averageRating != null ? props.averageRating.toFixed(1) : '—'
+  return `★ ${average} (${props.reviewCount})`
+})
 
 const trustTone = computed(() =>
   props.trustLevel === 'OFFICIAL'
@@ -68,6 +77,7 @@ const trustLabel = computed(() =>
     </div>
     <p class="package-id fx-mono">{{ packageId }}@{{ version }}</p>
     <p v-if="metaLine" class="package-meta fx-mono">{{ metaLine }}</p>
+    <p v-if="ratingLine" class="rating-line">{{ ratingLine }}</p>
     <p v-if="deprecated && metadata?.deprecationMessage" class="deprecation-note">
       {{ metadata.deprecationMessage }}
     </p>
@@ -88,6 +98,14 @@ const trustLabel = computed(() =>
         @click="emit('show-versions')"
       >
         Versions ({{ installedVersions }})
+      </button>
+      <button
+        class="reviews-link fx-mono"
+        type="button"
+        :aria-label="`Community reviews of ${packageId}`"
+        @click="emit('show-reviews')"
+      >
+        Reviews ({{ reviewCount ?? 0 }})
       </button>
     </footer>
   </article>
@@ -132,6 +150,26 @@ const trustLabel = computed(() =>
 }
 
 .versions-link:hover {
+  border-color: var(--fx-ember);
+  color: var(--fx-ink);
+}
+
+.rating-line {
+  font-size: 11px;
+  color: var(--fx-rust);
+}
+
+.reviews-link {
+  border: 1px solid var(--fx-line);
+  border-radius: 999px;
+  background: var(--fx-surface-strong);
+  color: var(--fx-ink-soft);
+  font-size: 10px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.reviews-link:hover {
   border-color: var(--fx-ember);
   color: var(--fx-ink);
 }

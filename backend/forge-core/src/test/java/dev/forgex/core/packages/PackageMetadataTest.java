@@ -62,10 +62,12 @@ class PackageMetadataTest {
     @Test
     void catalogFiltersByTagCaseInsensitively() {
         TestRepositories repositories = new TestRepositories();
-        repositories.installProvider(TestRepositories.providerRecord(manifestWith("""
+        repositories.installProvider(
+                TestRepositories.providerRecord(manifestWith("""
                 "tags":["auth","token"],
                 """).replace("org.example.auth", "org.example.auth-a")));
-        repositories.installProvider(TestRepositories.providerRecord(manifestWith("""
+        repositories.installProvider(
+                TestRepositories.providerRecord(manifestWith("""
                 "tags":["cache"],
                 """).replace("org.example.auth", "org.example.auth-b")));
         PackageCatalogService service =

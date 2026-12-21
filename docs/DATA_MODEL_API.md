@@ -44,6 +44,12 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 - `GET /api/v1/capabilities`
 - `GET /api/v1/compatibility`
 
+### Community reviews (V2.2)
+- `GET /api/v1/providers/{id}/reviews` and `GET /api/v1/templates/{id}/reviews` (published reviews + aggregate)
+- `PUT /api/v1/providers/{id}/reviews` and `PUT /api/v1/templates/{id}/reviews` (create/replace the caller's review, audited)
+- `DELETE /api/v1/providers/{id}/reviews` and `DELETE /api/v1/templates/{id}/reviews` (delete the caller's own review)
+- `DELETE /api/v1/packages/reviews/{reviewId}` (administrator moderation, audited `package.review.moderate`)
+
 ### Package administration
 - `POST /api/v1/packages/providers/import` (members submit into their private catalog; V2.0)
 - `POST /api/v1/packages/templates/import`

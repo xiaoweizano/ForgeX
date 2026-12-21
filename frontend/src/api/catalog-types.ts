@@ -41,6 +41,9 @@ export interface TemplateSummary {
   updateAvailable: boolean
   /** Curated (featured) by an administrator (V2.2). */
   curated?: boolean
+  /** Community rating aggregate (V2.2): count 0 / null average when unreviewed. */
+  reviewCount?: number | null
+  averageRating?: number | null
   metadata?: PackageMetadata | null
 }
 
@@ -59,6 +62,9 @@ export interface ProviderSummary {
   updateAvailable: boolean
   /** Curated (featured) by an administrator (V2.2). */
   curated?: boolean
+  /** Community rating aggregate (V2.2): count 0 / null average when unreviewed. */
+  reviewCount?: number | null
+  averageRating?: number | null
   metadata?: PackageMetadata | null
 }
 

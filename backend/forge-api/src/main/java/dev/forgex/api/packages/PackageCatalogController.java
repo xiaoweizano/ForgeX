@@ -4,6 +4,7 @@ import dev.forgex.api.web.ApiEnvelope;
 import dev.forgex.api.web.TraceContext;
 import dev.forgex.common.error.ApiErrorCode;
 import dev.forgex.common.error.ForgeXException;
+import dev.forgex.core.packages.CommunityReviewService;
 import dev.forgex.core.packages.PackageCatalogService;
 import dev.forgex.core.packages.PackageSubmissionService;
 import dev.forgex.core.packages.PackageType;
@@ -56,12 +57,17 @@ public class PackageCatalogController {
 
     private final PackageCatalogService catalogService;
     private final PackageSubmissionService submissionService;
+    private final CommunityReviewService reviewService;
     private final PackageDtoMapper mapper;
 
     public PackageCatalogController(
-            PackageCatalogService catalogService, PackageSubmissionService submissionService, PackageDtoMapper mapper) {
+            PackageCatalogService catalogService,
+            PackageSubmissionService submissionService,
+            CommunityReviewService reviewService,
+            PackageDtoMapper mapper) {
         this.catalogService = catalogService;
         this.submissionService = submissionService;
+        this.reviewService = reviewService;
         this.mapper = mapper;
     }
 
@@ -84,8 +90,14 @@ public class PackageCatalogController {
         PageRequest pageRequest = pageRequest(page, size);
         Page<dev.forgex.core.packages.TemplateSummary> result = catalogService.listTemplates(
                 pageRequest, projectKind, buildSystem, q, publisher, license, curated, tag, viewer(request));
-        List<PackageDtos.TemplateSummaryDto> items =
-                result.items().stream().map(mapper::toDto).toList();
+        var reviewStats = reviewService.statsFor(
+                PackageType.TEMPLATE,
+                result.items().stream()
+                        .map(dev.forgex.core.packages.TemplateSummary::packageId)
+                        .toList());
+        List<PackageDtos.TemplateSummaryDto> items = result.items().stream()
+                .map(summary -> mapper.toDto(summary, reviewStats.get(summary.packageId())))
+                .toList();
         return ApiEnvelope.ok(
                 new PackageDtos.PageDto<>(
                         items,
@@ -124,8 +136,14 @@ public class PackageCatalogController {
         PageRequest pageRequest = pageRequest(page, size);
         Page<dev.forgex.core.packages.ProviderSummary> result = catalogService.listProviders(
                 pageRequest, category, capability, q, publisher, license, curated, tag, viewer(request));
-        List<PackageDtos.ProviderSummaryDto> items =
-                result.items().stream().map(mapper::toDto).toList();
+        var reviewStats = reviewService.statsFor(
+                PackageType.PROVIDER,
+                result.items().stream()
+                        .map(dev.forgex.core.packages.ProviderSummary::packageId)
+                        .toList());
+        List<PackageDtos.ProviderSummaryDto> items = result.items().stream()
+                .map(summary -> mapper.toDto(summary, reviewStats.get(summary.packageId())))
+                .toList();
         return ApiEnvelope.ok(
                 new PackageDtos.PageDto<>(
                         items,

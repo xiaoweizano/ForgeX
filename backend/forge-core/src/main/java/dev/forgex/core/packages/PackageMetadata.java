@@ -22,7 +22,11 @@ public record PackageMetadata(
 
     /** Backwards-compatible constructor without tags (empty tag list). */
     public PackageMetadata(
-            String license, String publisherId, String deprecationStatus, String deprecationMessage, String replacementId) {
+            String license,
+            String publisherId,
+            String deprecationStatus,
+            String deprecationMessage,
+            String replacementId) {
         this(license, publisherId, deprecationStatus, deprecationMessage, replacementId, List.of());
     }
 

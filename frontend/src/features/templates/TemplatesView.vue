@@ -6,6 +6,7 @@ import OfflineCatalogPanel from '@/components/OfflineCatalogPanel.vue'
 import PackageReviewPanel from '@/components/PackageReviewPanel.vue'
 import PackageSubmissionsPanel from '@/components/PackageSubmissionsPanel.vue'
 import PackageVersionsPanel from '@/components/PackageVersionsPanel.vue'
+import PackageReviewsPanel from '@/components/PackageReviewsPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { listTemplates, type TemplateFilters } from '@/api/catalog'
 import type { Page, TemplateSummary } from '@/api/catalog-types'
@@ -33,6 +34,7 @@ const license = ref('')
 const tag = ref('')
 const curatedOnly = ref<'' | 'true' | 'false'>('')
 const versionsTarget = ref<{ id: string; name: string } | null>(null)
+const reviewsTarget = ref<{ id: string; name: string } | null>(null)
 const catalogRefresh = ref(0)
 
 function onImported(): void {
@@ -78,6 +80,11 @@ function onVersionsChanged(): void {
   void load()
 }
 
+function onReviewsChanged(): void {
+  reviewsTarget.value = null
+  void load()
+}
+
 onMounted(load)
 watch([page, projectKind, buildSystem, publisher, license, tag, curatedOnly], load)
 
@@ -117,6 +124,16 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
       :title="versionsTarget.name"
       @closed="versionsTarget = null"
       @changed="onVersionsChanged"
+    />
+
+    <PackageReviewsPanel
+      v-if="reviewsTarget"
+      type="template"
+      type-label="template"
+      :package-id="reviewsTarget.id"
+      :title="reviewsTarget.name"
+      @closed="reviewsTarget = null"
+      @changed="onReviewsChanged"
     />
 
     <section class="filters">
@@ -190,7 +207,10 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
         :update-available="template.updateAvailable"
         :metadata="template.metadata"
         :curated="template.curated"
+        :review-count="template.reviewCount"
+        :average-rating="template.averageRating"
         @show-versions="versionsTarget = { id: template.id, name: template.name }"
+        @show-reviews="reviewsTarget = { id: template.id, name: template.name }"
       >
         <template #footer>
           <StatusBadge

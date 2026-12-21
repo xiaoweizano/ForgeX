@@ -3,6 +3,56 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 66: Community Package Reviews (V2.2)
+
+### Backend — reviews, moderation and rating aggregates
+
+- New `CommunityReview` / `CommunityReviewService` (core) and `CommunityReviewRepository` port
+  with a JDBC implementation over a `package_reviews` table (migration V010 for SQLite and
+  PostgreSQL): 1–5 rating, optional comment (≤1000 chars), one review per account per package,
+  package must be installed. Local mode reviews as `local-operator`.
+- Members create/replace and delete only their own review; administrators remove any review.
+  All three actions are audited (`package.review.save` / `package.review.delete` /
+  `package.review.moderate`, the last capturing the removed content). Reviews are advisory —
+  they never change trust levels or resolver/policy outcomes.
+- New endpoints `GET/PUT/DELETE /api/v1/providers|templates/{id}/reviews` plus
+  `DELETE /api/v1/packages/reviews/{reviewId}` (administrator only). Catalog summaries now carry
+  `reviewCount` and `averageRating` (nulls omitted when unreviewed).
+
+### Frontend — reviews panel and card ratings
+
+- New `PackageReviewsPanel`: review list with stars and comments, aggregate `★ average (n)`
+  summary, submit/update/delete own review form, and administrator Remove buttons with
+  confirm-then-act moderation.
+- Package cards show the rating aggregate and a `Reviews (n)` link; the Templates and Providers
+  pages open the panel per package and refresh the catalog after changes.
+
+### Tests
+
+- `CommunityReviewServiceTest` (core): upsert/replace keeping created-at, validation (rating
+  bounds, comment length, unknown package, blank actor), own delete, moderation, per-package
+  stats.
+- `CommunityReviewRepositoryTest` (SQLite migrations): upsert conflict path, newest-first
+  listing, delete, grouped stats.
+- `CommunityReviewApiIntegrationTest` (server mode): two members review the built-in provider,
+  replace/delete own review, summary and catalog aggregates, validation 400/404, member 403 on
+  moderation, admin moderation, audit counts for save/moderate.
+- `PackageReviewsPanel.spec.ts` and `PackageCard.spec.ts` review rendering, submission,
+  own-delete and moderation.
+
+### Documentation
+
+- ADR-042 in `specs/DECISIONS.md`; community review endpoints in `docs/DATA_MODEL_API.md`.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 383 tests, 0 failures,
+  0 errors, 2 skipped** (forge-core 164, repository 29, storage 7, api 22, app 117, cli 19,
+  agent 9, contract 12, common 4). Includes the palantir-format normalization of the Sprint 65
+  files that had failed the spotless check, and the migration/schema-version assertions bumped
+  to V010 (`ClasspathMigrationSourceTest`, `DatabaseMigratorTest`, `SystemApiIntegrationTest`).
+- **Frontend: vitest 170 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 65: Discovery Tags (V2.2)
 
 ### Backend — manifest discovery tags
@@ -34,9 +84,11 @@ packages have independent versions.
 
 ### Verification (2026-12-21)
 
-- **Backend `./mvnw clean verify`: BUILD SUCCESS, 374 tests, 0 failures, 0 errors, 2 skipped**
-  (forge-core 159, repository 26, storage 7, api 22, app 116, cli 19, agent 9, contract 12,
-  common 4).
+- **Backend `./mvnw clean verify`: test suites passed (374 tests, 0 failures, 0 errors, 2 skipped)
+  but the spotless format check FAILED** — the Sprint 65 edits left format violations in
+  `PackageCatalogService`, `PackageMetadata` and `PackageMetadataTest`, so the build did not pass
+  clean verification (the `EXIT=0` first read came from the log pipeline, not Maven — build result
+  was misread at the time). Palantir-format normalization of those files ships with Sprint 66.
 - **Frontend: vitest 163 tests green; `vue-tsc` build and ESLint clean.**
 
 ## Unreleased — Sprint 64: Curated Official Packages (V2.2)

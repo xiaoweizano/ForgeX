@@ -225,8 +225,7 @@ public class PackageCatalogService {
         }
     }
 
-    private static boolean matchesMetadata(
-            PackageMetadata metadata, String publisher, String license, String tag) {
+    private static boolean matchesMetadata(PackageMetadata metadata, String publisher, String license, String tag) {
         if (publisher != null && !publisher.isBlank() && !publisher.strip().equals(metadata.publisherId())) {
             return false;
         }

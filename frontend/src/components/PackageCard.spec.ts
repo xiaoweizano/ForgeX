@@ -44,6 +44,28 @@ describe('PackageCard', () => {
   })
 })
 
+describe('PackageCard reviews', () => {
+  it('shows the rating line when reviews exist and emits show-reviews', async () => {
+    const wrapper = mount(PackageCard, {
+      props: { ...base, installedVersions: 1, reviewCount: 2, averageRating: 3.5 },
+    })
+
+    expect(wrapper.text()).toContain('★ 3.5 (2)')
+    expect(wrapper.find('.reviews-link').text()).toContain('Reviews (2)')
+    await wrapper.find('.reviews-link').trigger('click')
+    expect(wrapper.emitted('show-reviews')).toHaveLength(1)
+  })
+
+  it('still links to the review form when the package is unreviewed', () => {
+    const wrapper = mount(PackageCard, {
+      props: { ...base, installedVersions: 1, reviewCount: 0 },
+    })
+
+    expect(wrapper.find('.rating-line').exists()).toBe(false)
+    expect(wrapper.find('.reviews-link').text()).toContain('Reviews (0)')
+  })
+})
+
 describe('PackageCard metadata', () => {
   it('renders publisher and license metadata when present', () => {
     const wrapper = mount(PackageCard, {

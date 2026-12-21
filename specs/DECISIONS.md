@@ -423,6 +423,20 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - **Advisory, not trust.** Curation is a discovery signal only — it does not change trust levels
   or bypass the resolver/policy checks.
 
+## ADR-042: Community package reviews (V2.2)
+**Status:** Accepted — implemented in Sprint 66  
+- **Members review installed packages.** A review is a 1–5 rating with an optional comment
+  (≤1000 chars), one per account per package; the package id must be installed. Stored in the
+  `package_reviews` table (migration V010). Local mode has a single `local-operator` reviewer.
+- **Reviews are advisory discovery feedback.** Aggregate count and average ride on catalog
+  summaries and card UI, but reviews never change trust levels, curated state or resolver/policy
+  outcomes.
+- **Moderation is administrator-only and audited.** Members save/replace and delete only their
+  own review (`package.review.save` / `package.review.delete`); administrators may remove any
+  review via `DELETE /api/v1/packages/reviews/{reviewId}` (`package.review.moderate`, details
+  capture the removed content for accountability). Removal is a hard delete; the audit log is
+  the retention mechanism.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

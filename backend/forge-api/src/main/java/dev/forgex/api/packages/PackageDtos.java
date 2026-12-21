@@ -34,7 +34,9 @@ public final class PackageDtos {
             int installedVersions,
             boolean updateAvailable,
             PackageMetadataDto metadata,
-            boolean curated) {}
+            boolean curated,
+            Long reviewCount,
+            Double averageRating) {}
 
     public record ProviderSummaryDto(
             String id,
@@ -48,7 +50,26 @@ public final class PackageDtos {
             int installedVersions,
             boolean updateAvailable,
             PackageMetadataDto metadata,
-            boolean curated) {}
+            boolean curated,
+            Long reviewCount,
+            Double averageRating) {}
+
+    /** One community package review (V2.2, ADR-042). */
+    public record CommunityReviewDto(
+            String id,
+            String packageType,
+            String packageId,
+            String author,
+            int rating,
+            String comment,
+            Instant createdAt,
+            Instant updatedAt) {}
+
+    /** Aggregate community rating for one package (count 0 / null average when unreviewed). */
+    public record ReviewSummaryDto(long count, Double averageRating) {}
+
+    /** Reviews of one package plus their aggregate rating (V2.2, ADR-042). */
+    public record ReviewPageDto(List<CommunityReviewDto> items, ReviewSummaryDto summary) {}
 
     public record PackageVersionDto(
             String instanceId,

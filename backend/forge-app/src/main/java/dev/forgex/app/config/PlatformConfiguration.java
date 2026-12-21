@@ -199,6 +199,23 @@ public class PlatformConfiguration {
                 clock);
     }
 
+    @Bean
+    public dev.forgex.core.packages.CommunityReviewService communityReviewService(
+            dev.forgex.core.packages.ports.CommunityReviewRepository communityReviewRepository,
+            dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
+            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.packages.CommunityReviewService(
+                communityReviewRepository,
+                providerPackageRepository,
+                templatePackageRepository,
+                auditEventRepository,
+                idGenerator,
+                clock);
+    }
+
     /**
      * Registered publisher public keys (Base64 X.509 SubjectPublicKeyInfo) keyed by publisher id,
      * for verifying declared package signatures (V1.1 groundwork; V2.1 enforces).

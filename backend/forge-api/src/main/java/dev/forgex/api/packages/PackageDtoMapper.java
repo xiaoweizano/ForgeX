@@ -1,5 +1,6 @@
 package dev.forgex.api.packages;
 
+import dev.forgex.core.packages.CommunityReview;
 import dev.forgex.core.packages.InstalledPackageRecord;
 import dev.forgex.core.packages.LifecycleStatus;
 import dev.forgex.core.packages.PackageCatalogService;
@@ -12,6 +13,7 @@ import dev.forgex.core.packages.ProviderSummary;
 import dev.forgex.core.packages.TemplateSummary;
 import dev.forgex.core.packages.TrustLevel;
 import dev.forgex.core.packages.ValidationStatus;
+import dev.forgex.core.packages.ports.CommunityReviewRepository;
 import dev.forgex.core.packages.ports.PackageFileRepository;
 import dev.forgex.core.validator.ValidationDiagnostic;
 import dev.forgex.core.validator.ValidationReportJson;
@@ -118,6 +120,11 @@ public class PackageDtoMapper {
     }
 
     public PackageDtos.TemplateSummaryDto toDto(TemplateSummary summary) {
+        return toDto(summary, null);
+    }
+
+    public PackageDtos.TemplateSummaryDto toDto(
+            TemplateSummary summary, CommunityReviewRepository.RatingStats reviews) {
         return new PackageDtos.TemplateSummaryDto(
                 summary.packageId(),
                 summary.name(),
@@ -131,10 +138,17 @@ public class PackageDtoMapper {
                 summary.installedVersions(),
                 summary.updateAvailable(),
                 toDto(summary.metadata()),
-                summary.curated());
+                summary.curated(),
+                reviews == null ? null : reviews.count(),
+                reviews == null ? null : reviews.average());
     }
 
     public PackageDtos.ProviderSummaryDto toDto(ProviderSummary summary) {
+        return toDto(summary, null);
+    }
+
+    public PackageDtos.ProviderSummaryDto toDto(
+            ProviderSummary summary, CommunityReviewRepository.RatingStats reviews) {
         return new PackageDtos.ProviderSummaryDto(
                 summary.packageId(),
                 summary.name(),
@@ -147,7 +161,21 @@ public class PackageDtoMapper {
                 summary.installedVersions(),
                 summary.updateAvailable(),
                 toDto(summary.metadata()),
-                summary.curated());
+                summary.curated(),
+                reviews == null ? null : reviews.count(),
+                reviews == null ? null : reviews.average());
+    }
+
+    public PackageDtos.CommunityReviewDto toDto(CommunityReview review) {
+        return new PackageDtos.CommunityReviewDto(
+                review.id(),
+                review.packageType().apiName(),
+                review.packageId(),
+                review.author(),
+                review.rating(),
+                review.comment(),
+                review.createdAt(),
+                review.updatedAt());
     }
 
     private static PackageDtos.PackageMetadataDto toDto(PackageMetadata metadata) {
