@@ -12,6 +12,7 @@ export interface Page<T> {
 
 export type LifecycleStatus = 'DISABLED' | 'ENABLED'
 export type TrustLevel = 'OFFICIAL' | 'USER_APPROVED' | 'UNTRUSTED'
+export type ValidationStatus = 'PENDING' | 'VALID' | 'INVALID'
 
 export interface TemplateSummary {
   id: string
@@ -44,12 +45,17 @@ export interface ProviderSummary {
   updateAvailable: boolean
 }
 
+export type PackageVisibility = 'SHARED' | 'PRIVATE'
+
 export interface PackageVersion {
   instanceId: string
   version: string
   validationStatus: 'PENDING' | 'VALID' | 'INVALID'
   lifecycleStatus: LifecycleStatus
   trustLevel: TrustLevel
+  /** Shared organization catalog vs. private submission (V2.0). */
+  visibility?: PackageVisibility
+  installedBy?: string | null
   compatibility?: Record<string, unknown>
   createdAt: string
 }
@@ -90,6 +96,7 @@ export interface PackageReport {
   validationStatus: 'PENDING' | 'VALID' | 'INVALID'
   lifecycleStatus: LifecycleStatus
   trustLevel: TrustLevel
+  visibility?: PackageVisibility
   archiveSha256: string
   fileCount: number
   entryCount: number

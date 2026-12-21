@@ -20,9 +20,9 @@ final class PackageJdbcSupport {
         instance_id, package_id, version, schema_version, name, description, license, category,
         manifest_json, manifest_sha256, archive_storage_key, archive_sha256, archive_size_bytes,
         archive_entry_count, validation_status, validation_report_json, lifecycle_status,
-        trust_level, minimum_forgex_version, installed_by, capabilities_json, tombstoned,
+        trust_level, minimum_forgex_version, installed_by, visibility, capabilities_json, tombstoned,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       """;
 
     private static final String INSERT_TEMPLATE = """
@@ -30,9 +30,9 @@ final class PackageJdbcSupport {
         instance_id, package_id, version, schema_version, name, description, license, project_kind,
         manifest_json, manifest_sha256, archive_storage_key, archive_sha256, archive_size_bytes,
         archive_entry_count, validation_status, validation_report_json, lifecycle_status,
-        trust_level, minimum_forgex_version, installed_by, capabilities_json, tombstoned,
+        trust_level, minimum_forgex_version, installed_by, visibility, capabilities_json, tombstoned,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       """;
 
     private PackageJdbcSupport() {}
@@ -60,10 +60,11 @@ final class PackageJdbcSupport {
             statement.setString(18, installation.trustLevel().name());
             statement.setString(19, installation.minimumForgeXVersion());
             statement.setString(20, installation.installedBy());
-            statement.setString(21, installation.capabilitiesJson());
-            statement.setBoolean(22, false);
-            JdbcTimestamps.set(statement, 23, installation.timestamp(), dialect);
+            statement.setString(21, installation.visibility().name());
+            statement.setString(22, installation.capabilitiesJson());
+            statement.setBoolean(23, false);
             JdbcTimestamps.set(statement, 24, installation.timestamp(), dialect);
+            JdbcTimestamps.set(statement, 25, installation.timestamp(), dialect);
             statement.executeUpdate();
         }
     }
@@ -91,10 +92,11 @@ final class PackageJdbcSupport {
             statement.setString(18, installation.trustLevel().name());
             statement.setString(19, installation.minimumForgeXVersion());
             statement.setString(20, installation.installedBy());
-            statement.setString(21, installation.capabilitiesJson());
-            statement.setBoolean(22, false);
-            JdbcTimestamps.set(statement, 23, installation.timestamp(), dialect);
+            statement.setString(21, installation.visibility().name());
+            statement.setString(22, installation.capabilitiesJson());
+            statement.setBoolean(23, false);
             JdbcTimestamps.set(statement, 24, installation.timestamp(), dialect);
+            JdbcTimestamps.set(statement, 25, installation.timestamp(), dialect);
             statement.executeUpdate();
         }
     }

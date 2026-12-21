@@ -4,7 +4,8 @@ import { fetchSession, login as loginRequest, logout as logoutRequest } from '@/
 import { getHealth } from '@/api/system'
 import { ApiError, CSRF_STORAGE_KEY } from '@/api/http'
 
-export type AuthState = 'unknown' | 'local' | 'authenticated' | 'unauthenticated' | 'server-not-ready'
+export type AuthState =
+  'unknown' | 'local' | 'authenticated' | 'unauthenticated' | 'server-not-ready'
 
 /**
  * Server-mode authentication state (ADR-017). Local mode needs no login; a server with configured
@@ -44,7 +45,11 @@ export const useAuthStore = defineStore('auth', () => {
   async function probeSession(): Promise<void> {
     try {
       const session = await fetchSession()
-      applySession(session.username, session.csrfToken, session.role === 'MEMBER' ? 'MEMBER' : 'ADMIN')
+      applySession(
+        session.username,
+        session.csrfToken,
+        session.role === 'MEMBER' ? 'MEMBER' : 'ADMIN',
+      )
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === 'SERVER_MODE_NOT_READY') {
         state.value = 'server-not-ready'
@@ -57,7 +62,11 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(name: string, password: string): Promise<void> {
     const response = await loginRequest({ username: name, password })
-    applySession(response.username, response.csrfToken, 'ADMIN')
+    applySession(
+      response.username,
+      response.csrfToken,
+      response.role === 'MEMBER' ? 'MEMBER' : 'ADMIN',
+    )
   }
 
   async function logout(): Promise<void> {

@@ -1,11 +1,15 @@
 package dev.forgex.api.packages;
 
 import dev.forgex.core.packages.InstalledPackageRecord;
+import dev.forgex.core.packages.LifecycleStatus;
+import dev.forgex.core.packages.PackageCatalogService;
 import dev.forgex.core.packages.PackageImportResult;
 import dev.forgex.core.packages.PackageType;
 import dev.forgex.core.packages.PackageVersionView;
 import dev.forgex.core.packages.ProviderSummary;
 import dev.forgex.core.packages.TemplateSummary;
+import dev.forgex.core.packages.TrustLevel;
+import dev.forgex.core.packages.ValidationStatus;
 import dev.forgex.core.packages.ports.PackageFileRepository;
 import dev.forgex.core.validator.ValidationDiagnostic;
 import dev.forgex.core.validator.ValidationReportJson;
@@ -56,6 +60,7 @@ public class PackageDtoMapper {
                 record.validationStatus().name(),
                 record.lifecycleStatus().name(),
                 record.trustLevel().name(),
+                record.visibility().name(),
                 record.archiveSha256(),
                 files(record),
                 record.archiveEntryCount(),
@@ -75,6 +80,7 @@ public class PackageDtoMapper {
                 record.validationStatus().name(),
                 record.lifecycleStatus().name(),
                 record.trustLevel().name(),
+                record.visibility().name(),
                 record.archiveSha256(),
                 files(record),
                 record.archiveEntryCount(),
@@ -92,6 +98,7 @@ public class PackageDtoMapper {
                 record.validationStatus().name(),
                 record.lifecycleStatus().name(),
                 record.trustLevel().name(),
+                record.visibility().name(),
                 record.updatedAt());
     }
 
@@ -131,8 +138,29 @@ public class PackageDtoMapper {
                 view.validationStatus().name(),
                 view.lifecycleStatus().name(),
                 view.trustLevel().name(),
+                view.visibility().name(),
+                view.installedBy(),
                 view.compatibility(),
                 view.createdAt());
+    }
+
+    public PackageDtos.PackageSubmissionDto toDto(PackageCatalogService.PackageSubmission submission) {
+        boolean pendingReview = submission.validationStatus() == ValidationStatus.VALID
+                && submission.lifecycleStatus() == LifecycleStatus.DISABLED
+                && submission.trustLevel() == TrustLevel.UNTRUSTED;
+        return new PackageDtos.PackageSubmissionDto(
+                submission.type().apiName(),
+                submission.instanceId(),
+                submission.packageId(),
+                submission.version(),
+                submission.name(),
+                submission.validationStatus().name(),
+                submission.lifecycleStatus().name(),
+                submission.trustLevel().name(),
+                submission.visibility().name(),
+                submission.installedBy(),
+                pendingReview ? "PENDING_REVIEW" : "DISABLED",
+                submission.createdAt());
     }
 
     public PackageDtos.PageMeta toPageMeta(int number, int size, long totalItems, int totalPages) {

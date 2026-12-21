@@ -237,6 +237,17 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.packages.PackageSubmissionService packageSubmissionService(
+            dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
+            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.packages.PackageSubmissionService(
+                providerPackageRepository, templatePackageRepository, auditEventRepository, idGenerator, clock);
+    }
+
+    @Bean
     public dev.forgex.core.packages.PackageSchemaService packageSchemaService(
             dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
             dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,

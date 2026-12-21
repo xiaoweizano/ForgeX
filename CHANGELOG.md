@@ -3,7 +3,50 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 49: Team Generation History (V2.0)
+## Unreleased — Sprint 50: Private Package Catalogs (V2.0)
+
+### Backend — shared catalog vs. private submissions
+
+- Migration V008 (both dialects) adds `visibility` (`SHARED` default / `PRIVATE`) to
+  `template_package` and `provider_package`; existing rows stay in the shared catalog.
+- Server-mode **member imports** (ZIP and Git) now arrive `PRIVATE` + `DISABLED` + `UNTRUSTED`,
+  owned by the submitting account; administrator and local-mode imports stay `SHARED`.
+- Catalog reads are viewer-scoped: version listings hide other members' private versions, members
+  see their own, administrators see everything. The resolver only resolves `SHARED` versions as
+  defense in depth.
+- New `GET /api/v1/packages/submissions` (members list their own private versions; administrators
+  list every private version awaiting review) and `POST /api/v1/packages/submissions/withdraw`
+  (the owner withdraws a pending private submission — logical tombstone, audited
+  `package.submission.withdraw`; non-owners get 404).
+- Enabling/rolling back a private version publishes it (`visibility → SHARED`), so review approve
+  publishes into the shared catalog; the review queue now reports visibility alongside the
+  submitter.
+- Fixed: the login response now returns the account role, so a member session is recognized as
+  MEMBER immediately instead of defaulting to ADMIN until the next session probe.
+
+### Frontend — submissions and review surfaces
+
+- Providers and Templates pages gain a **My submissions** panel (the member's private catalog with
+  review state and a confirmed Withdraw) and an administrator-only **Review queue** (Approve
+  publishes to the team, Reject tombstones).
+- Version lists and import reports show the SHARED/PRIVATE badge.
+
+### Tests
+
+- `PrivateCatalogApiIntegrationTest` (server mode): member imports stay private, other members
+  cannot see or withdraw them, administrators see the review queue with submitter/visibility, the
+  owner withdraws a pending version (logical tombstone), approval publishes it to everyone, and
+  published versions can no longer be withdrawn.
+- New component specs for the submissions and review panels; auth store spec covers the
+  login-time role.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 291 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 103, repository 26, storage 7, api 12, app 103, cli 19, agent 9, contract 12).
+- **Frontend: vitest 98 tests green; `vue-tsc` build and ESLint clean.**
+
+## Sprint 49: Team Generation History (V2.0)
 
 ### Backend — jobs record the requesting account
 

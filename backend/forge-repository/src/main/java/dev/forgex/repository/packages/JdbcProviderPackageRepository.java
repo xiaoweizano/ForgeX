@@ -69,9 +69,9 @@ public class JdbcProviderPackageRepository extends JdbcPackageRepository<Provide
           instance_id, package_id, version, schema_version, name, description, license, category,
           manifest_json, manifest_sha256, archive_storage_key, archive_sha256, archive_size_bytes,
           archive_entry_count, validation_status, validation_report_json, lifecycle_status,
-          trust_level, minimum_forgex_version, installed_by, capabilities_json, tombstoned,
+          trust_level, minimum_forgex_version, installed_by, visibility, capabilities_json, tombstoned,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """;
     }
 
@@ -97,10 +97,11 @@ public class JdbcProviderPackageRepository extends JdbcPackageRepository<Provide
         statement.setString(18, record.trustLevel().name());
         statement.setString(19, record.minimumForgeXVersion());
         statement.setString(20, record.installedBy());
-        statement.setString(21, record.capabilitiesJson());
-        statement.setBoolean(22, record.tombstoned());
-        JdbcTimestamps.set(statement, 23, record.createdAt(), dialect);
-        JdbcTimestamps.set(statement, 24, record.updatedAt(), dialect);
+        statement.setString(21, record.visibility().name());
+        statement.setString(22, record.capabilitiesJson());
+        statement.setBoolean(23, record.tombstoned());
+        JdbcTimestamps.set(statement, 24, record.createdAt(), dialect);
+        JdbcTimestamps.set(statement, 25, record.updatedAt(), dialect);
     }
 
     @Override
@@ -126,6 +127,7 @@ public class JdbcProviderPackageRepository extends JdbcPackageRepository<Provide
                 TrustLevel.valueOf(resultSet.getString("trust_level")),
                 resultSet.getString("minimum_forgex_version"),
                 resultSet.getString("installed_by"),
+                dev.forgex.core.packages.PackageVisibility.valueOf(resultSet.getString("visibility")),
                 resultSet.getString("capabilities_json"),
                 resultSet.getBoolean("tombstoned"),
                 instant(resultSet, "created_at"),

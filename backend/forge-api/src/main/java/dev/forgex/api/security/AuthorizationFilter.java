@@ -70,6 +70,11 @@ public class AuthorizationFilter extends OncePerRequestFilter {
     private static final java.util.Set<String> PACKAGE_SUBMISSION_PATHS = java.util.Set.of(
             "/api/v1/packages/providers/import", "/api/v1/packages/templates/import", "/api/v1/packages/git-import");
 
+    /** Members read their private catalog (own submissions) without administrator rights. */
+    private static final String PACKAGE_SUBMISSIONS_PATH = "/api/v1/packages/submissions";
+
+    private static final String PACKAGE_SUBMISSION_WITHDRAW_PATH = "/api/v1/packages/submissions/withdraw";
+
     /**
      * The V2.0 administrator surface: package registry review/lifecycle changes, accounts and
      * settings writes. Members may submit packages for review (V2.0 publishing workflow) — the
@@ -78,6 +83,12 @@ public class AuthorizationFilter extends OncePerRequestFilter {
     static boolean administratorOnly(String method, String path) {
         String normalizedMethod = method == null ? "GET" : method.toUpperCase(Locale.ROOT);
         if (path.startsWith("/api/v1/packages/")) {
+            if ("GET".equals(normalizedMethod) && PACKAGE_SUBMISSIONS_PATH.equals(path)) {
+                return false;
+            }
+            if ("POST".equals(normalizedMethod) && PACKAGE_SUBMISSION_WITHDRAW_PATH.equals(path)) {
+                return false;
+            }
             return !("POST".equals(normalizedMethod) && PACKAGE_SUBMISSION_PATHS.contains(path));
         }
         if (path.startsWith("/api/v1/users")) {

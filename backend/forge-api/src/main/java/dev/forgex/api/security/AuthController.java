@@ -39,7 +39,7 @@ public class AuthController {
 
     public record LoginRequest(String username, String password) {}
 
-    public record LoginResponse(String username, String csrfToken) {}
+    public record LoginResponse(String username, String role, String csrfToken) {}
 
     public record SessionResponse(boolean authenticated, String username, String role, String csrfToken) {}
 
@@ -64,7 +64,11 @@ public class AuthController {
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
         return ApiEnvelope.ok(
-                new LoginResponse(result.username(), result.session().csrfToken()), TraceContext.from(request));
+                new LoginResponse(
+                        result.username(),
+                        result.session().role(),
+                        result.session().csrfToken()),
+                TraceContext.from(request));
     }
 
     @PostMapping("/logout")

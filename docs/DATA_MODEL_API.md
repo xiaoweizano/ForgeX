@@ -5,8 +5,8 @@ This document is a starting contract. Final DTOs, schema migrations and OpenAPI 
 ## 1. Core entities
 
 - `ProjectProfile`: saved normalized project configuration.
-- `TemplatePackage`: template identity, version, status, trust and storage location.
-- `ProviderPackage`: provider identity, version, status, trust and storage location.
+- `TemplatePackage`: template identity, version, status, trust, visibility (shared/private) and storage location.
+- `ProviderPackage`: provider identity, version, status, trust, visibility (shared/private) and storage location.
 - `CapabilityDefinition`: capability metadata and schema version.
 - `GenerationJob`: requested generation, requesting account (team history), status and timestamps.
 - `GenerationPlanSnapshot`: immutable resolved plan.
@@ -45,8 +45,14 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 - `GET /api/v1/compatibility`
 
 ### Package administration
-- `POST /api/v1/packages/providers/import`
+- `POST /api/v1/packages/providers/import` (members submit into their private catalog; V2.0)
 - `POST /api/v1/packages/templates/import`
+- `POST /api/v1/packages/git-import`
+- `GET /api/v1/packages/submissions` (the caller's private submissions; administrators see all private versions)
+- `POST /api/v1/packages/submissions/withdraw` (owner withdraws a pending private submission)
+- `GET /api/v1/packages/review/pending` (administrator review queue)
+- `POST /api/v1/packages/review/approve` (enables and publishes the version to the shared catalog)
+- `POST /api/v1/packages/review/reject` (logical tombstone)
 - `POST /api/v1/packages/{packageId}/validate`
 - `POST /api/v1/packages/{packageId}/enable`
 - `POST /api/v1/packages/{packageId}/disable`

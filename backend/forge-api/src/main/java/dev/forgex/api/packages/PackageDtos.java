@@ -43,6 +43,8 @@ public final class PackageDtos {
             String validationStatus,
             String lifecycleStatus,
             String trustLevel,
+            String visibility,
+            String installedBy,
             Object compatibility,
             Instant createdAt) {}
 
@@ -58,6 +60,7 @@ public final class PackageDtos {
             String validationStatus,
             String lifecycleStatus,
             String trustLevel,
+            String visibility,
             String archiveSha256,
             long fileCount,
             int entryCount,
@@ -73,7 +76,23 @@ public final class PackageDtos {
             String validationStatus,
             String lifecycleStatus,
             String trustLevel,
+            String visibility,
             Instant updatedAt) {}
+
+    /** A private package version owned by the caller (V2.0 private catalog). */
+    public record PackageSubmissionDto(
+            String packageType,
+            String instanceId,
+            String id,
+            String version,
+            String name,
+            String validationStatus,
+            String lifecycleStatus,
+            String trustLevel,
+            String visibility,
+            String installedBy,
+            String reviewState,
+            Instant createdAt) {}
 
     public record PackageActionRequest(String version) {}
 

@@ -197,6 +197,7 @@ const severityTone = computed(() => (report.value ? 'success' : 'neutral'))
           :tone="report.lifecycleStatus === 'ENABLED' ? 'success' : 'neutral'"
           :label="report.lifecycleStatus"
         />
+        <StatusBadge v-if="report.visibility" tone="info" :label="report.visibility" />
       </header>
       <dl class="report-meta">
         <div>

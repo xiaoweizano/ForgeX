@@ -161,6 +161,7 @@ class PackageRepositoriesTest {
                 officialEnabled ? TrustLevel.OFFICIAL : TrustLevel.UNTRUSTED,
                 ">=0.1.0 <1.0.0",
                 "system",
+                dev.forgex.core.packages.PackageVisibility.SHARED,
                 "[\"authentication\"]",
                 NOW);
     }

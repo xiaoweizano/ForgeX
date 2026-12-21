@@ -9,6 +9,7 @@ export interface LoginRequest {
 
 export interface LoginResponse {
   username: string
+  role?: 'ADMIN' | 'MEMBER'
   csrfToken: string
 }
 

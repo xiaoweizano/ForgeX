@@ -389,6 +389,7 @@ public class Resolver {
         List<TemplatePackageRecord> versions = templateRepository.listVersions(packageId).stream()
                 .filter(record -> record.lifecycleStatus() == LifecycleStatus.ENABLED)
                 .filter(record -> record.validationStatus() == ValidationStatus.VALID)
+                .filter(record -> record.visibility() == dev.forgex.core.packages.PackageVisibility.SHARED)
                 .toList();
         if (versions.isEmpty()) {
             diagnostics.add(PlanDiagnostic.blocked(
@@ -612,6 +613,7 @@ public class Resolver {
         List<ProviderPackageRecord> versions = providerRepository.listVersions(selection.providerId()).stream()
                 .filter(record -> record.lifecycleStatus() == LifecycleStatus.ENABLED)
                 .filter(record -> record.validationStatus() == ValidationStatus.VALID)
+                .filter(record -> record.visibility() == dev.forgex.core.packages.PackageVisibility.SHARED)
                 .toList();
         if (versions.isEmpty()) {
             diagnostics.add(PlanDiagnostic.blocked(

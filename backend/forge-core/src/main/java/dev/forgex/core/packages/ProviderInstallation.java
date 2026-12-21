@@ -25,6 +25,7 @@ public record ProviderInstallation(
         TrustLevel trustLevel,
         String minimumForgeXVersion,
         String installedBy,
+        PackageVisibility visibility,
         String capabilitiesJson,
         Instant timestamp) {
 
@@ -57,6 +58,7 @@ public record ProviderInstallation(
                 trustLevel,
                 minimumForgeXVersion,
                 installedBy,
+                visibility,
                 capabilitiesJson,
                 false,
                 createdAt,

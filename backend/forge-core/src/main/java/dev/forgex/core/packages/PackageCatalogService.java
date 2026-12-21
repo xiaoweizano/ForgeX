@@ -4,6 +4,8 @@ import dev.forgex.core.packages.ports.ProviderPackageRepository;
 import dev.forgex.core.packages.ports.TemplatePackageRepository;
 import dev.forgex.core.shared.Page;
 import dev.forgex.core.shared.PageRequest;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -13,8 +15,14 @@ import java.util.Optional;
  * effect — the enabled version when one exists, otherwise the latest non-tombstoned version — plus
  * how many versions are installed and whether a newer valid disabled version awaits enabling
  * (package update UX). Default listings contain enabled versions only (ADR-014).
+ *
+ * <p>V2.0 private catalogs: a {@link PackageVisibility#PRIVATE} version is visible only to the
+ * account that imported it and to administrators; enabling a private version publishes it to the
+ * shared organization catalog (the {@link PackageLifecycleService} does the flip).
  */
 public class PackageCatalogService {
+
+    private static final int MAX_IDS = 200;
 
     private final ProviderPackageRepository providerRepository;
     private final TemplatePackageRepository templateRepository;
@@ -25,37 +33,125 @@ public class PackageCatalogService {
         this.templateRepository = templatePackageRepository;
     }
 
-    public Page<TemplateSummary> listTemplates(PageRequest request, String projectKind, String buildSystem, String q) {
+    /** Who is reading the catalog: local mode and administrators see the whole catalog (V2.0). */
+    public record CatalogViewer(String username, boolean administrator) {
+
+        public static CatalogViewer localOperator() {
+            return new CatalogViewer(null, true);
+        }
+
+        public boolean canSee(InstalledPackageRecord record) {
+            return administrator
+                    || record.visibility() == PackageVisibility.SHARED
+                    || (username != null && username.equals(record.installedBy()));
+        }
+    }
+
+    /** One private package version owned by the viewer (the member's private catalog). */
+    public record PackageSubmission(
+            PackageType type,
+            String instanceId,
+            String packageId,
+            String version,
+            String name,
+            ValidationStatus validationStatus,
+            LifecycleStatus lifecycleStatus,
+            TrustLevel trustLevel,
+            PackageVisibility visibility,
+            String installedBy,
+            Instant createdAt) {}
+
+    public Page<TemplateSummary> listTemplates(
+            PageRequest request, String projectKind, String buildSystem, String q, CatalogViewer viewer) {
         Page<String> ids = templateRepository.listPackageIds(request, projectKind, buildSystem, q, true);
         List<TemplateSummary> summaries = ids.items().stream()
-                .map(id -> templateRepository.listVersions(id))
+                .map(id -> visibleTemplateVersions(id, viewer))
                 .map(PackageCatalogService::toTemplateSummary)
                 .flatMap(Optional::stream)
                 .toList();
         return Page.of(summaries, request, ids.totalItems());
     }
 
-    public Page<ProviderSummary> listProviders(PageRequest request, String category, String capability, String q) {
+    public Page<ProviderSummary> listProviders(
+            PageRequest request, String category, String capability, String q, CatalogViewer viewer) {
         Page<String> ids = providerRepository.listPackageIds(request, category, capability, q, true);
         List<ProviderSummary> summaries = ids.items().stream()
-                .map(id -> providerRepository.listVersions(id))
+                .map(id -> visibleProviderVersions(id, viewer))
                 .map(PackageCatalogService::toProviderSummary)
                 .flatMap(Optional::stream)
                 .toList();
         return Page.of(summaries, request, ids.totalItems());
     }
 
-    public List<PackageVersionView> templateVersions(String packageId) {
-        return templateRepository.listVersions(packageId).stream()
+    public List<PackageVersionView> templateVersions(String packageId, CatalogViewer viewer) {
+        return visibleTemplateVersions(packageId, viewer).stream()
                 .map(PackageCatalogService::toVersionView)
                 .sorted(Comparator.comparing(PackageVersionView::version, CatalogServiceOrder.DESC))
                 .toList();
     }
 
-    public List<PackageVersionView> providerVersions(String packageId) {
-        return providerRepository.listVersions(packageId).stream()
+    public List<PackageVersionView> providerVersions(String packageId, CatalogViewer viewer) {
+        return visibleProviderVersions(packageId, viewer).stream()
                 .map(PackageCatalogService::toVersionView)
                 .sorted(Comparator.comparing(PackageVersionView::version, CatalogServiceOrder.DESC))
+                .toList();
+    }
+
+    /**
+     * Private versions visible to the viewer: all of them for administrators, otherwise the ones
+     * the viewer submitted. Newest first.
+     */
+    public List<PackageSubmission> privateSubmissions(CatalogViewer viewer) {
+        List<PackageSubmission> submissions = new ArrayList<>();
+        if (viewer.administrator()) {
+            for (String packageId : providerRepository
+                    .listPackageIds(new PageRequest(1, MAX_IDS), null, null, null, false)
+                    .items()) {
+                addPrivate(PackageType.PROVIDER, providerRepository.listVersions(packageId), submissions);
+            }
+            for (String packageId : templateRepository
+                    .listPackageIds(new PageRequest(1, MAX_IDS), null, null, null, false)
+                    .items()) {
+                addPrivate(PackageType.TEMPLATE, templateRepository.listVersions(packageId), submissions);
+            }
+        } else if (viewer.username() != null) {
+            addPrivate(PackageType.PROVIDER, providerRepository.listByInstalledBy(viewer.username()), submissions);
+            addPrivate(PackageType.TEMPLATE, templateRepository.listByInstalledBy(viewer.username()), submissions);
+        }
+        submissions.sort(Comparator.comparing(PackageSubmission::createdAt).reversed());
+        return List.copyOf(submissions);
+    }
+
+    private static void addPrivate(
+            PackageType type, List<? extends InstalledPackageRecord> versions, List<PackageSubmission> target) {
+        for (InstalledPackageRecord record : versions) {
+            if (record.visibility() != PackageVisibility.PRIVATE) {
+                continue;
+            }
+            target.add(new PackageSubmission(
+                    type,
+                    record.instanceId(),
+                    record.packageId(),
+                    record.version(),
+                    record.name(),
+                    record.validationStatus(),
+                    record.lifecycleStatus(),
+                    record.trustLevel(),
+                    record.visibility(),
+                    record.installedBy(),
+                    record.createdAt()));
+        }
+    }
+
+    private List<TemplatePackageRecord> visibleTemplateVersions(String packageId, CatalogViewer viewer) {
+        return templateRepository.listVersions(packageId).stream()
+                .filter(viewer::canSee)
+                .toList();
+    }
+
+    private List<ProviderPackageRecord> visibleProviderVersions(String packageId, CatalogViewer viewer) {
+        return providerRepository.listVersions(packageId).stream()
+                .filter(viewer::canSee)
                 .toList();
     }
 
@@ -124,6 +220,8 @@ public class PackageCatalogService {
                 record.validationStatus(),
                 record.lifecycleStatus(),
                 record.trustLevel(),
+                record.visibility(),
+                record.installedBy(),
                 manifest.path("compatibility"),
                 record.createdAt());
     }

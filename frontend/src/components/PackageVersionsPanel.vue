@@ -25,8 +25,8 @@ const error = ref<{ code: string; message: string } | null>(null)
 const actingVersion = ref<string | null>(null)
 const confirmingVersion = ref<string | null>(null)
 
-const enabledVersion = computed(() =>
-  versions.value?.find((item) => item.lifecycleStatus === 'ENABLED') ?? null,
+const enabledVersion = computed(
+  () => versions.value?.find((item) => item.lifecycleStatus === 'ENABLED') ?? null,
 )
 
 watch(
@@ -113,7 +113,9 @@ const trustTone = (level: string) =>
     <header class="panel-head">
       <div class="panel-copy">
         <p class="fx-eyebrow">Installed versions</p>
-        <p class="panel-title">{{ title }} <span class="fx-mono package-id">{{ packageId }}</span></p>
+        <p class="panel-title">
+          {{ title }} <span class="fx-mono package-id">{{ packageId }}</span>
+        </p>
         <p class="panel-note">
           One version is enabled at a time and is what new generations use. Enabling another valid
           version (or rolling back) disables the previous one automatically; nothing is deleted and
@@ -133,13 +135,10 @@ const trustTone = (level: string) =>
     <ul v-else-if="versions && versions.length" class="version-list">
       <li v-for="item in versions" :key="item.instanceId" class="version-row">
         <span class="fx-mono version-name">{{ item.version }}</span>
-        <StatusBadge
-          v-if="item.lifecycleStatus === 'ENABLED'"
-          tone="success"
-          label="Active"
-        />
+        <StatusBadge v-if="item.lifecycleStatus === 'ENABLED'" tone="success" label="Active" />
         <StatusBadge :tone="validationTone(item.validationStatus)" :label="item.validationStatus" />
         <StatusBadge :tone="trustTone(item.trustLevel)" :label="item.trustLevel" />
+        <StatusBadge v-if="item.visibility" tone="info" :label="item.visibility" />
         <span class="version-date">{{ formatDateTime(item.createdAt) }}</span>
         <span class="version-actions">
           <template v-if="item.lifecycleStatus === 'ENABLED'">

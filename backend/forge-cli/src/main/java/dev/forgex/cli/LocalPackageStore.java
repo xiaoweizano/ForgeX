@@ -110,7 +110,19 @@ final class LocalPackageStore {
             }
 
             @Override
+            public List<TemplatePackageRecord> listByInstalledBy(String installedBy) {
+                return templates.values().stream()
+                        .flatMap(List::stream)
+                        .filter(record -> installedBy.equals(record.installedBy()))
+                        .toList();
+            }
+
+            @Override
             public void updateLifecycle(String instanceId, LifecycleStatus status, TrustLevel trust, Instant at) {}
+
+            @Override
+            public void updateVisibility(
+                    String instanceId, dev.forgex.core.packages.PackageVisibility visibility, Instant at) {}
 
             @Override
             public int disableOthers(String packageId, String keepInstanceId, Instant at) {
@@ -160,7 +172,19 @@ final class LocalPackageStore {
             }
 
             @Override
+            public List<ProviderPackageRecord> listByInstalledBy(String installedBy) {
+                return providers.values().stream()
+                        .flatMap(List::stream)
+                        .filter(record -> installedBy.equals(record.installedBy()))
+                        .toList();
+            }
+
+            @Override
             public void updateLifecycle(String instanceId, LifecycleStatus status, TrustLevel trust, Instant at) {}
+
+            @Override
+            public void updateVisibility(
+                    String instanceId, dev.forgex.core.packages.PackageVisibility visibility, Instant at) {}
 
             @Override
             public int disableOthers(String packageId, String keepInstanceId, Instant at) {
@@ -279,6 +303,7 @@ final class LocalPackageStore {
                 TrustLevel.OFFICIAL,
                 node.path("minimumForgeXVersion").asText(">=0.1.0 <1.0.0"),
                 "cli",
+                dev.forgex.core.packages.PackageVisibility.SHARED,
                 node.path("providesCapabilities").toString(),
                 false,
                 NOW,
@@ -312,6 +337,7 @@ final class LocalPackageStore {
                 TrustLevel.OFFICIAL,
                 node.path("minimumForgeXVersion").asText(">=0.1.0 <1.0.0"),
                 "cli",
+                dev.forgex.core.packages.PackageVisibility.SHARED,
                 Json.toJson(capabilities),
                 false,
                 NOW,

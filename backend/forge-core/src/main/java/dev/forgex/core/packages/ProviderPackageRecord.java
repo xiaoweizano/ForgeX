@@ -25,6 +25,7 @@ public record ProviderPackageRecord(
         TrustLevel trustLevel,
         String minimumForgeXVersion,
         String installedBy,
+        PackageVisibility visibility,
         String capabilitiesJson,
         boolean tombstoned,
         Instant createdAt,
@@ -38,6 +39,7 @@ public record ProviderPackageRecord(
         Objects.requireNonNull(validationStatus, "validationStatus");
         Objects.requireNonNull(lifecycleStatus, "lifecycleStatus");
         Objects.requireNonNull(trustLevel, "trustLevel");
+        Objects.requireNonNull(visibility, "visibility");
         Objects.requireNonNull(createdAt, "createdAt");
         Objects.requireNonNull(updatedAt, "updatedAt");
     }

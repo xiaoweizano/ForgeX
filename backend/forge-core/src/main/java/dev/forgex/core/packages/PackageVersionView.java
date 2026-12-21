@@ -10,5 +10,7 @@ public record PackageVersionView(
         ValidationStatus validationStatus,
         LifecycleStatus lifecycleStatus,
         TrustLevel trustLevel,
+        PackageVisibility visibility,
+        String installedBy,
         JsonNode compatibility,
         Instant createdAt) {}

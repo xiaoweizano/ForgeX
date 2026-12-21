@@ -5,6 +5,7 @@ import dev.forgex.api.web.TraceContext;
 import dev.forgex.common.error.ApiErrorCode;
 import dev.forgex.common.error.ForgeXException;
 import dev.forgex.core.packages.PackageCatalogService;
+import dev.forgex.core.packages.PackageSubmissionService;
 import dev.forgex.core.packages.PackageType;
 import dev.forgex.core.shared.Page;
 import dev.forgex.core.shared.PageRequest;
@@ -51,10 +52,13 @@ public class PackageCatalogController {
     private static final Pattern PACKAGE_ID_PATTERN = Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$");
 
     private final PackageCatalogService catalogService;
+    private final PackageSubmissionService submissionService;
     private final PackageDtoMapper mapper;
 
-    public PackageCatalogController(PackageCatalogService catalogService, PackageDtoMapper mapper) {
+    public PackageCatalogController(
+            PackageCatalogService catalogService, PackageSubmissionService submissionService, PackageDtoMapper mapper) {
         this.catalogService = catalogService;
+        this.submissionService = submissionService;
         this.mapper = mapper;
     }
 
@@ -71,7 +75,7 @@ public class PackageCatalogController {
         validateChoice("buildSystem", buildSystem, BUILD_SYSTEMS);
         PageRequest pageRequest = pageRequest(page, size);
         Page<dev.forgex.core.packages.TemplateSummary> result =
-                catalogService.listTemplates(pageRequest, projectKind, buildSystem, q);
+                catalogService.listTemplates(pageRequest, projectKind, buildSystem, q, viewer(request));
         List<PackageDtos.TemplateSummaryDto> items =
                 result.items().stream().map(mapper::toDto).toList();
         return ApiEnvelope.ok(
@@ -106,7 +110,7 @@ public class PackageCatalogController {
         }
         PageRequest pageRequest = pageRequest(page, size);
         Page<dev.forgex.core.packages.ProviderSummary> result =
-                catalogService.listProviders(pageRequest, category, capability, q);
+                catalogService.listProviders(pageRequest, category, capability, q, viewer(request));
         List<PackageDtos.ProviderSummaryDto> items =
                 result.items().stream().map(mapper::toDto).toList();
         return ApiEnvelope.ok(
@@ -133,8 +137,8 @@ public class PackageCatalogController {
         }
         PageRequest pageRequest = pageRequest(page, size);
         List<PackageDtos.PackageVersionDto> all = (type == PackageType.TEMPLATE
-                        ? catalogService.templateVersions(packageId)
-                        : catalogService.providerVersions(packageId))
+                        ? catalogService.templateVersions(packageId, viewer(request))
+                        : catalogService.providerVersions(packageId, viewer(request)))
                 .stream().map(mapper::toDto).toList();
         int from = Math.min(pageRequest.offset(), all.size());
         int to = Math.min(from + pageRequest.size(), all.size());
@@ -147,12 +151,65 @@ public class PackageCatalogController {
                 TraceContext.from(request));
     }
 
+    @GetMapping("/packages/submissions")
+    @Operation(
+            summary = "List private package submissions",
+            description = "Each member sees their own private submissions; administrators see every private"
+                    + " version awaiting review. Private versions become shared when an administrator"
+                    + " approves (enables) them.")
+    public ApiEnvelope<List<PackageDtos.PackageSubmissionDto>> submissions(HttpServletRequest request) {
+        return ApiEnvelope.ok(
+                catalogService.privateSubmissions(viewer(request)).stream()
+                        .map(mapper::toDto)
+                        .toList(),
+                TraceContext.from(request));
+    }
+
+    public record WithdrawRequest(String type, String id, String version) {}
+
+    @org.springframework.web.bind.annotation.PostMapping("/packages/submissions/withdraw")
+    @Operation(
+            summary = "Withdraw a private package submission",
+            description = "The submitting member may withdraw their own private, not yet approved version (logical"
+                    + " tombstone). Approved versions belong to the shared catalog and require an administrator.")
+    public ApiEnvelope<Void> withdraw(
+            @org.springframework.web.bind.annotation.RequestBody(required = false) WithdrawRequest body,
+            HttpServletRequest request) {
+        if (body == null || body.type() == null || body.id() == null || body.version() == null) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "type, id and version are required.");
+        }
+        PackageType type = switch (body.type()) {
+            case "provider" -> PackageType.PROVIDER;
+            case "template" -> PackageType.TEMPLATE;
+            default ->
+                throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "type must be 'provider' or 'template'.");
+        };
+        Object username = request.getAttribute("forgex.auth.username");
+        submissionService.withdraw(
+                type,
+                body.id(),
+                body.version(),
+                username == null ? "local-operator" : username.toString(),
+                TraceContext.from(request));
+        return ApiEnvelope.ok(null, TraceContext.from(request));
+    }
+
     private static PageRequest pageRequest(int page, int size) {
         try {
             return new PageRequest(page, size);
         } catch (IllegalArgumentException e) {
             throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "Page must be >= 1 and size between 1 and 200.");
         }
+    }
+
+    /** Server-mode members read the shared catalog plus their own private submissions; local mode sees all. */
+    private static PackageCatalogService.CatalogViewer viewer(HttpServletRequest request) {
+        Object username = request.getAttribute("forgex.auth.username");
+        Object role = request.getAttribute("forgex.auth.role");
+        if (username == null) {
+            return PackageCatalogService.CatalogViewer.localOperator();
+        }
+        return new PackageCatalogService.CatalogViewer(username.toString(), "ADMIN".equals(role));
     }
 
     private static void validateChoice(String field, String value, Set<String> allowed) {

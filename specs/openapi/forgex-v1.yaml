@@ -426,6 +426,162 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
 
+  /api/v1/packages/submissions:
+    get:
+      tags: [Packages]
+      operationId: listPackageSubmissions
+      summary: List private package submissions
+      description: |
+        V2.0 private catalogs: members see their own PRIVATE versions; administrators see every
+        private version awaiting review. Member imports enter the private catalog, and approval
+        (enable) publishes a version into the shared organization catalog.
+      responses:
+        '200':
+          description: Private submissions, newest first
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PackageSubmission'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/packages/submissions/withdraw:
+    post:
+      tags: [Packages]
+      operationId: withdrawPackageSubmission
+      summary: Withdraw a private, not yet approved submission
+      description: Logical tombstone of the caller's own private version. Shared (approved) versions require an administrator.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, id, version]
+              properties:
+                type:
+                  type: string
+                  enum: [provider, template]
+                id:
+                  type: string
+                version:
+                  type: string
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/packages/review/pending:
+    get:
+      tags: [Packages]
+      operationId: listPendingPackageReviews
+      summary: List package versions awaiting administrator review
+      description: Administrator-only. Every VALID + DISABLED + UNTRUSTED version with its submitter and visibility.
+      responses:
+        '200':
+          description: Pending versions, newest first
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PendingReview'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/packages/review/approve:
+    post:
+      tags: [Packages]
+      operationId: approvePackageReview
+      summary: Approve a pending version (enables and publishes it)
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, id, version]
+              properties:
+                type:
+                  type: string
+                  enum: [provider, template]
+                id:
+                  type: string
+                version:
+                  type: string
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The version is not pending review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/packages/review/reject:
+    post:
+      tags: [Packages]
+      operationId: rejectPackageReview
+      summary: Reject a pending version (logical tombstone)
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, id, version]
+              properties:
+                type:
+                  type: string
+                  enum: [provider, template]
+                id:
+                  type: string
+                version:
+                  type: string
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/v1/packages/{packageType}/{packageId}/validate:
     post:
       tags: [Packages]
@@ -1478,6 +1634,14 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        visibility:
+          type: string
+          enum: [SHARED, PRIVATE]
+          description: Shared organization catalog or the submitter private catalog (V2.0).
+        installedBy:
+          type: string
+          nullable: true
+          description: Account that imported this version.
         compatibility:
           type: object
           additionalProperties: true
@@ -1571,6 +1735,14 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        visibility:
+          type: string
+          enum: [SHARED, PRIVATE]
+          description: Shared organization catalog or the submitter private catalog (V2.0).
+        installedBy:
+          type: string
+          nullable: true
+          description: Account that imported this version.
         compatibility:
           type: object
           additionalProperties: true
@@ -1697,6 +1869,9 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        visibility:
+          type: string
+          enum: [SHARED, PRIVATE]
         archiveSha256:
           type: string
         fileCount:
@@ -1710,6 +1885,71 @@ components:
           items:
             $ref: '#/components/schemas/Diagnostic'
         importedAt:
+          type: string
+          format: date-time
+
+    PackageSubmission:
+      type: object
+      required: [packageType, instanceId, id, version, visibility, reviewState]
+      properties:
+        packageType:
+          type: string
+          enum: [provider, template]
+        instanceId:
+          type: string
+        id:
+          type: string
+        version:
+          type: string
+        name:
+          type: string
+        validationStatus:
+          type: string
+          enum: [PENDING, VALID, INVALID]
+        lifecycleStatus:
+          type: string
+          enum: [DISABLED, ENABLED]
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        visibility:
+          type: string
+          enum: [SHARED, PRIVATE]
+        installedBy:
+          type: string
+          nullable: true
+        reviewState:
+          type: string
+          enum: [PENDING_REVIEW, DISABLED]
+        createdAt:
+          type: string
+          format: date-time
+
+    PendingReview:
+      type: object
+      required: [type, instanceId, packageId, version, trustLevel, visibility]
+      properties:
+        type:
+          type: string
+          enum: [provider, template]
+        instanceId:
+          type: string
+        packageId:
+          type: string
+        version:
+          type: string
+        name:
+          type: string
+        trustLevel:
+          type: string
+          enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        visibility:
+          type: string
+          enum: [SHARED, PRIVATE]
+        installedBy:
+          type: string
+          nullable: true
+        createdAt:
           type: string
           format: date-time
 

@@ -337,6 +337,7 @@ class ResolverScenarioTest {
                         TrustLevel.OFFICIAL,
                         node.path("minimumForgeXVersion").asText(),
                         "system",
+                        dev.forgex.core.packages.PackageVisibility.SHARED,
                         dev.forgex.core.packages.Json.toJson(new ArrayList<String>() {
                             {
                                 node.path("providesCapabilities").forEach(c -> add(c.asText()));
@@ -374,6 +375,7 @@ class ResolverScenarioTest {
                         TrustLevel.OFFICIAL,
                         node.path("minimumForgeXVersion").asText(),
                         "system",
+                        dev.forgex.core.packages.PackageVisibility.SHARED,
                         "[\"authentication\"]",
                         false,
                         NOW,
@@ -419,7 +421,19 @@ class ResolverScenarioTest {
         }
 
         @Override
+        public List<TemplatePackageRecord> listByInstalledBy(String installedBy) {
+            return templates.values().stream()
+                    .flatMap(List::stream)
+                    .filter(record -> installedBy.equals(record.installedBy()))
+                    .toList();
+        }
+
+        @Override
         public void updateLifecycle(String instanceId, LifecycleStatus status, TrustLevel trust, Instant at) {}
+
+        @Override
+        public void updateVisibility(
+                String instanceId, dev.forgex.core.packages.PackageVisibility visibility, Instant at) {}
 
         @Override
         public int disableOthers(String packageId, String keepInstanceId, Instant at) {
@@ -474,7 +488,19 @@ class ResolverScenarioTest {
         }
 
         @Override
+        public List<ProviderPackageRecord> listByInstalledBy(String installedBy) {
+            return providers.values().stream()
+                    .flatMap(List::stream)
+                    .filter(record -> installedBy.equals(record.installedBy()))
+                    .toList();
+        }
+
+        @Override
         public void updateLifecycle(String instanceId, LifecycleStatus status, TrustLevel trust, Instant at) {}
+
+        @Override
+        public void updateVisibility(
+                String instanceId, dev.forgex.core.packages.PackageVisibility visibility, Instant at) {}
 
         @Override
         public int disableOthers(String packageId, String keepInstanceId, Instant at) {

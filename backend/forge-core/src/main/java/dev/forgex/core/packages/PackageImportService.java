@@ -212,6 +212,8 @@ public class PackageImportService {
                         archiveSha256,
                         "sourceType",
                         command.sourceType().name(),
+                        "visibility",
+                        command.visibility().name(),
                         "builtin",
                         command.builtin())),
                 command.traceId(),
@@ -240,6 +242,7 @@ public class PackageImportService {
                     trust,
                     manifest.path("minimumForgeXVersion").asText(),
                     command.actor(),
+                    command.visibility(),
                     Json.toJson(capabilityIds(manifest, "capabilities", "id")),
                     now);
             installationPort.install(installation, inspection.files(), source, audit);
@@ -266,6 +269,7 @@ public class PackageImportService {
                     trust,
                     manifest.path("minimumForgeXVersion").asText(),
                     command.actor(),
+                    command.visibility(),
                     Json.toJson(capabilityIds(manifest, "providesCapabilities", null)),
                     now);
             installationPort.install(installation, inspection.files(), source, audit);

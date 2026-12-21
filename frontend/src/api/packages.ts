@@ -1,5 +1,13 @@
 import { apiRequest } from './http'
-import type { Page, PackageReport, PackageVersion } from './catalog-types'
+import type {
+  Page,
+  PackageReport,
+  PackageVersion,
+  PackageVisibility,
+  TrustLevel,
+  ValidationStatus,
+  LifecycleStatus,
+} from './catalog-types'
 
 export type PackageType = 'provider' | 'template'
 
@@ -71,6 +79,66 @@ export function listPackageVersions(type: PackageType, id: string): Promise<Page
 export function deletePackage(type: PackageType, id: string): Promise<void> {
   return apiRequest<void>(`/api/v1/packages/${type}/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  })
+}
+
+/** A private package version owned by the signed-in member (V2.0 private catalog). */
+export interface PackageSubmission {
+  packageType: PackageType
+  instanceId: string
+  id: string
+  version: string
+  name: string
+  validationStatus: ValidationStatus
+  lifecycleStatus: LifecycleStatus
+  trustLevel: TrustLevel
+  visibility: PackageVisibility
+  installedBy: string | null
+  reviewState: 'PENDING_REVIEW' | 'DISABLED'
+  createdAt: string
+}
+
+/** Members see their own private submissions; administrators see every private version. */
+export function listSubmissions(): Promise<PackageSubmission[]> {
+  return apiRequest<PackageSubmission[]>('/api/v1/packages/submissions')
+}
+
+/** Withdraws the caller's own private, not yet approved submission (logical tombstone). */
+export function withdrawSubmission(type: PackageType, id: string, version: string): Promise<void> {
+  return apiRequest<void>('/api/v1/packages/submissions/withdraw', {
+    method: 'POST',
+    body: JSON.stringify({ type, id, version }),
+  })
+}
+
+/** One package version waiting for an administrator decision (Sprint 48 review workflow). */
+export interface PendingReview {
+  type: PackageType
+  instanceId: string
+  packageId: string
+  version: string
+  name: string
+  trustLevel: TrustLevel
+  visibility: PackageVisibility
+  installedBy: string | null
+  createdAt: string
+}
+
+export function listPendingReviews(): Promise<PendingReview[]> {
+  return apiRequest<PendingReview[]>('/api/v1/packages/review/pending')
+}
+
+export function approveReview(type: PackageType, id: string, version: string): Promise<unknown> {
+  return apiRequest('/api/v1/packages/review/approve', {
+    method: 'POST',
+    body: JSON.stringify({ type, id, version }),
+  })
+}
+
+export function rejectReview(type: PackageType, id: string, version: string): Promise<void> {
+  return apiRequest<void>('/api/v1/packages/review/reject', {
+    method: 'POST',
+    body: JSON.stringify({ type, id, version }),
   })
 }
 

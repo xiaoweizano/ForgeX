@@ -197,6 +197,24 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   the local-mode database. Migrations ship in both dialects and are covered by the existing
   migration tests.
 
+## ADR-027: Shared templates/providers and private catalogs (V2.0)
+**Status:** Accepted — implemented in Sprint 50  
+- **Two visibility states per package version.** `SHARED` versions belong to the organization
+  catalog; `PRIVATE` versions are a submission's private draft. Built-ins, administrator imports
+  and local-mode imports are `SHARED`; server-mode **member imports are `PRIVATE`**, owned by the
+  importing account (`installed_by`).
+- **Private drafts are invisible to other members.** Catalog listings, version listings, the
+  resolver and the submission endpoints only surface `PRIVATE` versions to their owner and to
+  administrators. A member can list their private catalog (`GET /api/v1/packages/submissions`) and
+  withdraw a still-pending submission (logical tombstone, audited).
+- **Approval publishes.** Enabling a version (administrator `enable`/`rollback` or review
+  `approve`) sets it `SHARED`, so the resolver invariant "ENABLED ⇒ SHARED" holds and private
+  drafts can never be generated from, even defensively. Rejected versions are tombstoned
+  (ADR-018).
+- **Publication stays approval-based.** Members cannot enable their own submissions; the review
+  queue (Sprint 48) is the path into the shared catalog. Visibility is a read-reachability rule,
+  not a second trust level: trust remains OFFICIAL / USER_APPROVED / UNTRUSTED.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

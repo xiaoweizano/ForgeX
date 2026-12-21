@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import PackageCard from '@/components/PackageCard.vue'
 import PackageImportPanel from '@/components/PackageImportPanel.vue'
+import PackageReviewPanel from '@/components/PackageReviewPanel.vue'
+import PackageSubmissionsPanel from '@/components/PackageSubmissionsPanel.vue'
 import PackageVersionsPanel from '@/components/PackageVersionsPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { listTemplates, type TemplateFilters } from '@/api/catalog'
@@ -26,6 +28,12 @@ const projectKind = ref('')
 const buildSystem = ref('')
 const q = ref('')
 const versionsTarget = ref<{ id: string; name: string } | null>(null)
+const catalogRefresh = ref(0)
+
+function onImported(): void {
+  catalogRefresh.value += 1
+  void load()
+}
 
 async function load(): Promise<void> {
   loading.value = true
@@ -57,6 +65,7 @@ function search(): void {
 
 function onVersionsChanged(): void {
   versionsTarget.value = null
+  catalogRefresh.value += 1
   void load()
 }
 
@@ -78,7 +87,16 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
       <el-button plain @click="search">Retry</el-button>
     </div>
 
-    <PackageImportPanel type="template" type-label="template" @imported="load" />
+    <PackageImportPanel type="template" type-label="template" @imported="onImported" />
+
+    <PackageSubmissionsPanel type="template" type-label="template" :refresh-key="catalogRefresh" />
+
+    <PackageReviewPanel
+      type="template"
+      type-label="template"
+      :refresh-key="catalogRefresh"
+      @changed="onImported"
+    />
 
     <PackageVersionsPanel
       v-if="versionsTarget"

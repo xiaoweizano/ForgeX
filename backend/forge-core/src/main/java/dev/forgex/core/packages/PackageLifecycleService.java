@@ -74,9 +74,11 @@ public class PackageLifecycleService {
         Instant now = clock.instant();
         TrustLevel trust = record.trustLevel() == TrustLevel.OFFICIAL ? TrustLevel.OFFICIAL : TrustLevel.USER_APPROVED;
         updateLifecycle(type, record.instanceId(), LifecycleStatus.ENABLED, trust, now);
+        publishIfPrivate(type, record, now);
         disableOthers(type, record.packageId(), record.instanceId(), now);
-        audit(type, "package.enable", record, actor, traceId, now);
-        return reload(type, record.instanceId());
+        InstalledPackageRecord updated = reload(type, record.instanceId());
+        audit(type, "package.enable", updated, actor, traceId, now);
+        return updated;
     }
 
     public InstalledPackageRecord disable(
@@ -112,9 +114,11 @@ public class PackageLifecycleService {
         Instant now = clock.instant();
         TrustLevel trust = target.trustLevel() == TrustLevel.OFFICIAL ? TrustLevel.OFFICIAL : TrustLevel.USER_APPROVED;
         updateLifecycle(type, target.instanceId(), LifecycleStatus.ENABLED, trust, now);
+        publishIfPrivate(type, target, now);
         disableOthers(type, packageId, target.instanceId(), now);
-        audit(type, "package.rollback", target, actor, traceId, now);
-        return reload(type, target.instanceId());
+        InstalledPackageRecord updated = reload(type, target.instanceId());
+        audit(type, "package.rollback", updated, actor, traceId, now);
+        return updated;
     }
 
     /** Logical tombstone. Blobs and rows are retained for generation history (ADR-018). */
@@ -191,6 +195,18 @@ public class PackageLifecycleService {
         }
     }
 
+    /** Enabling a private submission publishes it to the shared organization catalog (V2.0). */
+    private void publishIfPrivate(PackageType type, InstalledPackageRecord record, Instant now) {
+        if (record.visibility() != PackageVisibility.PRIVATE) {
+            return;
+        }
+        if (type == PackageType.PROVIDER) {
+            providerRepository.updateVisibility(record.instanceId(), PackageVisibility.SHARED, now);
+        } else {
+            templateRepository.updateVisibility(record.instanceId(), PackageVisibility.SHARED, now);
+        }
+    }
+
     private void disableOthers(PackageType type, String packageId, String keepInstanceId, Instant now) {
         if (type == PackageType.PROVIDER) {
             providerRepository.disableOthers(packageId, keepInstanceId, now);
@@ -233,7 +249,8 @@ public class PackageLifecycleService {
                         "packageId", record.packageId(),
                         "version", record.version(),
                         "type", type.apiName(),
-                        "trustLevel", record.trustLevel().name())),
+                        "trustLevel", record.trustLevel().name(),
+                        "visibility", record.visibility().name())),
                 traceId,
                 now));
     }

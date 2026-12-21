@@ -8,6 +8,7 @@ import dev.forgex.core.packages.ImportCommand;
 import dev.forgex.core.packages.PackageImportService;
 import dev.forgex.core.packages.PackageSourceType;
 import dev.forgex.core.packages.PackageType;
+import dev.forgex.core.packages.PackageVisibility;
 import dev.forgex.core.packages.git.GitPackageImportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -69,7 +70,12 @@ public class PackageImportController {
         }
         PackageType type = parseType(body.type());
         var result = gitImportService.importFromGit(
-                type, body.repositoryUrl(), body.commit(), actor(request), TraceContext.from(request));
+                type,
+                body.repositoryUrl(),
+                body.commit(),
+                actor(request),
+                TraceContext.from(request),
+                visibility(request));
         return ApiEnvelope.ok(mapper.toReportDto(result, type), TraceContext.from(request));
     }
 
@@ -77,6 +83,16 @@ public class PackageImportController {
     private static String actor(HttpServletRequest request) {
         Object value = request.getAttribute("forgex.auth.username");
         return value == null ? "local-operator" : value.toString();
+    }
+
+    /**
+     * Member submissions enter the submitter's private catalog (V2.0); administrators and local mode
+     * publish straight into the shared organization catalog.
+     */
+    private static PackageVisibility visibility(HttpServletRequest request) {
+        return "MEMBER".equals(request.getAttribute("forgex.auth.role"))
+                ? PackageVisibility.PRIVATE
+                : PackageVisibility.SHARED;
     }
 
     private static PackageType parseType(String type) {
@@ -109,7 +125,8 @@ public class PackageImportController {
                 null,
                 actor(request),
                 TraceContext.from(request),
-                false);
+                false,
+                visibility(request));
         var result = importService.importPackage(command);
         return ApiEnvelope.ok(mapper.toReportDto(result, type), TraceContext.from(request));
     }

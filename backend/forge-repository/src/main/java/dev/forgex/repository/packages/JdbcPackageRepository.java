@@ -3,6 +3,7 @@ package dev.forgex.repository.packages;
 import dev.forgex.common.error.ForgeXException;
 import dev.forgex.core.packages.InstalledPackageRecord;
 import dev.forgex.core.packages.LifecycleStatus;
+import dev.forgex.core.packages.PackageVisibility;
 import dev.forgex.core.packages.TrustLevel;
 import dev.forgex.core.packages.ValidationStatus;
 import dev.forgex.core.platform.DatabaseDialect;
@@ -51,7 +52,7 @@ abstract class JdbcPackageRepository<R extends InstalledPackageRecord> {
                 + typeColumn()
                 + ", manifest_json, manifest_sha256, archive_storage_key, archive_sha256,"
                 + " archive_size_bytes, archive_entry_count, validation_status, validation_report_json,"
-                + " lifecycle_status, trust_level, minimum_forgex_version, installed_by, capabilities_json,"
+                + " lifecycle_status, trust_level, minimum_forgex_version, installed_by, visibility, capabilities_json,"
                 + " tombstoned, created_at, updated_at";
     }
 
@@ -161,6 +162,45 @@ abstract class JdbcPackageRepository<R extends InstalledPackageRecord> {
         } catch (SQLException e) {
             throw new ForgeXException(
                     dev.forgex.common.error.ApiErrorCode.DATABASE_UNAVAILABLE, "Package lifecycle update failed.", e);
+        }
+    }
+
+    public void updateVisibility(String instanceId, PackageVisibility visibility, Instant at) {
+        String sql = "UPDATE " + table() + " SET visibility = ?, updated_at = ? WHERE instance_id = ?";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, visibility.name());
+            JdbcTimestamps.set(statement, 2, at, dialect);
+            statement.setString(3, instanceId);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new ForgeXException(
+                    dev.forgex.common.error.ApiErrorCode.DATABASE_UNAVAILABLE, "Package visibility update failed.", e);
+        }
+    }
+
+    /** All non-tombstoned versions imported by one account, newest first (private submissions). */
+    public List<R> listByInstalledBy(String installedBy) {
+        String sql = "SELECT "
+                + columns()
+                + " FROM "
+                + table()
+                + " WHERE installed_by = ? AND tombstoned = "
+                + JdbcTimestamps.falseLiteral(dialect)
+                + " ORDER BY created_at DESC, instance_id DESC";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, installedBy);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                List<R> records = new ArrayList<>();
+                while (resultSet.next()) {
+                    records.add(mapRow(resultSet));
+                }
+                return records;
+            }
+        } catch (SQLException e) {
+            throw new ForgeXException(
+                    dev.forgex.common.error.ApiErrorCode.DATABASE_UNAVAILABLE, "Package submissions query failed.", e);
         }
     }
 

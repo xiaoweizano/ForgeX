@@ -43,6 +43,9 @@ public interface InstalledPackageRecord {
 
     String installedBy();
 
+    /** Shared organization catalog or private to the submitter until approved (V2.0). */
+    PackageVisibility visibility();
+
     boolean tombstoned();
 
     Instant createdAt();

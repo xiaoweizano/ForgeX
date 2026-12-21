@@ -54,6 +54,7 @@ public class PackageReviewService {
             String version,
             String name,
             TrustLevel trustLevel,
+            PackageVisibility visibility,
             String installedBy,
             Instant createdAt) {}
 
@@ -90,6 +91,7 @@ public class PackageReviewService {
                     record.version(),
                     record.name(),
                     record.trustLevel(),
+                    record.visibility(),
                     record.installedBy(),
                     record.createdAt()));
         }

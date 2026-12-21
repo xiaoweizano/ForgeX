@@ -31,6 +31,17 @@ public class GitPackageImportService {
 
     public PackageImportResult importFromGit(
             PackageType type, String repositoryUrl, String commit, String actor, String traceId) {
+        return importFromGit(
+                type, repositoryUrl, commit, actor, traceId, dev.forgex.core.packages.PackageVisibility.SHARED);
+    }
+
+    public PackageImportResult importFromGit(
+            PackageType type,
+            String repositoryUrl,
+            String commit,
+            String actor,
+            String traceId,
+            dev.forgex.core.packages.PackageVisibility visibility) {
         if (!settings.enabled()) {
             throw new ForgeXException(ApiErrorCode.FORBIDDEN, "Git package import is disabled on this instance.");
         }
@@ -51,7 +62,8 @@ public class GitPackageImportService {
                 source.commit(),
                 actor,
                 traceId,
-                false);
+                false,
+                visibility);
         return importService.importPackage(command);
     }
 }

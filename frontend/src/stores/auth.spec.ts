@@ -62,7 +62,9 @@ describe('auth store', () => {
 
   it('requires login when the server session is missing', async () => {
     system.getHealth.mockResolvedValue(health('server'))
-    auth.fetchSession.mockRejectedValue(new ApiError('Authentication is required.', { status: 401 }))
+    auth.fetchSession.mockRejectedValue(
+      new ApiError('Authentication is required.', { status: 401 }),
+    )
 
     const store = useAuthStore()
     expect(await store.ensureChecked()).toBe('unauthenticated')
@@ -82,7 +84,9 @@ describe('auth store', () => {
 
   it('logs in, stores the CSRF token and logs out cleanly', async () => {
     system.getHealth.mockResolvedValue(health('server'))
-    auth.fetchSession.mockRejectedValue(new ApiError('Authentication is required.', { status: 401 }))
+    auth.fetchSession.mockRejectedValue(
+      new ApiError('Authentication is required.', { status: 401 }),
+    )
     auth.login.mockResolvedValue({ username: 'ops-admin', csrfToken: 'csrf-2' })
     auth.logout.mockResolvedValue(undefined)
 
@@ -95,6 +99,21 @@ describe('auth store', () => {
     await store.logout()
     expect(store.state).toBe('unauthenticated')
     expect(sessionStorage.getItem(CSRF_STORAGE_KEY)).toBeNull()
+  })
+
+  it('applies the role returned by a member login', async () => {
+    system.getHealth.mockResolvedValue(health('server'))
+    auth.fetchSession.mockRejectedValue(
+      new ApiError('Authentication is required.', { status: 401 }),
+    )
+    auth.login.mockResolvedValue({ username: 'team-member', role: 'MEMBER', csrfToken: 'csrf-3' })
+
+    const store = useAuthStore()
+    await store.ensureChecked()
+    await store.login('team-member', 'secret')
+
+    expect(store.role).toBe('MEMBER')
+    expect(store.isAdmin).toBe(false)
   })
 
   it('checks the session only once per page load', async () => {
