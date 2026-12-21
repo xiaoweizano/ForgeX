@@ -563,6 +563,8 @@ public class Resolver {
                     List.of(PlanDiagnostic.RelatedSelection.template(packageId))));
             return Optional.empty();
         }
+        addDeprecationWarning(
+                selectedTemplate, "Template", PlanDiagnostic.RelatedSelection.template(packageId), diagnostics);
         if (matching.size() > 1) {
             diagnostics.add(PlanDiagnostic.info(
                     "TEMPLATE_VERSION_SELECTED",
@@ -829,6 +831,7 @@ public class Resolver {
                     related));
             return;
         }
+        addDeprecationWarning(record, "Provider", related.get(0), diagnostics);
         JsonNode manifest = Json.parseJson(record.manifestJson());
         SelectedProvider selectedProvider = new SelectedProvider(record, selection, manifest);
         if (!selectedProvider.declaresCapability(capabilityId)) {
@@ -865,6 +868,36 @@ public class Resolver {
                         "Rename the organization template file or remove the conflicting template/provider output."));
             }
         }
+    }
+
+    /**
+     * Packages whose manifest declares a {@code deprecation} block resolve with a
+     * {@code PACKAGE_DEPRECATED} warning (V2.2 discovery metadata); the plan still builds, and the
+     * message names the replacement when one is declared.
+     */
+    private static void addDeprecationWarning(
+            InstalledPackageRecord record,
+            String kind,
+            PlanDiagnostic.RelatedSelection related,
+            List<PlanDiagnostic> diagnostics) {
+        JsonNode deprecation = Json.parseJson(record.manifestJson()).path("deprecation");
+        if (!deprecation.isObject()) {
+            return;
+        }
+        String status = deprecation.path("status").asText("deprecated");
+        String message = deprecation.path("message").asText("");
+        String replacement = deprecation.hasNonNull("replacementId")
+                ? deprecation.path("replacementId").asText()
+                : null;
+        diagnostics.add(PlanDiagnostic.warning(
+                "PACKAGE_DEPRECATED",
+                kind + " '" + record.packageId() + "@" + record.version() + "' is " + status
+                        + (message.isBlank() ? "." : ": " + message),
+                "Generated projects still build, but the package is no longer maintained.",
+                replacement == null
+                        ? "Choose a supported alternative package."
+                        : "Use replacement '" + replacement + "' instead.",
+                related));
     }
 
     private boolean checkProviderCompatibility(

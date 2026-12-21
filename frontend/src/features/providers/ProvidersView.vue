@@ -30,6 +30,8 @@ const page = ref(1)
 const category = ref('')
 const capability = ref('')
 const q = ref('')
+const publisher = ref('')
+const license = ref('')
 const versionsTarget = ref<{ id: string; name: string } | null>(null)
 const catalogRefresh = ref(0)
 
@@ -47,6 +49,8 @@ async function load(): Promise<void> {
     category: category.value || undefined,
     capability: capability.value || undefined,
     q: q.value || undefined,
+    publisher: publisher.value.trim() || undefined,
+    license: license.value.trim() || undefined,
   }
   try {
     data.value = await listProviders(filters)
@@ -73,7 +77,7 @@ function onVersionsChanged(): void {
 }
 
 onMounted(load)
-watch([page, category, capability], load)
+watch([page, category, capability, publisher, license], load)
 
 const totalPages = computed(() => data.value?.page.totalPages ?? 0)
 const totalItems = computed(() => data.value?.page.totalItems ?? 0)
@@ -135,6 +139,22 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
           aria-label="Filter by capability"
           @keydown.enter="search"
         />
+        <input
+          v-model="publisher"
+          class="filter-input"
+          type="search"
+          placeholder="Publisher id, e.g. com.acme.publishing"
+          aria-label="Filter by publisher"
+          @keydown.enter="search"
+        />
+        <input
+          v-model="license"
+          class="filter-input"
+          type="search"
+          placeholder="License, e.g. Apache-2.0"
+          aria-label="Filter by license"
+          @keydown.enter="search"
+        />
         <el-button type="primary" plain @click="search">Search</el-button>
       </div>
       <p class="filter-note">
@@ -155,6 +175,7 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
         :chips="provider.capabilities"
         :installed-versions="provider.installedVersions"
         :update-available="provider.updateAvailable"
+        :metadata="provider.metadata"
         @show-versions="versionsTarget = { id: provider.id, name: provider.name }"
       >
         <template #footer>

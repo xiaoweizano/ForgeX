@@ -3,6 +3,42 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 62: Catalog Discovery Metadata (V2.2)
+
+### Backend — license, publisher and deprecation metadata on catalog surfaces
+
+- New `PackageMetadata` (core) derived from each package manifest: `license`, signing
+  `publisherId`, and the `deprecation` block (`status`, `message`, `replacementId`). Provider and
+  template summaries and every version view now carry `metadata`.
+- Catalog discovery filters: `GET /api/v1/templates` and `GET /api/v1/providers` accept
+  `publisher` (exact manifest signing publisher id) and `license` (case-insensitive identifier);
+  malformed filter values are rejected (400). Filtering runs after the SQL filters and the
+  result is paged in memory so totals stay exact.
+- Deprecated packages still resolve, with a `PACKAGE_DEPRECATED` warning that names the declared
+  replacement and is part of the plan diagnostics.
+- Discovery metadata appears in the catalog responses, version listings and the resolver report.
+
+### Frontend — metadata on cards and discovery filters
+
+- Package cards show publisher · license metadata and a `DEPRECATED → replacement` badge with
+  the deprecation message; the Templates and Providers pages add publisher and license filter
+  inputs.
+
+### Tests
+
+- `PackageMetadataTest` (core): manifest metadata extraction, empty metadata defaults, catalog
+  publisher/license filters.
+- `CatalogMetadataApiIntegrationTest` (server mode): summaries and version listings carry
+  metadata; license/publisher filters narrow the catalog; malformed publisher 400; resolving a
+  deprecated provider yields the `PACKAGE_DEPRECATED` warning with the replacement.
+- `PackageCard.spec.ts` metadata rendering; `catalog.spec.ts` filter wiring.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 361 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 152, repository 26, storage 7, api 22, app 114, cli 19, agent 9, contract 12).
+- **Frontend: vitest 150 tests green; `vue-tsc` build and ESLint clean.**
+
 ## 1.9.0 — 2026-12-21
 
 Enterprise governance release (V2.1, Sprints 52–61): the policy engine extended to catalogued

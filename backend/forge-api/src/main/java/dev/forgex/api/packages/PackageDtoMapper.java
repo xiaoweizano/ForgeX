@@ -4,6 +4,7 @@ import dev.forgex.core.packages.InstalledPackageRecord;
 import dev.forgex.core.packages.LifecycleStatus;
 import dev.forgex.core.packages.PackageCatalogService;
 import dev.forgex.core.packages.PackageImportResult;
+import dev.forgex.core.packages.PackageMetadata;
 import dev.forgex.core.packages.PackageSignatureInfo;
 import dev.forgex.core.packages.PackageType;
 import dev.forgex.core.packages.PackageVersionView;
@@ -128,7 +129,8 @@ public class PackageDtoMapper {
                 summary.lifecycleStatus().name(),
                 summary.trustLevel().name(),
                 summary.installedVersions(),
-                summary.updateAvailable());
+                summary.updateAvailable(),
+                toDto(summary.metadata()));
     }
 
     public PackageDtos.ProviderSummaryDto toDto(ProviderSummary summary) {
@@ -142,7 +144,17 @@ public class PackageDtoMapper {
                 summary.lifecycleStatus().name(),
                 summary.trustLevel().name(),
                 summary.installedVersions(),
-                summary.updateAvailable());
+                summary.updateAvailable(),
+                toDto(summary.metadata()));
+    }
+
+    private static PackageDtos.PackageMetadataDto toDto(PackageMetadata metadata) {
+        return new PackageDtos.PackageMetadataDto(
+                metadata.license(),
+                metadata.publisherId(),
+                metadata.deprecationStatus(),
+                metadata.deprecationMessage(),
+                metadata.replacementId());
     }
 
     public PackageDtos.PackageVersionDto toDto(PackageVersionView view) {
@@ -155,6 +167,7 @@ public class PackageDtoMapper {
                 view.visibility().name(),
                 view.installedBy(),
                 view.compatibility(),
+                toDto(view.metadata()),
                 view.createdAt());
     }
 

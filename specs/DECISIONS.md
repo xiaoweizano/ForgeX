@@ -384,6 +384,19 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - **Public endpoints.** `/api/v1/auth/oidc/status|start|callback` are public (they produce the
   session); the callback shares the login rate limit; failures redirect to `/login?oidcError=…`.
 
+## ADR-039: Catalog discovery metadata (V2.2)
+**Status:** Accepted — implemented in Sprint 62  
+- **Metadata comes from manifests.** `license`, the signing `publisherId` and the optional
+  `deprecation` block (`status`, `message`, `replacementId`) are surfaced on every catalog
+  summary and version view as `metadata`; absent fields stay null.
+- **Discovery filters.** The template and provider catalog endpoints accept exact `publisher`
+  and case-insensitive `license` filters (bounded tokens, malformed values 400). Metadata
+  filtering runs after the SQL filters and the result is paged in memory so page totals stay
+  exact.
+- **Deprecation is a warning, not a block.** A package whose manifest declares a deprecation
+  resolves with a `PACKAGE_DEPRECATED` warning naming the replacement; plans still build so
+  existing profiles keep working.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

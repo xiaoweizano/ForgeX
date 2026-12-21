@@ -43,3 +43,35 @@ describe('PackageCard', () => {
     expect(wrapper.text()).not.toContain('Update available')
   })
 })
+
+describe('PackageCard metadata', () => {
+  it('renders publisher and license metadata when present', () => {
+    const wrapper = mount(PackageCard, {
+      props: {
+        ...base,
+        metadata: { publisherId: 'com.acme.publishing', license: 'Apache-2.0' },
+      },
+    })
+
+    expect(wrapper.text()).toContain('com.acme.publishing · Apache-2.0')
+    expect(wrapper.find('.deprecation-note').exists()).toBe(false)
+  })
+
+  it('shows the deprecation badge, replacement and message', () => {
+    const wrapper = mount(PackageCard, {
+      props: {
+        ...base,
+        metadata: {
+          license: 'Apache-2.0',
+          deprecationStatus: 'deprecated',
+          deprecationMessage: 'Use the v2 provider.',
+          replacementId: 'org.forgex.auth.sa-token-v2',
+        },
+      },
+    })
+
+    const text = wrapper.text()
+    expect(text).toContain('DEPRECATED → org.forgex.auth.sa-token-v2')
+    expect(text).toContain('Use the v2 provider.')
+  })
+})

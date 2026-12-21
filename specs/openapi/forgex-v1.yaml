@@ -740,6 +740,18 @@ paths:
           schema:
             type: string
             maxLength: 100
+        - name: publisher
+          in: query
+          description: Exact manifest signing publisher id (V2.2 discovery filter).
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$'
+        - name: license
+          in: query
+          description: License identifier, matched case-insensitively (V2.2 discovery filter).
+          schema:
+            type: string
+            maxLength: 64
       responses:
         '200':
           description: Template page
@@ -792,6 +804,18 @@ paths:
           schema:
             type: string
             maxLength: 100
+        - name: publisher
+          in: query
+          description: Exact manifest signing publisher id (V2.2 discovery filter).
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$'
+        - name: license
+          in: query
+          description: License identifier, matched case-insensitively (V2.2 discovery filter).
+          schema:
+            type: string
+            maxLength: 64
       responses:
         '200':
           description: Provider page
@@ -2761,12 +2785,35 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        metadata:
+          $ref: '#/components/schemas/PackageMetadata'
         installedVersions:
           type: integer
           description: Non-tombstoned installed versions of this package id.
         updateAvailable:
           type: boolean
           description: A newer valid, not-yet-enabled version is installed.
+
+    PackageMetadata:
+      type: object
+      description: Discovery metadata from the manifest (V2.2).
+      properties:
+        license:
+          type: string
+          nullable: true
+        publisherId:
+          type: string
+          nullable: true
+        deprecationStatus:
+          type: string
+          enum: [deprecated, retired]
+          nullable: true
+        deprecationMessage:
+          type: string
+          nullable: true
+        replacementId:
+          type: string
+          nullable: true
 
     TemplateVersion:
       type: object
@@ -2785,6 +2832,8 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        metadata:
+          $ref: '#/components/schemas/PackageMetadata'
         visibility:
           type: string
           enum: [SHARED, PRIVATE]
@@ -2862,6 +2911,8 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        metadata:
+          $ref: '#/components/schemas/PackageMetadata'
         installedVersions:
           type: integer
           description: Non-tombstoned installed versions of this package id.
@@ -2886,6 +2937,8 @@ components:
         trustLevel:
           type: string
           enum: [OFFICIAL, USER_APPROVED, UNTRUSTED]
+        metadata:
+          $ref: '#/components/schemas/PackageMetadata'
         visibility:
           type: string
           enum: [SHARED, PRIVATE]

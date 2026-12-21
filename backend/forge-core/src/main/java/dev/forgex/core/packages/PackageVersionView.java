@@ -13,4 +13,12 @@ public record PackageVersionView(
         PackageVisibility visibility,
         String installedBy,
         JsonNode compatibility,
-        Instant createdAt) {}
+        PackageMetadata metadata,
+        Instant createdAt) {
+
+    public PackageVersionView {
+        if (metadata == null) {
+            metadata = new PackageMetadata(null, null, null, null, null);
+        }
+    }
+}

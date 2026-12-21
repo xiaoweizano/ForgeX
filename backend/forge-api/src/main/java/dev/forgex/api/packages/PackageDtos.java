@@ -12,6 +12,14 @@ public final class PackageDtos {
 
     public record PageDto<T>(List<T> items, PageMeta page) {}
 
+    /** Discovery metadata derived from the manifest (V2.2): license, publisher, deprecation. */
+    public record PackageMetadataDto(
+            String license,
+            String publisherId,
+            String deprecationStatus,
+            String deprecationMessage,
+            String replacementId) {}
+
     public record TemplateSummaryDto(
             String id,
             String name,
@@ -23,7 +31,8 @@ public final class PackageDtos {
             String lifecycleStatus,
             String trustLevel,
             int installedVersions,
-            boolean updateAvailable) {}
+            boolean updateAvailable,
+            PackageMetadataDto metadata) {}
 
     public record ProviderSummaryDto(
             String id,
@@ -35,7 +44,8 @@ public final class PackageDtos {
             String lifecycleStatus,
             String trustLevel,
             int installedVersions,
-            boolean updateAvailable) {}
+            boolean updateAvailable,
+            PackageMetadataDto metadata) {}
 
     public record PackageVersionDto(
             String instanceId,
@@ -46,6 +56,7 @@ public final class PackageDtos {
             String visibility,
             String installedBy,
             Object compatibility,
+            PackageMetadataDto metadata,
             Instant createdAt) {}
 
     public record DiagnosticDto(String code, String severity, String field, String message, String remediation) {}

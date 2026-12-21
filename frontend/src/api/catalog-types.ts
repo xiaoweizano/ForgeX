@@ -14,6 +14,15 @@ export type LifecycleStatus = 'DISABLED' | 'ENABLED'
 export type TrustLevel = 'OFFICIAL' | 'USER_APPROVED' | 'UNTRUSTED'
 export type ValidationStatus = 'PENDING' | 'VALID' | 'INVALID'
 
+/** Discovery metadata from the manifest (V2.2): license, publisher, deprecation. */
+export interface PackageMetadata {
+  license?: string | null
+  publisherId?: string | null
+  deprecationStatus?: 'deprecated' | 'retired' | null
+  deprecationMessage?: string | null
+  replacementId?: string | null
+}
+
 export interface TemplateSummary {
   id: string
   name: string
@@ -28,6 +37,7 @@ export interface TemplateSummary {
   installedVersions: number
   /** A newer valid, not-yet-enabled version is installed. */
   updateAvailable: boolean
+  metadata?: PackageMetadata | null
 }
 
 export interface ProviderSummary {
@@ -43,6 +53,7 @@ export interface ProviderSummary {
   installedVersions: number
   /** A newer valid, not-yet-enabled version is installed. */
   updateAvailable: boolean
+  metadata?: PackageMetadata | null
 }
 
 export type PackageVisibility = 'SHARED' | 'PRIVATE'
@@ -57,6 +68,7 @@ export interface PackageVersion {
   visibility?: PackageVisibility
   installedBy?: string | null
   compatibility?: Record<string, unknown>
+  metadata?: PackageMetadata | null
   createdAt: string
 }
 

@@ -50,6 +50,8 @@ public class PackageCatalogController {
             "deployment");
     private static final Pattern CAPABILITY_PATTERN = Pattern.compile("^[a-z][a-z0-9-]{0,63}$");
     private static final Pattern PACKAGE_ID_PATTERN = Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$");
+    private static final Pattern PUBLISHER_PATTERN = Pattern.compile("^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$");
+    private static final Pattern LICENSE_PATTERN = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9.+\\-]{0,63}$");
 
     private final PackageCatalogService catalogService;
     private final PackageSubmissionService submissionService;
@@ -70,12 +72,15 @@ public class PackageCatalogController {
             @RequestParam(required = false) String projectKind,
             @RequestParam(required = false) String buildSystem,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String publisher,
+            @RequestParam(required = false) String license,
             HttpServletRequest request) {
         validateChoice("projectKind", projectKind, PROJECT_KINDS);
         validateChoice("buildSystem", buildSystem, BUILD_SYSTEMS);
+        validateMetadataFilter(publisher, license);
         PageRequest pageRequest = pageRequest(page, size);
-        Page<dev.forgex.core.packages.TemplateSummary> result =
-                catalogService.listTemplates(pageRequest, projectKind, buildSystem, q, viewer(request));
+        Page<dev.forgex.core.packages.TemplateSummary> result = catalogService.listTemplates(
+                pageRequest, projectKind, buildSystem, q, publisher, license, viewer(request));
         List<PackageDtos.TemplateSummaryDto> items =
                 result.items().stream().map(mapper::toDto).toList();
         return ApiEnvelope.ok(
@@ -103,14 +108,17 @@ public class PackageCatalogController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String capability,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String publisher,
+            @RequestParam(required = false) String license,
             HttpServletRequest request) {
         validateChoice("category", category, CATEGORIES);
         if (capability != null && !CAPABILITY_PATTERN.matcher(capability).matches()) {
             throw invalid("capability");
         }
+        validateMetadataFilter(publisher, license);
         PageRequest pageRequest = pageRequest(page, size);
         Page<dev.forgex.core.packages.ProviderSummary> result =
-                catalogService.listProviders(pageRequest, category, capability, q, viewer(request));
+                catalogService.listProviders(pageRequest, category, capability, q, publisher, license, viewer(request));
         List<PackageDtos.ProviderSummaryDto> items =
                 result.items().stream().map(mapper::toDto).toList();
         return ApiEnvelope.ok(
@@ -210,6 +218,20 @@ public class PackageCatalogController {
             return PackageCatalogService.CatalogViewer.localOperator();
         }
         return new PackageCatalogService.CatalogViewer(username.toString(), "ADMIN".equals(role));
+    }
+
+    /** Publisher ids and license identifiers are plain bounded tokens (V2.2 discovery filters). */
+    private static void validateMetadataFilter(String publisher, String license) {
+        if (publisher != null
+                && !publisher.isBlank()
+                && !PUBLISHER_PATTERN.matcher(publisher.strip()).matches()) {
+            throw invalid("publisher");
+        }
+        if (license != null
+                && !license.isBlank()
+                && !LICENSE_PATTERN.matcher(license.strip()).matches()) {
+            throw invalid("license");
+        }
     }
 
     private static void validateChoice(String field, String value, Set<String> allowed) {

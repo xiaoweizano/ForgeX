@@ -28,6 +28,8 @@ const page = ref(1)
 const projectKind = ref('')
 const buildSystem = ref('')
 const q = ref('')
+const publisher = ref('')
+const license = ref('')
 const versionsTarget = ref<{ id: string; name: string } | null>(null)
 const catalogRefresh = ref(0)
 
@@ -45,6 +47,8 @@ async function load(): Promise<void> {
     projectKind: projectKind.value || undefined,
     buildSystem: buildSystem.value || undefined,
     q: q.value || undefined,
+    publisher: publisher.value.trim() || undefined,
+    license: license.value.trim() || undefined,
   }
   try {
     data.value = await listTemplates(filters)
@@ -71,7 +75,7 @@ function onVersionsChanged(): void {
 }
 
 onMounted(load)
-watch([page, projectKind, buildSystem], load)
+watch([page, projectKind, buildSystem, publisher, license], load)
 
 const totalPages = computed(() => data.value?.page.totalPages ?? 0)
 const totalItems = computed(() => data.value?.page.totalItems ?? 0)
@@ -131,6 +135,22 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
             {{ system }}
           </option>
         </select>
+        <input
+          v-model="publisher"
+          class="filter-input"
+          type="search"
+          placeholder="Publisher id, e.g. com.acme.publishing"
+          aria-label="Filter by publisher"
+          @keydown.enter="search"
+        />
+        <input
+          v-model="license"
+          class="filter-input"
+          type="search"
+          placeholder="License, e.g. Apache-2.0"
+          aria-label="Filter by license"
+          @keydown.enter="search"
+        />
         <el-button type="primary" plain @click="search">Search</el-button>
       </div>
       <p class="filter-note">
@@ -151,6 +171,7 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
         :chips="template.providesCapabilities"
         :installed-versions="template.installedVersions"
         :update-available="template.updateAvailable"
+        :metadata="template.metadata"
         @show-versions="versionsTarget = { id: template.id, name: template.name }"
       >
         <template #footer>

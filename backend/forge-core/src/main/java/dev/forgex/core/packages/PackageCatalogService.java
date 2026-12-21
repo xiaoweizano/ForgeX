@@ -63,24 +63,94 @@ public class PackageCatalogService {
 
     public Page<TemplateSummary> listTemplates(
             PageRequest request, String projectKind, String buildSystem, String q, CatalogViewer viewer) {
-        Page<String> ids = templateRepository.listPackageIds(request, projectKind, buildSystem, q, true);
-        List<TemplateSummary> summaries = ids.items().stream()
+        return listTemplates(request, projectKind, buildSystem, q, null, null, viewer);
+    }
+
+    /**
+     * Template catalog with optional discovery filters (V2.2): {@code publisher} and
+     * {@code license} match the manifest metadata exactly; {@code deprecated} (true/false) keeps
+     * only deprecated or only active packages. Metadata filters are applied after the SQL filters
+     * so totals stay exact, then the result is paged in memory.
+     */
+    public Page<TemplateSummary> listTemplates(
+            PageRequest request,
+            String projectKind,
+            String buildSystem,
+            String q,
+            String publisher,
+            String license,
+            CatalogViewer viewer) {
+        List<TemplateSummary> all = allTemplateIds(projectKind, buildSystem, q).stream()
                 .map(id -> visibleTemplateVersions(id, viewer))
                 .map(PackageCatalogService::toTemplateSummary)
                 .flatMap(Optional::stream)
+                .filter(summary -> matchesMetadata(summary.metadata(), publisher, license))
                 .toList();
-        return Page.of(summaries, request, ids.totalItems());
+        return pageOf(all, request);
     }
 
     public Page<ProviderSummary> listProviders(
             PageRequest request, String category, String capability, String q, CatalogViewer viewer) {
-        Page<String> ids = providerRepository.listPackageIds(request, category, capability, q, true);
-        List<ProviderSummary> summaries = ids.items().stream()
+        return listProviders(request, category, capability, q, null, null, viewer);
+    }
+
+    /** Provider catalog with optional discovery filters (V2.2), see {@link #listTemplates}. */
+    public Page<ProviderSummary> listProviders(
+            PageRequest request,
+            String category,
+            String capability,
+            String q,
+            String publisher,
+            String license,
+            CatalogViewer viewer) {
+        List<ProviderSummary> all = allProviderIds(category, capability, q).stream()
                 .map(id -> visibleProviderVersions(id, viewer))
                 .map(PackageCatalogService::toProviderSummary)
                 .flatMap(Optional::stream)
+                .filter(summary -> matchesMetadata(summary.metadata(), publisher, license))
                 .toList();
-        return Page.of(summaries, request, ids.totalItems());
+        return pageOf(all, request);
+    }
+
+    private List<String> allTemplateIds(String projectKind, String buildSystem, String q) {
+        List<String> ids = new ArrayList<>();
+        int page = 1;
+        while (true) {
+            Page<String> result = templateRepository.listPackageIds(
+                    new PageRequest(page, MAX_IDS), projectKind, buildSystem, q, true);
+            ids.addAll(result.items());
+            if (page >= result.totalPages() || result.items().isEmpty()) {
+                return ids;
+            }
+            page++;
+        }
+    }
+
+    private List<String> allProviderIds(String category, String capability, String q) {
+        List<String> ids = new ArrayList<>();
+        int page = 1;
+        while (true) {
+            Page<String> result =
+                    providerRepository.listPackageIds(new PageRequest(page, MAX_IDS), category, capability, q, true);
+            ids.addAll(result.items());
+            if (page >= result.totalPages() || result.items().isEmpty()) {
+                return ids;
+            }
+            page++;
+        }
+    }
+
+    private static boolean matchesMetadata(PackageMetadata metadata, String publisher, String license) {
+        if (publisher != null && !publisher.isBlank() && !publisher.strip().equals(metadata.publisherId())) {
+            return false;
+        }
+        return license == null || license.isBlank() || license.strip().equalsIgnoreCase(metadata.license());
+    }
+
+    private static <T> Page<T> pageOf(List<T> all, PageRequest request) {
+        int from = Math.min(request.offset(), all.size());
+        int to = Math.min(from + request.size(), all.size());
+        return Page.of(new ArrayList<>(all.subList(from, to)), request, all.size());
     }
 
     public List<PackageVersionView> templateVersions(String packageId, CatalogViewer viewer) {
@@ -171,7 +241,8 @@ public class PackageCatalogService {
                 record.lifecycleStatus(),
                 record.trustLevel(),
                 versions.size(),
-                updateAvailable(versions, record)));
+                updateAvailable(versions, record),
+                PackageMetadata.from(record)));
     }
 
     private static Optional<ProviderSummary> toProviderSummary(List<ProviderPackageRecord> versions) {
@@ -189,7 +260,8 @@ public class PackageCatalogService {
                 record.lifecycleStatus(),
                 record.trustLevel(),
                 versions.size(),
-                updateAvailable(versions, record)));
+                updateAvailable(versions, record),
+                PackageMetadata.from(record)));
     }
 
     /** The version in effect: the enabled one when present, otherwise the latest version. */
@@ -223,6 +295,7 @@ public class PackageCatalogService {
                 record.visibility(),
                 record.installedBy(),
                 manifest.path("compatibility"),
+                PackageMetadata.from(record),
                 record.createdAt());
     }
 

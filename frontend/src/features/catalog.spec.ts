@@ -158,3 +158,40 @@ describe('catalog views', () => {
     expect(wrapper.text()).toContain('Retry')
   })
 })
+
+describe('catalog discovery filters', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('sends publisher and license filters and shows metadata on cards', async () => {
+    api.listTemplates.mockResolvedValue({
+      ...templatePage,
+      items: [
+        {
+          ...templatePage.items[0],
+          metadata: {
+            license: 'Apache-2.0',
+            publisherId: 'com.acme.publishing',
+            deprecationStatus: 'deprecated',
+            deprecationMessage: 'Use the newer template.',
+            replacementId: 'org.forgex.template.spring-boot-web-v2',
+          },
+        },
+      ],
+    })
+    const wrapper = mountPage(TemplatesView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('com.acme.publishing · Apache-2.0')
+    expect(wrapper.text()).toContain('DEPRECATED → org.forgex.template.spring-boot-web-v2')
+
+    await wrapper.find('input[aria-label="Filter by publisher"]').setValue('com.acme.publishing')
+    await wrapper.find('input[aria-label="Filter by license"]').setValue('Apache-2.0')
+    await flushPromises()
+
+    expect(api.listTemplates).toHaveBeenLastCalledWith(
+      expect.objectContaining({ publisher: 'com.acme.publishing', license: 'Apache-2.0' }),
+    )
+  })
+})

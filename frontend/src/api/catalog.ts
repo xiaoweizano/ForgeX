@@ -14,6 +14,9 @@ export interface TemplateFilters {
   projectKind?: string
   buildSystem?: string
   q?: string
+  /** Discovery filters (V2.2): manifest publisher id and license identifier. */
+  publisher?: string
+  license?: string
 }
 
 export interface ProviderFilters {
@@ -22,6 +25,9 @@ export interface ProviderFilters {
   category?: string
   capability?: string
   q?: string
+  /** Discovery filters (V2.2): manifest publisher id and license identifier. */
+  publisher?: string
+  license?: string
 }
 
 export interface CapabilityFilters {
