@@ -16,3 +16,26 @@ export function getStorage(): Promise<StorageDiagnostics> {
 export function getSettings(): Promise<PlatformSettings> {
   return apiRequest<PlatformSettings>('/api/v1/settings')
 }
+
+/** Organization package policy (V2.0): allowlisted packages and version ranges. */
+export interface PackagePolicy {
+  enabled: boolean
+  providers: Record<string, string>
+  templates: Record<string, string>
+}
+
+export interface PackagePolicyUpdate {
+  providers: Record<string, string>
+  templates: Record<string, string>
+}
+
+export function getPackagePolicy(): Promise<PackagePolicy> {
+  return apiRequest<PackagePolicy>('/api/v1/settings/package-policy')
+}
+
+export function updatePackagePolicy(policy: PackagePolicyUpdate): Promise<PackagePolicy> {
+  return apiRequest<PackagePolicy>('/api/v1/settings/package-policy', {
+    method: 'PUT',
+    body: JSON.stringify(policy),
+  })
+}

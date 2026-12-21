@@ -117,6 +117,49 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/settings/package-policy:
+    get:
+      tags: [Settings]
+      operationId: getPackagePolicy
+      summary: Read the organization approved-package policy
+      description: |
+        V2.0 approved package policies: allowlisted packages (per type) and the version ranges
+        resolutions may use. An empty allowlist leaves that package type unrestricted.
+      responses:
+        '200':
+          description: Current package policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackagePolicyEnvelope'
+    put:
+      tags: [Settings]
+      operationId: updatePackagePolicy
+      summary: Replace the organization approved-package policy (administrator only)
+      description: |
+        Each package id must be installed and each value is a version range (*, exact, wildcard,
+        ^, ~ or a comparator set). Empty maps clear the policy for that package type. The resolver
+        blocks unapproved selections with TEMPLATE_NOT_APPROVED / PROVIDER_NOT_APPROVED.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackagePolicyUpdate'
+      responses:
+        '200':
+          description: Stored package policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackagePolicyEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -1471,6 +1514,44 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/PlatformSettings'
+
+    PackagePolicy:
+      type: object
+      required: [enabled, providers, templates]
+      properties:
+        enabled:
+          type: boolean
+          description: At least one allowlist entry exists.
+        providers:
+          type: object
+          additionalProperties:
+            type: string
+          description: Provider package id → approved version range.
+        templates:
+          type: object
+          additionalProperties:
+            type: string
+          description: Template package id → approved version range.
+
+    PackagePolicyUpdate:
+      type: object
+      properties:
+        providers:
+          type: object
+          additionalProperties:
+            type: string
+        templates:
+          type: object
+          additionalProperties:
+            type: string
+
+    PackagePolicyEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PackagePolicy'
 
     PlatformSettings:
       type: object

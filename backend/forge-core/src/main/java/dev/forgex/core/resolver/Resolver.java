@@ -52,6 +52,8 @@ public class Resolver {
     private final String generatorVersion;
     /** Organization-level compatibility baseline overrides (V2.0); empty unless configured. */
     private final java.util.function.Supplier<Map<String, String>> catalogOverrides;
+    /** Organization package policy: the packages (and ranges) resolutions may use (V2.0). */
+    private final java.util.function.Supplier<PackagePolicy> packagePolicy;
 
     public Resolver(
             TemplatePackageRepository templateRepository,
@@ -81,6 +83,28 @@ public class Resolver {
             Clock clock,
             String generatorVersion,
             java.util.function.Supplier<Map<String, String>> catalogOverrides) {
+        this(
+                templateRepository,
+                providerRepository,
+                capabilityRepository,
+                compatibilityRepository,
+                idGenerator,
+                clock,
+                generatorVersion,
+                catalogOverrides,
+                PackagePolicy::disabled);
+    }
+
+    public Resolver(
+            TemplatePackageRepository templateRepository,
+            ProviderPackageRepository providerRepository,
+            CapabilityDefinitionRepository capabilityRepository,
+            CompatibilityCatalogRepository compatibilityRepository,
+            IdGenerator idGenerator,
+            Clock clock,
+            String generatorVersion,
+            java.util.function.Supplier<Map<String, String>> catalogOverrides,
+            java.util.function.Supplier<PackagePolicy> packagePolicy) {
         this.templateRepository = templateRepository;
         this.providerRepository = providerRepository;
         this.capabilityRepository = capabilityRepository;
@@ -89,6 +113,7 @@ public class Resolver {
         this.clock = clock;
         this.generatorVersion = generatorVersion;
         this.catalogOverrides = catalogOverrides == null ? Map::of : catalogOverrides;
+        this.packagePolicy = packagePolicy == null ? PackagePolicy::disabled : packagePolicy;
     }
 
     /** Outcome of one resolution run. {@code plan} is present only when nothing is blocked. */
@@ -427,6 +452,18 @@ public class Resolver {
         }
         Optional<TemplatePackageRecord> chosen =
                 matching.stream().max(Comparator.comparing(record -> SemVer.parse(record.version())));
+        PackagePolicy.Decision policyDecision = packagePolicy
+                .get()
+                .checkTemplate(packageId, chosen.orElseThrow().version());
+        if (!policyDecision.approved()) {
+            diagnostics.add(PlanDiagnostic.blocked(
+                    policyDecision.code(),
+                    policyDecision.reason(),
+                    null,
+                    "Ask an administrator to approve this package in the organization package policy.",
+                    List.of(PlanDiagnostic.RelatedSelection.template(packageId))));
+            return Optional.empty();
+        }
         if (matching.size() > 1) {
             diagnostics.add(PlanDiagnostic.info(
                     "TEMPLATE_VERSION_SELECTED",
@@ -654,6 +691,16 @@ public class Resolver {
             return;
         }
         ProviderPackageRecord record = chosen.get();
+        PackagePolicy.Decision policyDecision = packagePolicy.get().checkProvider(record.packageId(), record.version());
+        if (!policyDecision.approved()) {
+            diagnostics.add(PlanDiagnostic.blocked(
+                    policyDecision.code(),
+                    policyDecision.reason(),
+                    null,
+                    "Ask an administrator to approve this package in the organization package policy.",
+                    related));
+            return;
+        }
         JsonNode manifest = Json.parseJson(record.manifestJson());
         SelectedProvider selectedProvider = new SelectedProvider(record, selection, manifest);
         if (!selectedProvider.declaresCapability(capabilityId)) {

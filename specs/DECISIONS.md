@@ -215,6 +215,23 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   queue (Sprint 48) is the path into the shared catalog. Visibility is a read-reachability rule,
   not a second trust level: trust remains OFFICIAL / USER_APPROVED / UNTRUSTED.
 
+## ADR-028: Approved package policies (V2.0)
+**Status:** Accepted — implemented in Sprint 51  
+- **Per-type allowlists, stored as settings.** `policy.approved.provider.<packageId>` and
+  `policy.approved.template.<packageId>` hold version ranges (the resolver's documented range
+  grammar: `*`, exact, wildcard, `^`, `~`, comparator sets). An empty allowlist for a package type
+  means that type is unrestricted; the policy is active when at least one entry exists.
+- **Administrator-authored, audited.** `PUT /api/v1/settings/package-policy` replaces the full
+  document: every package id must be installed (any non-tombstoned version) and every range must
+  parse. Changes are audited as `settings.package-policy`. Members may read the policy but never
+  change it. Local mode's operator acts as the administrator (ADR-014).
+- **Enforced by the resolver.** After version selection, the chosen template and every selected
+  provider must be listed and covered by their range; otherwise resolution blocks with
+  `TEMPLATE_NOT_APPROVED` / `PROVIDER_NOT_APPROVED` and a remediation pointing at the policy.
+  Plans already persisted as snapshots stay immutable; the policy applies to new resolutions.
+- **Approval is not implicit.** Enabling a package (review approve) publishes it to the shared
+  catalog; organisations that run an allowlist must add the package to the policy explicitly.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

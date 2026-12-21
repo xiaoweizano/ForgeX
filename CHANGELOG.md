@@ -3,7 +3,46 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 50: Private Package Catalogs (V2.0)
+## Unreleased — Sprint 51: Approved Package Policies (V2.0)
+
+### Backend — organization allowlists enforced by the resolver
+
+- New `PackagePolicy` (core): per-type allowlists of package ids with version ranges, stored as
+  `policy.approved.provider.<id>` / `policy.approved.template.<id>` platform settings. An empty
+  allowlist leaves that package type unrestricted; the policy is active when any entry exists.
+- `GET /api/v1/settings/package-policy` (readable by members) and
+  `PUT /api/v1/settings/package-policy` (administrator-only, audited
+  `settings.package-policy`). Writes replace the full document; every package id must be installed
+  and every range must parse (`*`, exact, wildcard, `^`, `~`, comparator sets).
+- The resolver enforces the policy after version selection: an unlisted package or an out-of-range
+  version blocks the plan with `TEMPLATE_NOT_APPROVED` / `PROVIDER_NOT_APPROVED` and a
+  remediation. Existing plan snapshots remain immutable.
+- Settings writes are now administrator-only for every `/api/v1/settings/**` PUT (previously only
+  the exact `/api/v1/settings` path), closing the authorization gap for sub-resource writes.
+
+### Frontend — policy editor
+
+- The Settings page gains an administrator **Approved package policy** editor: one entry per line
+  (`<package-id> <version-range>`, a bare id means `*`) for providers and templates, with the
+  active/no-policy state, inline validation errors and a saved confirmation.
+
+### Tests
+
+- `PackagePolicyTest` (core): setting parsing, per-type empty allowlists, unlisted packages,
+  range coverage and the malformed-range fallback.
+- `PackagePolicyApiIntegrationTest` (server mode): allowlisted resolution stays valid, provider
+  range violations and unlisted templates block with the stable diagnostics, unknown packages /
+  blank / malformed ranges are rejected (400), members get 403 on write, every change is audited,
+  and clearing the policy restores resolution.
+- `PackagePolicyPanel.spec.ts`: rendering, saving both lists, bare-id defaulting and member hiding.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 299 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 110, repository 26, storage 7, api 12, app 104, cli 19, agent 9, contract 12).
+- **Frontend: vitest 102 tests green; `vue-tsc` build and ESLint clean.**
+
+## Sprint 50: Private Package Catalogs (V2.0)
 
 ### Backend — shared catalog vs. private submissions
 

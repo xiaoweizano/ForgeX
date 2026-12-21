@@ -81,6 +81,8 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 - `GET /api/v1/system/storage`
 - `GET /api/v1/settings`
 - `PUT /api/v1/settings`
+- `GET /api/v1/settings/package-policy` (approved package allowlists; members can read)
+- `PUT /api/v1/settings/package-policy` (administrator-only; enforced by the resolver)
 
 ## 4. API rules
 

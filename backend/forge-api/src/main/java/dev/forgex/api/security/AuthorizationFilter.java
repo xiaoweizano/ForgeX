@@ -94,7 +94,10 @@ public class AuthorizationFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/v1/users")) {
             return true;
         }
-        return "PUT".equals(normalizedMethod) && path.equals("/api/v1/settings");
+        // Settings writes are administrator-only, including sub-resources such as the
+        // catalog-override and package-policy documents.
+        return "PUT".equals(normalizedMethod)
+                && (path.equals("/api/v1/settings") || path.startsWith("/api/v1/settings/"));
     }
 
     private static String pathWithinApplication(HttpServletRequest request) {

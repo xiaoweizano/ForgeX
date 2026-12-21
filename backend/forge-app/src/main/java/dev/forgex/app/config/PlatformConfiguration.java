@@ -304,7 +304,8 @@ public class PlatformConfiguration {
                 idGenerator,
                 clock,
                 properties.getPlatform().getGeneratorVersion(),
-                () -> platformSettingRepository.findAll());
+                () -> platformSettingRepository.findAll(),
+                () -> dev.forgex.core.resolver.PackagePolicy.parse(platformSettingRepository.findAll()));
     }
 
     @Bean
