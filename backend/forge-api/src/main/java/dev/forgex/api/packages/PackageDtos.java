@@ -71,6 +71,12 @@ public final class PackageDtos {
     /** Reviews of one package plus their aggregate rating (V2.2, ADR-042). */
     public record ReviewPageDto(List<CommunityReviewDto> items, ReviewSummaryDto summary) {}
 
+    /** A configured private package registry (V2.2, ADR-043); the stored password is never returned. */
+    public record RegistryViewDto(String id, String name, String baseUrl, String username) {}
+
+    /** Pull-one-package request for a private registry (V2.2, ADR-043). */
+    public record RegistryImportRequest(String type, String packageId, String version, String archiveSha256) {}
+
     public record PackageVersionDto(
             String instanceId,
             String version,

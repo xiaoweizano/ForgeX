@@ -7,6 +7,7 @@ import PackageReviewPanel from '@/components/PackageReviewPanel.vue'
 import PackageSubmissionsPanel from '@/components/PackageSubmissionsPanel.vue'
 import PackageVersionsPanel from '@/components/PackageVersionsPanel.vue'
 import PackageReviewsPanel from '@/components/PackageReviewsPanel.vue'
+import RegistryImportPanel from '@/components/RegistryImportPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { listProviders, type ProviderFilters } from '@/api/catalog'
 import type { Page, ProviderSummary } from '@/api/catalog-types'
@@ -106,6 +107,8 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
     </div>
 
     <PackageImportPanel type="provider" type-label="provider" @imported="onImported" />
+
+    <RegistryImportPanel type="provider" type-label="provider" @imported="onImported" />
 
     <OfflineCatalogPanel @imported="onImported" />
 

@@ -3,6 +3,64 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 67: Private Package Registries (V2.2)
+
+### Backend — registries as another ForgeX server
+
+- New `PrivateRegistry` / `PrivateRegistryService` (core): administrator-configured remote ForgeX
+  registries stored as `package.registry.<id>` settings (name, https base URL with loopback http
+  allowed, account + password). Validation rejects credentials/query/fragment in the URL;
+  configuration saves and deletes are audited (`settings.registries` /
+  `settings.registries.delete`); the stored password is never returned by the API.
+- `RegistryClient` (core, pure JDK HttpClient): logs in on the remote with the configured account
+  (session cookie), fetches the listing and archives. Redirects are never followed; the listing
+  is capped at 2 MB and archives at the configured package size limit
+  (`REGISTRY_UNAVAILABLE` / `PAYLOAD_TOO_LARGE` on failure).
+- Serving side `RegistryServingService` + `GET /api/v1/registry/packages` and
+  `GET /api/v1/registry/{providers|templates}/{id}/versions/{version}/archive`: this server acts
+  as a registry for peers, exposing only ENABLED + SHARED versions with archive checksums behind
+  the normal session login.
+- `PrivateRegistryImportService` + endpoints `GET /api/v1/settings/registries` (members),
+  `PUT/DELETE /api/v1/settings/registries/{id}` (administrators), `GET
+  /api/v1/registries/{id}/packages` (proxied listing) and `POST /api/v1/registries/{id}/import`
+  (pull one version, optional pinned checksum). Pulls run the standard import pipeline with
+  `REGISTRY` provenance (migration V011 for SQLite rebuild + PostgreSQL constraint) and arrive
+  DISABLED + UNTRUSTED (members: private submission). Every pull is audited
+  (`registry.package.import`).
+
+### Frontend — registry configuration and pull UI
+
+- Settings page: administrator **Private package registries** panel (list, add/replace, confirm-
+  then-remove; secrets never displayed).
+- Templates and Providers pages: **Pull from a private registry** panel with a registry picker,
+  the remote package listing filtered by page type and a confirm-then-pull button carrying the
+  pinned checksum.
+
+### Tests
+
+- `PrivateRegistryServiceTest` (core): configuration validation (id/name/url/credentials),
+  loopback http allowance, settings round-trip, audit without secrets, delete.
+- `RegistryClientTest` (core, JDK HttpServer stub): login + session cookie, listing parse,
+  archive fetch, size cap, login failure and HTTP errors surfaced as `REGISTRY_UNAVAILABLE`.
+- `PrivateRegistryApiIntegrationTest` (server mode, RANDOM_PORT): the test server acts as its own
+  registry over a real loopback connection — admin configures it, member browse/pull through the
+  proxy, checksum pin enforced, invalid configs 400, member moderation 403, audit counts.
+- Migration assertions bumped to V011 (`ClasspathMigrationSourceTest`, `DatabaseMigratorTest`,
+  `SystemApiIntegrationTest`).
+- `PackageRegistriesPanel.spec.ts` and `RegistryImportPanel.spec.ts` (configuration, pull with
+  pinned checksum, empty state, member visibility).
+
+### Documentation
+
+- ADR-043 in `specs/DECISIONS.md`; registry endpoints in `docs/DATA_MODEL_API.md`.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 391 tests, 0 failures,
+  0 errors, 2 skipped** (forge-core 171, repository 29, storage 7, api 22, app 118, cli 19,
+  agent 9, contract 12, common 4).
+- **Frontend: vitest 177 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 66: Community Package Reviews (V2.2)
 
 ### Backend — reviews, moderation and rating aggregates

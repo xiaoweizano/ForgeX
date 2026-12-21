@@ -23,6 +23,7 @@ public enum ApiErrorCode {
             "SERVER_MODE_NOT_READY", 503, "Server mode requires authentication, which is not configured yet."),
     BUILD_VERIFICATION_UNAVAILABLE("BUILD_VERIFICATION_UNAVAILABLE", 503, "Build verification is not available."),
     GIT_SOURCE_UNAVAILABLE("GIT_SOURCE_UNAVAILABLE", 503, "The Git source could not be fetched."),
+    REGISTRY_UNAVAILABLE("REGISTRY_UNAVAILABLE", 503, "The package registry could not be reached."),
     STORAGE_UNAVAILABLE("STORAGE_UNAVAILABLE", 503, "Storage is not available."),
     DATABASE_UNAVAILABLE("DATABASE_UNAVAILABLE", 503, "The database is not available.");
 

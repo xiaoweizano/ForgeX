@@ -5,5 +5,7 @@ public enum PackageSourceType {
     UPLOAD,
     GIT,
     BUILTIN,
-    OFFLINE_CATALOG
+    OFFLINE_CATALOG,
+    /** Pulled from a configured private package registry (V2.2). */
+    REGISTRY
 }

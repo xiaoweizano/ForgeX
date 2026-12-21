@@ -437,6 +437,25 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   capture the removed content for accountability). Removal is a hard delete; the audit log is
   the retention mechanism.
 
+## ADR-043: Optional private package registries (V2.2)
+**Status:** Accepted — implemented in Sprint 67  
+- **A registry is another ForgeX server.** Administrators configure registries as
+  `package.registry.<id>` settings (name, base URL, account, password); the base URL must be
+  https (loopback http accepted for testing) without credentials/query/fragment. Configuration
+  changes are audited (`settings.registries` / `settings.registries.delete`) and the stored
+  password is never returned by the API.
+- **Peer servers speak the normal protocol.** The serving side (`GET /api/v1/registry/packages`,
+  `GET /api/v1/registry/{providers|templates}/{id}/versions/{version}/archive`) exposes only
+  ENABLED + SHARED versions with archive checksums, behind the standard session login. The
+  consuming side logs in with the configured account (session cookie), proxies listings
+  server-side and never follows redirects; response and archive sizes are capped.
+- **Pulls enter the ordinary import pipeline.** `POST /api/v1/registries/{id}/import` downloads
+  the archive (optional pinned checksum verified), records `REGISTRY` provenance (migration
+  V011) and imports DISABLED + UNTRUSTED — members receive a private submission, administrators
+  publish to the shared catalog pending enable. Every pull is audited
+  (`registry.package.import`). Registry packages grant no trust; the enable/review flow is the
+  same as for ZIP uploads.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

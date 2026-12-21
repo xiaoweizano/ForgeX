@@ -50,6 +50,12 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 - `DELETE /api/v1/providers/{id}/reviews` and `DELETE /api/v1/templates/{id}/reviews` (delete the caller's own review)
 - `DELETE /api/v1/packages/reviews/{reviewId}` (administrator moderation, audited `package.review.moderate`)
 
+### Private registries (V2.2)
+- `GET /api/v1/registry/packages` and `GET /api/v1/registry/{providers|templates}/{id}/versions/{version}/archive` (serving side: this server as a registry, enabled shared versions only)
+- `GET /api/v1/settings/registries` (all members; PUT/DELETE are administrator-only, audited `settings.registries`)
+- `GET /api/v1/registries/{registryId}/packages` (server-side proxied listing of a configured registry)
+- `POST /api/v1/registries/{registryId}/import` (pull one version through the normal import pipeline, optional checksum pin, audited `registry.package.import`)
+
 ### Package administration
 - `POST /api/v1/packages/providers/import` (members submit into their private catalog; V2.0)
 - `POST /api/v1/packages/templates/import`

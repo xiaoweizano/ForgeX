@@ -7,6 +7,7 @@ import PackageReviewPanel from '@/components/PackageReviewPanel.vue'
 import PackageSubmissionsPanel from '@/components/PackageSubmissionsPanel.vue'
 import PackageVersionsPanel from '@/components/PackageVersionsPanel.vue'
 import PackageReviewsPanel from '@/components/PackageReviewsPanel.vue'
+import RegistryImportPanel from '@/components/RegistryImportPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { listTemplates, type TemplateFilters } from '@/api/catalog'
 import type { Page, TemplateSummary } from '@/api/catalog-types'
@@ -104,6 +105,8 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
     </div>
 
     <PackageImportPanel type="template" type-label="template" @imported="onImported" />
+
+    <RegistryImportPanel type="template" type-label="template" @imported="onImported" />
 
     <OfflineCatalogPanel @imported="onImported" />
 

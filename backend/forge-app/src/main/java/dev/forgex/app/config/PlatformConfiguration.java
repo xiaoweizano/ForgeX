@@ -200,6 +200,43 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.packages.PrivateRegistryService privateRegistryService(
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.packages.PrivateRegistryService(
+                platformSettingRepository, auditEventRepository, idGenerator, clock);
+    }
+
+    @Bean
+    public dev.forgex.core.packages.RegistryClient registryClient(
+            dev.forgex.core.validator.ArchiveLimits archiveLimits) {
+        return new dev.forgex.core.packages.RegistryClient(archiveLimits.maxArchiveBytes());
+    }
+
+    @Bean
+    public dev.forgex.core.packages.PrivateRegistryImportService privateRegistryImportService(
+            dev.forgex.core.packages.PrivateRegistryService privateRegistryService,
+            dev.forgex.core.packages.RegistryClient registryClient,
+            dev.forgex.core.packages.PackageImportService packageImportService,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.packages.PrivateRegistryImportService(
+                privateRegistryService, registryClient, packageImportService, auditEventRepository, idGenerator, clock);
+    }
+
+    @Bean
+    public dev.forgex.core.packages.RegistryServingService registryServingService(
+            dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
+            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,
+            dev.forgex.core.packages.ports.PackageBlobStore packageBlobStore) {
+        return new dev.forgex.core.packages.RegistryServingService(
+                providerPackageRepository, templatePackageRepository, packageBlobStore);
+    }
+
+    @Bean
     public dev.forgex.core.packages.CommunityReviewService communityReviewService(
             dev.forgex.core.packages.ports.CommunityReviewRepository communityReviewRepository,
             dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
