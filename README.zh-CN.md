@@ -69,7 +69,7 @@ Spring Initializr。
 | Sprint 45 — 审计导出 | **已实现。** `GET /api/v1/audit/export?format=csv|json` 按当前过滤条件导出最新在前的审计事件（RFC 4180 CSV 带公式中和，或 JSON 数组，上限 1 万条）；审计页加 Export CSV/JSON 链接并携带当前过滤条件。 |
 | Sprint 46 — 共享 profile | **已实现。** V006 给 `project_profile` 加 `shared` 列；member 可见自己的 + 共享的 profile（管理员全部），通过 `POST /projects/{id}/share` 与 `/clone` 分享/克隆（克隆名自动加后缀），编辑/删除仍仅限所有者；草稿列表加 Share/Unshare、Clone 与 shared 标签。 |
 | Sprint 47 — 组织级兼容基线 | **已实现。** 管理员专属 `GET/PUT /api/v1/settings/catalog-overrides` 可把目录内 artifact 固定到其他精确版本（存于 `platform_setting`，审计）；Resolver 每次解析对活动目录应用覆盖（未知 key 忽略；PUT 时未知 key/非精确版本 400）。 |
-| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0 与 v1.6.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
+| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0 与 v1.7.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：
 

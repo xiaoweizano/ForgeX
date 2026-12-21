@@ -3,7 +3,19 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 47: Organization Compatibility Baseline Overrides (V2.0)
+## 1.7.0 — 2026-12-21
+
+Team collaboration release (Sprints 46–47): shared project profiles (visible to and cloneable by
+the team, owner-only editing) and organization-level compatibility baseline overrides
+(administrators pin catalogued artifacts to exact alternate versions, applied by the resolver).
+Details in Sprints 46–47 below.
+
+### Release verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: 288 tests green** (migrations V006 in both dialects); frontend
+  vitest 90 tests, build and lint clean.
+
+## Sprint 47: Organization Compatibility Baseline Overrides (V2.0)
 
 ### Backend — settings-level artifact version pins applied by the resolver
 
@@ -32,7 +44,7 @@ packages have independent versions.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS, 288 tests, 0 failures, 0 errors, 2 skipped**
   (forge-core 103, repository 26, storage 7, api 12, app 100, cli 19, agent 9, contract 12).
 
-## Unreleased — Sprint 46: Shared Project Profiles (V2.0)
+## Sprint 46: Shared Project Profiles (V2.0)
 
 ### Backend — shareable profiles with owner-only editing and cloning
 
