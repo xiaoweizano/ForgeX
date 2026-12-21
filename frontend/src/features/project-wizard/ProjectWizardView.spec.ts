@@ -165,6 +165,7 @@ const completedJob: GenerationJob = {
   },
   previewAvailable: true,
   reportAvailable: true,
+  requestedBy: 'team-member',
   createdAt: '2026-12-08T09:00:00Z',
   updatedAt: '2026-12-08T09:00:01Z',
 }

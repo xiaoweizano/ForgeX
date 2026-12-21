@@ -57,6 +57,7 @@ const completedJob: GenerationJob = {
   },
   previewAvailable: true,
   reportAvailable: true,
+  requestedBy: 'team-member',
   createdAt: '2026-12-07T10:00:00Z',
   updatedAt: '2026-12-07T10:00:01Z',
 }
@@ -120,11 +121,34 @@ describe('GenerationHistoryView', () => {
     expect(text).toContain('demo-service')
     expect(text).toContain('COMPLETED')
     expect(text).toContain('BLOCKED')
+    expect(text).toContain('team-member')
     expect(text).toContain('2 jobs')
     const links = wrapper.findAll('a.download-link')
     expect(links).toHaveLength(1)
     expect(links[0].attributes('href')).toBe(
       '/api/v1/generations/01JOBJOBJOBJOBJOBJOBJOBJOB1/download',
+    )
+  })
+
+  it('filters the team history by requesting member', async () => {
+    api.listGenerations.mockResolvedValue({
+      items: [completedJob],
+      page: { number: 1, size: 20, totalItems: 1, totalPages: 1 },
+    })
+
+    const wrapper = mountHistory()
+    await flushPromises()
+
+    await wrapper.findAll('.filter-input')[1].setValue('team-member')
+    const searchButton = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('Search'))
+    expect(searchButton).toBeDefined()
+    await searchButton!.trigger('click')
+    await flushPromises()
+
+    expect(api.listGenerations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ actor: 'team-member', page: 1 }),
     )
   })
 
@@ -233,7 +257,11 @@ describe('GenerationHistoryView', () => {
       directory: 'D:/projects/demo',
       files: [
         { path: 'pom.xml', state: 'NEW', existingBytes: 0 },
-        { path: 'src/main/java/com/acme/demo/Application.java', state: 'CONFLICT', existingBytes: 120 },
+        {
+          path: 'src/main/java/com/acme/demo/Application.java',
+          state: 'CONFLICT',
+          existingBytes: 120,
+        },
       ],
     })
     api.writeGenerationToDirectory.mockResolvedValue({
@@ -252,7 +280,10 @@ describe('GenerationHistoryView', () => {
     await wrapper
       .find('input[aria-label="Target directory for the generated project"]')
       .setValue('D:/projects/demo')
-    await wrapper.findAll('button').find((button) => button.text() === 'Preflight')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Preflight')!
+      .trigger('click')
     await flushPromises()
 
     expect(api.previewDirectoryWrite).toHaveBeenCalledWith(completedJob.id, 'D:/projects/demo')
@@ -260,19 +291,27 @@ describe('GenerationHistoryView', () => {
     expect(wrapper.text()).toContain('1 conflict(s)')
 
     // The write button stays disabled until every conflict is decided.
-    const writeButton = wrapper.findAll('button').find((button) => button.text() === 'Write project')!
+    const writeButton = wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Write project')!
     expect(writeButton.attributes('disabled')).toBeDefined()
 
-    const decision = wrapper.find('select[aria-label="Decision for src/main/java/com/acme/demo/Application.java"]')
+    const decision = wrapper.find(
+      'select[aria-label="Decision for src/main/java/com/acme/demo/Application.java"]',
+    )
     await decision.setValue('overwrite')
     expect(writeButton.attributes('disabled')).toBeUndefined()
 
     await writeButton.trigger('click')
     await flushPromises()
 
-    expect(api.writeGenerationToDirectory).toHaveBeenCalledWith(completedJob.id, 'D:/projects/demo', {
-      'src/main/java/com/acme/demo/Application.java': 'overwrite',
-    })
+    expect(api.writeGenerationToDirectory).toHaveBeenCalledWith(
+      completedJob.id,
+      'D:/projects/demo',
+      {
+        'src/main/java/com/acme/demo/Application.java': 'overwrite',
+      },
+    )
     expect(wrapper.text()).toContain('Written 2')
     expect(wrapper.text()).toContain('backed up 1')
   })
@@ -308,9 +347,15 @@ describe('GenerationHistoryView', () => {
     await wrapper.find('tbody tr').trigger('click')
     await flushPromises()
 
-    await wrapper.findAll('button').find((button) => button.text() === 'Local Agent')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Local Agent')!
+      .trigger('click')
     await wrapper.find('input[aria-label="Agent bearer token"]').setValue('smoke-token')
-    await wrapper.findAll('button').find((button) => button.text() === 'Connect')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Connect')!
+      .trigger('click')
     await flushPromises()
     expect(agent.fetchAgentInfo).toHaveBeenCalledWith('http://127.0.0.1:47654', 'smoke-token')
     expect(wrapper.text()).toContain('D:/workspace')
@@ -318,7 +363,10 @@ describe('GenerationHistoryView', () => {
     await wrapper
       .find('input[aria-label="Target directory for the generated project"]')
       .setValue('D:/workspace/project')
-    await wrapper.findAll('button').find((button) => button.text() === 'Preflight')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Preflight')!
+      .trigger('click')
     await flushPromises()
     expect(agent.fetchArtifactBase64).toHaveBeenCalledWith(downloadUrl)
     expect(agent.agentWritePreview).toHaveBeenCalledWith(
@@ -328,7 +376,10 @@ describe('GenerationHistoryView', () => {
       'ZIPBASE64',
     )
 
-    await wrapper.findAll('button').find((button) => button.text() === 'Write project')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Write project')!
+      .trigger('click')
     await flushPromises()
     expect(agent.agentWrite).toHaveBeenCalledWith(
       'http://127.0.0.1:47654',
@@ -339,7 +390,10 @@ describe('GenerationHistoryView', () => {
     )
     expect(wrapper.text()).toContain('Written 1')
 
-    await wrapper.findAll('button').find((button) => button.text() === 'Open in IDE')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Open in IDE')!
+      .trigger('click')
     await flushPromises()
     expect(agent.agentOpen).toHaveBeenCalledWith(
       'http://127.0.0.1:47654',

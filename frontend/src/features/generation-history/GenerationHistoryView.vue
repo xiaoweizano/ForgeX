@@ -41,6 +41,7 @@ const error = ref<{ code: string; message: string } | null>(null)
 const page = ref(1)
 const status = ref<GenerationJobStatus | ''>('')
 const query = ref('')
+const actorFilter = ref('')
 
 function search(): void {
   page.value = 1
@@ -84,6 +85,7 @@ async function load(): Promise<void> {
       size: 20,
       status: status.value || undefined,
       q: query.value.trim() || undefined,
+      actor: actorFilter.value.trim() || undefined,
     })
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
@@ -213,7 +215,10 @@ async function preflightWrite(): Promise<void> {
         zip,
       )
     } else {
-      writePreview.value = await previewDirectoryWrite(selected.value.id, writeDirectory.value.trim())
+      writePreview.value = await previewDirectoryWrite(
+        selected.value.id,
+        writeDirectory.value.trim(),
+      )
     }
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
@@ -372,6 +377,14 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
           <option value="">All statuses</option>
           <option v-for="item in STATUSES" :key="item" :value="item">{{ item }}</option>
         </select>
+        <input
+          v-model="actorFilter"
+          class="filter-input"
+          type="search"
+          placeholder="Filter by member"
+          aria-label="Filter by requesting member"
+          @keydown.enter="search"
+        />
         <el-button plain @click="search">Search</el-button>
         <el-button plain @click="load">
           <el-icon :size="14"><Refresh /></el-icon>
@@ -392,6 +405,7 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
             <th scope="col">Project</th>
             <th scope="col">Template</th>
             <th scope="col">Status</th>
+            <th scope="col">Requested by</th>
             <th scope="col">Created</th>
             <th scope="col">Artifact</th>
             <th scope="col"><span class="fx-visually-hidden">Actions</span></th>
@@ -412,6 +426,7 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
               {{ job.template?.id?.split('.').pop() ?? '—' }}@{{ job.template?.version ?? '—' }}
             </td>
             <td><StatusBadge :tone="statusTone(job.status)" :label="job.status" /></td>
+            <td class="fx-mono cell-actor">{{ job.requestedBy ?? '—' }}</td>
             <td class="fx-mono cell-date">{{ formatDateTime(job.createdAt) }}</td>
             <td class="fx-mono cell-version">
               {{ job.artifact ? formatBytes(job.artifact.sizeBytes) : '—' }}
@@ -447,6 +462,10 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
           </header>
 
           <dl class="detail-meta">
+            <div>
+              <dt>Requested by</dt>
+              <dd class="fx-mono">{{ selected.requestedBy ?? '—' }}</dd>
+            </div>
             <div>
               <dt>Plan hash</dt>
               <dd class="fx-mono">{{ selected.planHash ?? '—' }}</dd>
@@ -505,13 +524,15 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
             </div>
             <p class="verification-note">
               Re-resolves this job's saved specification against the current packages and reports
-              the plan differences. The preview never changes anything; only an explicit confirmation
-              creates a new job, and the previous artifact always stays available.
+              the plan differences. The preview never changes anything; only an explicit
+              confirmation creates a new job, and the previous artifact always stays available.
             </p>
             <el-button plain :loading="regenerating" @click="previewRegeneration">
               Preview regeneration
             </el-button>
-            <p v-if="regenerateError" class="regenerate-error" role="alert">{{ regenerateError }}</p>
+            <p v-if="regenerateError" class="regenerate-error" role="alert">
+              {{ regenerateError }}
+            </p>
             <template v-if="regeneration">
               <p v-if="regeneration.status === 'blocked'" class="regenerate-note">
                 The new resolution is blocked — the diagnostics below explain why. Confirming would
@@ -524,10 +545,7 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
                 The regeneration resolves to the same plan.
               </p>
               <ul v-else-if="regeneration.diff" class="regenerate-diff">
-                <li
-                  v-if="regeneration.diff.template.kind === 'changed'"
-                  class="fx-mono"
-                >
+                <li v-if="regeneration.diff.template.kind === 'changed'" class="fx-mono">
                   template {{ regeneration.diff.template.leftId }}@{{
                     regeneration.diff.template.leftVersion
                   }}
@@ -551,7 +569,11 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
                   {{ change.leftVersion === null ? '' : change.leftVersion + ' → '
                   }}{{ change.rightVersion ?? '' }}
                 </li>
-                <li v-for="change in regeneration.diff.files" :key="change.kind + change.path" class="fx-mono">
+                <li
+                  v-for="change in regeneration.diff.files"
+                  :key="change.kind + change.path"
+                  class="fx-mono"
+                >
                   file {{ change.kind }} · {{ change.path }}
                 </li>
               </ul>
@@ -669,7 +691,13 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
                   </select>
                 </li>
               </ul>
-              <el-button type="primary" plain :loading="writingProject" :disabled="!writeReady" @click="executeWrite">
+              <el-button
+                type="primary"
+                plain
+                :loading="writingProject"
+                :disabled="!writeReady"
+                @click="executeWrite"
+              >
                 Write project
               </el-button>
             </template>
@@ -678,16 +706,16 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
               {{ writeOutcome.unchanged.length }} · skipped {{ writeOutcome.skipped.length }} ·
               backed up {{ writeOutcome.backedUp.length }} to {{ writeOutcome.directory }}
             </p>
-            <div v-if="writeMode === 'agent' && (writeOutcome || writeDirectory.trim())" class="write-row">
-              <el-button
-                v-if="writeOutcome"
-                plain
-                :loading="openingInIde"
-                @click="openInIde"
-              >
+            <div
+              v-if="writeMode === 'agent' && (writeOutcome || writeDirectory.trim())"
+              class="write-row"
+            >
+              <el-button v-if="writeOutcome" plain :loading="openingInIde" @click="openInIde">
                 Open in IDE
               </el-button>
-              <p v-if="openMessage" class="regenerate-note ok-note" role="status">{{ openMessage }}</p>
+              <p v-if="openMessage" class="regenerate-note ok-note" role="status">
+                {{ openMessage }}
+              </p>
             </div>
           </section>
 
@@ -898,7 +926,8 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
 }
 
 .cell-version,
-.cell-date {
+.cell-date,
+.cell-actor {
   font-size: 11px;
   color: var(--fx-ink-soft);
   white-space: nowrap;
@@ -1270,8 +1299,10 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
 }
 
 @media (max-width: 640px) {
+  .job-table .cell-actor,
   .job-table .cell-date,
-  .job-table thead th:nth-child(4) {
+  .job-table thead th:nth-child(4),
+  .job-table thead th:nth-child(5) {
     display: none;
   }
 }

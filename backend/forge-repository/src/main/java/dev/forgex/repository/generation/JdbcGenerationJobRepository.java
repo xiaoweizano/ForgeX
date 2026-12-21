@@ -27,13 +27,14 @@ public class JdbcGenerationJobRepository implements GenerationJobRepository {
     private static final String COLUMNS =
             "id, status, template_id, template_version, project_group_id, project_artifact_id,"
                     + " spec_json, spec_sha256, plan_snapshot_id, client_request_id, error_code,"
-                    + " error_message, diagnostics_json, report_storage_key, created_at, updated_at";
+                    + " error_message, diagnostics_json, report_storage_key, requested_by, created_at, updated_at";
 
     private static final String INSERT =
             "INSERT INTO generation_job (id, status, template_id, template_version, project_group_id,"
                     + " project_artifact_id, spec_json, spec_sha256, plan_snapshot_id, client_request_id,"
-                    + " error_code, error_message, diagnostics_json, report_storage_key, created_at, updated_at)"
-                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    + " error_code, error_message, diagnostics_json, report_storage_key, requested_by,"
+                    + " created_at, updated_at)"
+                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private final DataSource dataSource;
     private final DatabaseDialect dialect;
@@ -61,8 +62,9 @@ public class JdbcGenerationJobRepository implements GenerationJobRepository {
             setNullableString(statement, 12, record.errorMessage());
             setNullableString(statement, 13, record.diagnosticsJson());
             setNullableString(statement, 14, record.reportStorageKey());
-            JdbcTimestamps.set(statement, 15, record.createdAt(), dialect);
-            JdbcTimestamps.set(statement, 16, record.updatedAt(), dialect);
+            setNullableString(statement, 15, record.requestedBy());
+            JdbcTimestamps.set(statement, 16, record.createdAt(), dialect);
+            JdbcTimestamps.set(statement, 17, record.updatedAt(), dialect);
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new ForgeXException(ApiErrorCode.DATABASE_UNAVAILABLE, "Generation job insert failed.", e);
@@ -83,12 +85,16 @@ public class JdbcGenerationJobRepository implements GenerationJobRepository {
     }
 
     @Override
-    public Page<GenerationJobRecord> list(PageRequest request, GenerationJobStatus status, String q) {
+    public Page<GenerationJobRecord> list(PageRequest request, GenerationJobStatus status, String q, String actor) {
         StringBuilder where = new StringBuilder("1=1");
         List<Object> params = new ArrayList<>();
         if (status != null) {
             where.append(" AND status = ?");
             params.add(status.name());
+        }
+        if (actor != null && !actor.isBlank()) {
+            where.append(" AND requested_by = ?");
+            params.add(actor.strip());
         }
         if (q != null && !q.isBlank()) {
             // LOWER() keeps the filter case-insensitive on both SQLite and PostgreSQL.
@@ -257,6 +263,7 @@ public class JdbcGenerationJobRepository implements GenerationJobRepository {
                 resultSet.getString("error_message"),
                 resultSet.getString("diagnostics_json"),
                 resultSet.getString("report_storage_key"),
+                resultSet.getString("requested_by"),
                 JdbcTimestamps.get(resultSet, "created_at", dialect),
                 JdbcTimestamps.get(resultSet, "updated_at", dialect));
     }

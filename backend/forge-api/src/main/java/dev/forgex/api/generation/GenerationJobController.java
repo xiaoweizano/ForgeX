@@ -94,6 +94,7 @@ public class GenerationJobController {
             ArtifactDto artifact,
             boolean previewAvailable,
             boolean reportAvailable,
+            String requestedBy,
             String createdAt,
             String updatedAt) {}
 
@@ -144,6 +145,7 @@ public class GenerationJobController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String actor,
             HttpServletRequest request) {
         dev.forgex.core.generation.GenerationJobStatus statusFilter = null;
         if (status != null) {
@@ -153,7 +155,7 @@ public class GenerationJobController {
                 throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "Unsupported status filter value.");
             }
         }
-        Page<GenerationJobRecord> result = jobService.list(pageRequest(page, size), statusFilter, q);
+        Page<GenerationJobRecord> result = jobService.list(pageRequest(page, size), statusFilter, q, actor);
         List<JobDto> items = result.items().stream().map(this::toListDto).toList();
         return ApiEnvelope.ok(
                 new JobPageDto(
@@ -326,6 +328,7 @@ public class GenerationJobController {
                                 artifact.expiresAt().toString()),
                 job.planSnapshotId() != null,
                 job.reportStorageKey() != null,
+                job.requestedBy(),
                 job.createdAt().toString(),
                 job.updatedAt().toString());
     }

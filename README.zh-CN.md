@@ -70,6 +70,7 @@ Spring Initializr。
 | Sprint 46 — 共享 profile | **已实现。** V006 给 `project_profile` 加 `shared` 列；member 可见自己的 + 共享的 profile（管理员全部），通过 `POST /projects/{id}/share` 与 `/clone` 分享/克隆（克隆名自动加后缀），编辑/删除仍仅限所有者；草稿列表加 Share/Unshare、Clone 与 shared 标签。 |
 | Sprint 47 — 组织级兼容基线 | **已实现。** 管理员专属 `GET/PUT /api/v1/settings/catalog-overrides` 可把目录内 artifact 固定到其他精确版本（存于 `platform_setting`，审计）；Resolver 每次解析对活动目录应用覆盖（未知 key 忽略；PUT 时未知 key/非精确版本 400）。 |
 | Sprint 48 — 包发布审批 | **已实现。** 成员可通过导入端点提交包（到达时 DISABLED + UNTRUSTED）；管理员通过 `GET /api/v1/packages/review/pending` 与 `POST .../approve`（启用）/`.../reject`（tombstone）审批，均审计；生命周期操作仍仅管理员；导入控制器现记录认证提交者而非 `local-operator`。 |
+| Sprint 49 — 团队生成历史 | **已实现。** V007 给 `generation_job` 加 `requested_by`；创建/重新生成记录操作账户，所有任务 DTO 返回 `requestedBy`；`GET /api/v1/generations` 支持 `actor` 精确过滤，历史页展示 Requested by 列与成员过滤框。 |
 | 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0 与 v1.7.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

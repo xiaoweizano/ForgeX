@@ -154,6 +154,7 @@ class BuildVerificationServiceTest {
                 null,
                 null,
                 null,
+                null,
                 NOW,
                 NOW);
     }
@@ -195,7 +196,7 @@ class BuildVerificationServiceTest {
 
         @Override
         public dev.forgex.core.shared.Page<GenerationJobRecord> list(
-                dev.forgex.core.shared.PageRequest request, GenerationJobStatus status, String q) {
+                dev.forgex.core.shared.PageRequest request, GenerationJobStatus status, String q, String actor) {
             throw new UnsupportedOperationException();
         }
 

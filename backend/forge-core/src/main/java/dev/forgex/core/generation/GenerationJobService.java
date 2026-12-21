@@ -110,6 +110,7 @@ public class GenerationJobService {
                 null,
                 null,
                 null,
+                actor,
                 now,
                 now);
         jobRepository.insert(job);
@@ -233,10 +234,10 @@ public class GenerationJobService {
         }
     }
 
-    /** History list with an optional status filter and free-text search (V1.2). */
+    /** History list with optional status, requesting-account and free-text filters (V1.2, V2.0). */
     public dev.forgex.core.shared.Page<GenerationJobRecord> list(
-            dev.forgex.core.shared.PageRequest request, GenerationJobStatus status, String q) {
-        return jobRepository.list(request, status, q);
+            dev.forgex.core.shared.PageRequest request, GenerationJobStatus status, String q, String actor) {
+        return jobRepository.list(request, status, q, actor);
     }
 
     /** Preview derived from the immutable plan snapshot plus the generated artifact contents. */

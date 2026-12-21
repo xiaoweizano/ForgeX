@@ -48,6 +48,8 @@ export interface GenerationFilters {
   status?: GenerationJobStatus | ''
   /** Free-text search over artifactId, groupId, template id and client request id. */
   q?: string
+  /** Exact account filter for team history (e.g. the signed-in member). */
+  actor?: string
 }
 
 export function listGenerations(filters: GenerationFilters = {}): Promise<Page<GenerationJob>> {
@@ -63,6 +65,9 @@ export function listGenerations(filters: GenerationFilters = {}): Promise<Page<G
   }
   if (filters.q) {
     search.set('q', filters.q)
+  }
+  if (filters.actor) {
+    search.set('actor', filters.actor)
   }
   const query = search.toString()
   return apiRequest<Page<GenerationJob>>(`/api/v1/generations${query ? `?${query}` : ''}`)
@@ -104,21 +109,18 @@ export function regenerateGeneration(
   confirmed: boolean,
   clientRequestId?: string,
 ): Promise<RegenerateResult> {
-  return apiRequest<RegenerateResult>(
-    `/api/v1/generations/${encodeURIComponent(id)}/regenerate`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ confirmed, clientRequestId }),
-    },
-  )
+  return apiRequest<RegenerateResult>(`/api/v1/generations/${encodeURIComponent(id)}/regenerate`, {
+    method: 'POST',
+    body: JSON.stringify({ confirmed, clientRequestId }),
+  })
 }
 
 /** Preflight a local-directory write (local runtime mode): reports conflicts, writes nothing. */
 export function previewDirectoryWrite(id: string, directory: string): Promise<WritePreview> {
-  return apiRequest<WritePreview>(
-    `/api/v1/generations/${encodeURIComponent(id)}/write/preview`,
-    { method: 'POST', body: JSON.stringify({ directory }) },
-  )
+  return apiRequest<WritePreview>(`/api/v1/generations/${encodeURIComponent(id)}/write/preview`, {
+    method: 'POST',
+    body: JSON.stringify({ directory }),
+  })
 }
 
 /**

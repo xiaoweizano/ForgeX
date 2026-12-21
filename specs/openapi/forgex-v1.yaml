@@ -615,6 +615,16 @@ paths:
           schema:
             type: string
             enum: [CREATED, VALIDATING, RESOLVING, PLANNED, RENDERING, PACKAGING, COMPLETED, BLOCKED, FAILED, CANCELLED]
+        - name: q
+          in: query
+          description: Case-insensitive match over artifactId, groupId, template id and client request id.
+          schema:
+            type: string
+        - name: actor
+          in: query
+          description: Exact requesting account (team generation history, V2.0); blank is ignored.
+          schema:
+            type: string
       responses:
         '200':
           description: Generation page
@@ -1909,6 +1919,10 @@ components:
           type: boolean
         reportAvailable:
           type: boolean
+        requestedBy:
+          type: string
+          nullable: true
+          description: Account that requested the job (local-operator in local mode).
         createdAt:
           type: string
           format: date-time

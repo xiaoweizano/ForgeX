@@ -8,7 +8,7 @@ This document is a starting contract. Final DTOs, schema migrations and OpenAPI 
 - `TemplatePackage`: template identity, version, status, trust and storage location.
 - `ProviderPackage`: provider identity, version, status, trust and storage location.
 - `CapabilityDefinition`: capability metadata and schema version.
-- `GenerationJob`: requested generation, status and timestamps.
+- `GenerationJob`: requested generation, requesting account (team history), status and timestamps.
 - `GenerationPlanSnapshot`: immutable resolved plan.
 - `GenerationArtifact`: ZIP metadata, checksum and storage key.
 - `BuildVerification`: build command profile, status, duration and sanitized logs.
@@ -56,6 +56,7 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 ### Generation
 - `POST /api/v1/generations/resolve`
 - `POST /api/v1/generations`
+- `GET /api/v1/generations` (paged team history; `status`, `q`, `actor` filters)
 - `GET /api/v1/generations/{id}`
 - `GET /api/v1/generations/{id}/preview`
 - `GET /api/v1/generations/{id}/download`

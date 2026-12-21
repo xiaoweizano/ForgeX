@@ -92,6 +92,8 @@ export interface GenerationJob {
   artifact: GenerationArtifact | null
   previewAvailable: boolean
   reportAvailable: boolean
+  /** Account that requested the job (team history); `local-operator` in local mode. */
+  requestedBy: string | null
   createdAt: string
   updatedAt: string
 }

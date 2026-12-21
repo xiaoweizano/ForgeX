@@ -17,10 +17,11 @@ public interface GenerationJobRepository {
     Optional<GenerationJobRecord> findByClientRequestId(String clientRequestId);
 
     /**
-     * History list filtered by status and a free-text query matching (case-insensitively) the
-     * artifactId, groupId, template id or client request id; {@code q} is ignored when blank.
+     * History list filtered by status, the requesting account (exact match) and a free-text query
+     * matching (case-insensitively) the artifactId, groupId, template id or client request id;
+     * blank filters are ignored.
      */
-    Page<GenerationJobRecord> list(PageRequest request, GenerationJobStatus status, String q);
+    Page<GenerationJobRecord> list(PageRequest request, GenerationJobStatus status, String q, String actor);
 
     /** Immutable fields after insert are updated exclusively through these transition methods. */
     void markStatus(String id, GenerationJobStatus status, Instant at);

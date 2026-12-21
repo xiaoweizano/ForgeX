@@ -68,6 +68,7 @@ class GenerationWorkflowTest {
                         .value(org.hamcrest.Matchers.matchesPattern("^[a-f0-9]{64}$")))
                 .andExpect(jsonPath("$.data.previewAvailable").value(true))
                 .andExpect(jsonPath("$.data.reportAvailable").value(true))
+                .andExpect(jsonPath("$.data.requestedBy").value("local-operator"))
                 .andReturn();
 
         JsonNode job = objectMapper

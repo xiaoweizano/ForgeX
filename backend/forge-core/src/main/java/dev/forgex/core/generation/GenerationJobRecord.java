@@ -19,6 +19,7 @@ public record GenerationJobRecord(
         String errorMessage,
         String diagnosticsJson,
         String reportStorageKey,
+        String requestedBy,
         Instant createdAt,
         Instant updatedAt) {
 

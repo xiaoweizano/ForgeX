@@ -3,7 +3,39 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 48: Package Publishing Review (V2.0)
+## Unreleased — Sprint 49: Team Generation History (V2.0)
+
+### Backend — jobs record the requesting account
+
+- Migration V007 (both dialects) adds `generation_job.requested_by` with an index; jobs created
+  before this sprint keep NULL (surfaced as "—").
+- `GenerationJobRecord` carries `requestedBy`; job creation and regeneration store the acting
+  account (the authenticated user in server mode, `local-operator` locally) — the same actor that
+  audit events already record.
+- `GET /api/v1/generations` gains an exact `actor` filter (blank is ignored); the job DTO and the
+  create/detail responses expose `requestedBy`, so the team-wide history shows who requested each
+  job.
+
+### Frontend — team history
+
+- The history page adds a Requested by column, a matching detail entry and a member filter input
+  (sent as `actor` alongside the existing status and free-text filters).
+
+### Tests
+
+- `TeamGenerationHistoryApiIntegrationTest` (server mode): a member and the administrator generate
+  projects; both jobs carry the correct requester in the team-wide list, `actor` narrows the
+  history to a single member, unknown accounts match nothing and blank filters are ignored.
+- `GenerationWorkflowTest` asserts local mode labels jobs `local-operator`; the migration source
+  test covers V007.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 290 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 103, repository 26, storage 7, api 12, app 102, cli 19, agent 9, contract 12).
+- **Frontend: vitest 91 tests green; `vue-tsc` build and ESLint clean.**
+
+## Sprint 48: Package Publishing Review (V2.0)
 
 ### Backend — members submit, administrators review
 
