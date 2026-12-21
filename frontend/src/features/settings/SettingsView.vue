@@ -9,6 +9,7 @@ import CompatibilityMatrixPanel from '@/components/CompatibilityMatrixPanel.vue'
 import DependencyMirrorPanel from '@/components/DependencyMirrorPanel.vue'
 import OrganizationTemplatePanel from '@/components/OrganizationTemplatePanel.vue'
 import OidcSettingsPanel from '@/components/OidcSettingsPanel.vue'
+import CuratedPackagesPanel from '@/components/CuratedPackagesPanel.vue'
 import { useSystemStore } from '@/stores/system'
 import { formatBytes, formatDateTime, formatNumber, formatUptime, percentOf } from '@/utils/format'
 
@@ -198,6 +199,8 @@ function refresh(): void {
     <OrganizationTemplatePanel />
 
     <OidcSettingsPanel />
+
+    <CuratedPackagesPanel />
 
     <SectionCard
       title="Storage diagnostics"

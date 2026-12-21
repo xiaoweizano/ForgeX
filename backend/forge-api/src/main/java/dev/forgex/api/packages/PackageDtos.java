@@ -32,7 +32,8 @@ public final class PackageDtos {
             String trustLevel,
             int installedVersions,
             boolean updateAvailable,
-            PackageMetadataDto metadata) {}
+            PackageMetadataDto metadata,
+            boolean curated) {}
 
     public record ProviderSummaryDto(
             String id,
@@ -45,7 +46,8 @@ public final class PackageDtos {
             String trustLevel,
             int installedVersions,
             boolean updateAvailable,
-            PackageMetadataDto metadata) {}
+            PackageMetadataDto metadata,
+            boolean curated) {}
 
     public record PackageVersionDto(
             String instanceId,

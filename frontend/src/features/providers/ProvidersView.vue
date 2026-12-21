@@ -32,6 +32,7 @@ const capability = ref('')
 const q = ref('')
 const publisher = ref('')
 const license = ref('')
+const curatedOnly = ref<'' | 'true' | 'false'>('')
 const versionsTarget = ref<{ id: string; name: string } | null>(null)
 const catalogRefresh = ref(0)
 
@@ -51,6 +52,7 @@ async function load(): Promise<void> {
     q: q.value || undefined,
     publisher: publisher.value.trim() || undefined,
     license: license.value.trim() || undefined,
+    curated: curatedOnly.value === '' ? undefined : curatedOnly.value === 'true',
   }
   try {
     data.value = await listProviders(filters)
@@ -77,7 +79,7 @@ function onVersionsChanged(): void {
 }
 
 onMounted(load)
-watch([page, category, capability, publisher, license], load)
+watch([page, category, capability, publisher, license, curatedOnly], load)
 
 const totalPages = computed(() => data.value?.page.totalPages ?? 0)
 const totalItems = computed(() => data.value?.page.totalItems ?? 0)
@@ -155,6 +157,11 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
           aria-label="Filter by license"
           @keydown.enter="search"
         />
+        <select v-model="curatedOnly" class="filter-select" aria-label="Filter by curation">
+          <option value="">All packages</option>
+          <option value="true">Curated only</option>
+          <option value="false">Not curated</option>
+        </select>
         <el-button type="primary" plain @click="search">Search</el-button>
       </div>
       <p class="filter-note">
@@ -176,6 +183,7 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
         :installed-versions="provider.installedVersions"
         :update-available="provider.updateAvailable"
         :metadata="provider.metadata"
+        :curated="provider.curated"
         @show-versions="versionsTarget = { id: provider.id, name: provider.name }"
       >
         <template #footer>

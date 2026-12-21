@@ -153,3 +153,20 @@ function requestAction(
     body: JSON.stringify({ version } satisfies PackageActionRequest),
   })
 }
+
+/** Curated (featured) packages (V2.2): administrator-marked package ids promoted in the catalog. */
+export interface CuratedPackages {
+  providers: string[]
+  templates: string[]
+}
+
+export function getCuratedPackages(): Promise<CuratedPackages> {
+  return apiRequest<CuratedPackages>('/api/v1/settings/curated-packages')
+}
+
+export function updateCuratedPackages(curated: CuratedPackages): Promise<CuratedPackages> {
+  return apiRequest<CuratedPackages>('/api/v1/settings/curated-packages', {
+    method: 'PUT',
+    body: JSON.stringify(curated),
+  })
+}

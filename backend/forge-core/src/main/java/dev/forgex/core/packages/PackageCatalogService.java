@@ -26,11 +26,21 @@ public class PackageCatalogService {
 
     private final ProviderPackageRepository providerRepository;
     private final TemplatePackageRepository templateRepository;
+    /** Curated (featured) package ids (V2.2); empty unless an administrator curates packages. */
+    private final java.util.function.Supplier<CuratedPackages> curated;
 
     public PackageCatalogService(
             ProviderPackageRepository providerPackageRepository, TemplatePackageRepository templatePackageRepository) {
+        this(providerPackageRepository, templatePackageRepository, CuratedPackages::disabled);
+    }
+
+    public PackageCatalogService(
+            ProviderPackageRepository providerPackageRepository,
+            TemplatePackageRepository templatePackageRepository,
+            java.util.function.Supplier<CuratedPackages> curated) {
         this.providerRepository = providerPackageRepository;
         this.templateRepository = templatePackageRepository;
+        this.curated = curated == null ? CuratedPackages::disabled : curated;
     }
 
     /** Who is reading the catalog: local mode and administrators see the whole catalog (V2.0). */
@@ -80,11 +90,30 @@ public class PackageCatalogService {
             String publisher,
             String license,
             CatalogViewer viewer) {
+        return listTemplates(request, projectKind, buildSystem, q, publisher, license, null, viewer);
+    }
+
+    /**
+     * Template catalog with discovery filters plus the V2.2 curated filter: {@code curatedOnly}
+     * (true = only curated, false = only uncurated, null = all). Curated packages sort first.
+     */
+    public Page<TemplateSummary> listTemplates(
+            PageRequest request,
+            String projectKind,
+            String buildSystem,
+            String q,
+            String publisher,
+            String license,
+            Boolean curatedOnly,
+            CatalogViewer viewer) {
+        CuratedPackages curation = curated.get();
         List<TemplateSummary> all = allTemplateIds(projectKind, buildSystem, q).stream()
                 .map(id -> visibleTemplateVersions(id, viewer))
-                .map(PackageCatalogService::toTemplateSummary)
+                .map(versions -> toTemplateSummary(versions, curation))
                 .flatMap(Optional::stream)
                 .filter(summary -> matchesMetadata(summary.metadata(), publisher, license))
+                .filter(summary -> curatedOnly == null || summary.curated() == curatedOnly)
+                .sorted(TEMPLATE_CURATED_FIRST)
                 .toList();
         return pageOf(all, request);
     }
@@ -103,14 +132,39 @@ public class PackageCatalogService {
             String publisher,
             String license,
             CatalogViewer viewer) {
+        return listProviders(request, category, capability, q, publisher, license, null, viewer);
+    }
+
+    /** Provider catalog with discovery filters plus the V2.2 curated filter; curated sort first. */
+    public Page<ProviderSummary> listProviders(
+            PageRequest request,
+            String category,
+            String capability,
+            String q,
+            String publisher,
+            String license,
+            Boolean curatedOnly,
+            CatalogViewer viewer) {
+        CuratedPackages curation = curated.get();
         List<ProviderSummary> all = allProviderIds(category, capability, q).stream()
                 .map(id -> visibleProviderVersions(id, viewer))
-                .map(PackageCatalogService::toProviderSummary)
+                .map(versions -> toProviderSummary(versions, curation))
                 .flatMap(Optional::stream)
                 .filter(summary -> matchesMetadata(summary.metadata(), publisher, license))
+                .filter(summary -> curatedOnly == null || summary.curated() == curatedOnly)
+                .sorted(PROVIDER_CURATED_FIRST)
                 .toList();
         return pageOf(all, request);
     }
+
+    /** Curated packages first; ties keep package id order for deterministic paging. */
+    private static final Comparator<TemplateSummary> TEMPLATE_CURATED_FIRST = Comparator.comparing(
+                    (TemplateSummary summary) -> !summary.curated())
+            .thenComparing(TemplateSummary::packageId);
+
+    private static final Comparator<ProviderSummary> PROVIDER_CURATED_FIRST = Comparator.comparing(
+                    (ProviderSummary summary) -> !summary.curated())
+            .thenComparing(ProviderSummary::packageId);
 
     private List<String> allTemplateIds(String projectKind, String buildSystem, String q) {
         List<String> ids = new ArrayList<>();
@@ -225,7 +279,8 @@ public class PackageCatalogService {
                 .toList();
     }
 
-    private static Optional<TemplateSummary> toTemplateSummary(List<TemplatePackageRecord> versions) {
+    private static Optional<TemplateSummary> toTemplateSummary(
+            List<TemplatePackageRecord> versions, CuratedPackages curation) {
         if (versions.isEmpty()) {
             return Optional.empty();
         }
@@ -242,10 +297,12 @@ public class PackageCatalogService {
                 record.trustLevel(),
                 versions.size(),
                 updateAvailable(versions, record),
-                PackageMetadata.from(record)));
+                PackageMetadata.from(record),
+                curation.isCurated(PackageType.TEMPLATE, record.packageId())));
     }
 
-    private static Optional<ProviderSummary> toProviderSummary(List<ProviderPackageRecord> versions) {
+    private static Optional<ProviderSummary> toProviderSummary(
+            List<ProviderPackageRecord> versions, CuratedPackages curation) {
         if (versions.isEmpty()) {
             return Optional.empty();
         }
@@ -261,7 +318,8 @@ public class PackageCatalogService {
                 record.trustLevel(),
                 versions.size(),
                 updateAvailable(versions, record),
-                PackageMetadata.from(record)));
+                PackageMetadata.from(record),
+                curation.isCurated(PackageType.PROVIDER, record.packageId())));
     }
 
     /** The version in effect: the enabled one when present, otherwise the latest version. */

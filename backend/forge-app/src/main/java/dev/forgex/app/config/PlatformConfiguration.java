@@ -319,8 +319,12 @@ public class PlatformConfiguration {
     @Bean
     public dev.forgex.core.packages.PackageCatalogService packageCatalogService(
             dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
-            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository) {
-        return new dev.forgex.core.packages.PackageCatalogService(providerPackageRepository, templatePackageRepository);
+            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository) {
+        return new dev.forgex.core.packages.PackageCatalogService(
+                providerPackageRepository,
+                templatePackageRepository,
+                () -> dev.forgex.core.packages.CuratedPackages.parse(platformSettingRepository.findAll()));
     }
 
     @Bean

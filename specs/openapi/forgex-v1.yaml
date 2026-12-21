@@ -781,6 +781,43 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/settings/curated-packages:
+    get:
+      tags: [Settings]
+      operationId: getCuratedPackages
+      summary: Read the curated (featured) package list
+      responses:
+        '200':
+          description: Curated package ids
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuratedPackagesEnvelope'
+    put:
+      tags: [Settings]
+      operationId: updateCuratedPackages
+      summary: Replace the curated (featured) package list (administrator only)
+      description: Each package id must be installed; an empty list clears curation for that package type.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CuratedPackages'
+      responses:
+        '200':
+          description: Stored curated package ids
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuratedPackagesEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -839,6 +876,11 @@ paths:
           schema:
             type: string
             maxLength: 64
+        - name: curated
+          in: query
+          description: 'Curated filter (V2.2): true = featured only, false = non-featured only.'
+          schema:
+            type: boolean
       responses:
         '200':
           description: Template page
@@ -903,6 +945,11 @@ paths:
           schema:
             type: string
             maxLength: 64
+        - name: curated
+          in: query
+          description: 'Curated filter (V2.2): true = featured only, false = non-featured only.'
+          schema:
+            type: boolean
       responses:
         '200':
           description: Provider page
@@ -2958,7 +3005,31 @@ components:
           description: Non-tombstoned installed versions of this package id.
         updateAvailable:
           type: boolean
+        curated:
+          type: boolean
+          description: Curated (featured) by an administrator (V2.2).
           description: A newer valid, not-yet-enabled version is installed.
+
+    CuratedPackages:
+      type: object
+      required: [providers, templates]
+      properties:
+        providers:
+          type: array
+          items:
+            type: string
+        templates:
+          type: array
+          items:
+            type: string
+
+    CuratedPackagesEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/CuratedPackages'
 
     PackageMetadata:
       type: object
@@ -3084,6 +3155,9 @@ components:
           description: Non-tombstoned installed versions of this package id.
         updateAvailable:
           type: boolean
+        curated:
+          type: boolean
+          description: Curated (featured) by an administrator (V2.2).
           description: A newer valid, not-yet-enabled version is installed.
 
     ProviderVersion:

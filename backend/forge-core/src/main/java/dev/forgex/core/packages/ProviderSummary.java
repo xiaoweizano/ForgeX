@@ -19,7 +19,8 @@ public record ProviderSummary(
         TrustLevel trustLevel,
         int installedVersions,
         boolean updateAvailable,
-        PackageMetadata metadata) {
+        PackageMetadata metadata,
+        boolean curated) {
 
     public ProviderSummary {
         capabilities = List.copyOf(capabilities);

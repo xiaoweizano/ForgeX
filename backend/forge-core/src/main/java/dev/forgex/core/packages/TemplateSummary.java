@@ -20,7 +20,8 @@ public record TemplateSummary(
         TrustLevel trustLevel,
         int installedVersions,
         boolean updateAvailable,
-        PackageMetadata metadata) {
+        PackageMetadata metadata,
+        boolean curated) {
 
     public TemplateSummary {
         buildSystems = List.copyOf(buildSystems);

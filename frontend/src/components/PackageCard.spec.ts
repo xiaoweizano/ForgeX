@@ -75,3 +75,13 @@ describe('PackageCard metadata', () => {
     expect(text).toContain('Use the v2 provider.')
   })
 })
+
+describe('PackageCard curation', () => {
+  it('shows the Curated badge only for curated packages', () => {
+    const curated = mount(PackageCard, { props: { ...base, curated: true } })
+    const plain = mount(PackageCard, { props: { ...base, curated: false } })
+
+    expect(curated.text()).toContain('Curated')
+    expect(plain.text()).not.toContain('Curated')
+  })
+})

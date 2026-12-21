@@ -13,6 +13,7 @@ const props = defineProps<{
   installedVersions?: number
   updateAvailable?: boolean
   metadata?: PackageMetadata | null
+  curated?: boolean
 }>()
 
 const emit = defineEmits<{ 'show-versions': [] }>()
@@ -58,6 +59,7 @@ const trustLabel = computed(() =>
     <div class="card-topline">
       <h3>{{ title }}</h3>
       <span class="topline-badges">
+        <StatusBadge v-if="curated" tone="success" label="Curated" />
         <StatusBadge v-if="deprecated" tone="danger" :label="deprecationLabel" />
         <StatusBadge v-if="updateAvailable" tone="warning" label="Update available" />
         <StatusBadge :tone="trustTone" :label="trustLabel" />

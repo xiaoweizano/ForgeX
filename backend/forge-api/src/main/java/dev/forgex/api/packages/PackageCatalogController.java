@@ -74,13 +74,14 @@ public class PackageCatalogController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String publisher,
             @RequestParam(required = false) String license,
+            @RequestParam(required = false) Boolean curated,
             HttpServletRequest request) {
         validateChoice("projectKind", projectKind, PROJECT_KINDS);
         validateChoice("buildSystem", buildSystem, BUILD_SYSTEMS);
         validateMetadataFilter(publisher, license);
         PageRequest pageRequest = pageRequest(page, size);
         Page<dev.forgex.core.packages.TemplateSummary> result = catalogService.listTemplates(
-                pageRequest, projectKind, buildSystem, q, publisher, license, viewer(request));
+                pageRequest, projectKind, buildSystem, q, publisher, license, curated, viewer(request));
         List<PackageDtos.TemplateSummaryDto> items =
                 result.items().stream().map(mapper::toDto).toList();
         return ApiEnvelope.ok(
@@ -110,6 +111,7 @@ public class PackageCatalogController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String publisher,
             @RequestParam(required = false) String license,
+            @RequestParam(required = false) Boolean curated,
             HttpServletRequest request) {
         validateChoice("category", category, CATEGORIES);
         if (capability != null && !CAPABILITY_PATTERN.matcher(capability).matches()) {
@@ -117,8 +119,8 @@ public class PackageCatalogController {
         }
         validateMetadataFilter(publisher, license);
         PageRequest pageRequest = pageRequest(page, size);
-        Page<dev.forgex.core.packages.ProviderSummary> result =
-                catalogService.listProviders(pageRequest, category, capability, q, publisher, license, viewer(request));
+        Page<dev.forgex.core.packages.ProviderSummary> result = catalogService.listProviders(
+                pageRequest, category, capability, q, publisher, license, curated, viewer(request));
         List<PackageDtos.ProviderSummaryDto> items =
                 result.items().stream().map(mapper::toDto).toList();
         return ApiEnvelope.ok(

@@ -17,6 +17,8 @@ export interface TemplateFilters {
   /** Discovery filters (V2.2): manifest publisher id and license identifier. */
   publisher?: string
   license?: string
+  /** Curated filter (V2.2): true = featured only, false = non-featured only. */
+  curated?: boolean
 }
 
 export interface ProviderFilters {
@@ -28,6 +30,8 @@ export interface ProviderFilters {
   /** Discovery filters (V2.2): manifest publisher id and license identifier. */
   publisher?: string
   license?: string
+  /** Curated filter (V2.2): true = featured only, false = non-featured only. */
+  curated?: boolean
 }
 
 export interface CapabilityFilters {
@@ -99,7 +103,7 @@ export function getCompatibility(): Promise<CompatibilityCatalog> {
 
 export function withQuery(
   path: string,
-  params: Record<string, string | number | undefined>,
+  params: Record<string, string | number | boolean | undefined>,
 ): string {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {

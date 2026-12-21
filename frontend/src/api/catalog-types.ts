@@ -37,6 +37,8 @@ export interface TemplateSummary {
   installedVersions: number
   /** A newer valid, not-yet-enabled version is installed. */
   updateAvailable: boolean
+  /** Curated (featured) by an administrator (V2.2). */
+  curated?: boolean
   metadata?: PackageMetadata | null
 }
 
@@ -53,6 +55,8 @@ export interface ProviderSummary {
   installedVersions: number
   /** A newer valid, not-yet-enabled version is installed. */
   updateAvailable: boolean
+  /** Curated (featured) by an administrator (V2.2). */
+  curated?: boolean
   metadata?: PackageMetadata | null
 }
 

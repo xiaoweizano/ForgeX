@@ -130,7 +130,8 @@ public class PackageDtoMapper {
                 summary.trustLevel().name(),
                 summary.installedVersions(),
                 summary.updateAvailable(),
-                toDto(summary.metadata()));
+                toDto(summary.metadata()),
+                summary.curated());
     }
 
     public PackageDtos.ProviderSummaryDto toDto(ProviderSummary summary) {
@@ -145,7 +146,8 @@ public class PackageDtoMapper {
                 summary.trustLevel().name(),
                 summary.installedVersions(),
                 summary.updateAvailable(),
-                toDto(summary.metadata()));
+                toDto(summary.metadata()),
+                summary.curated());
     }
 
     private static PackageDtos.PackageMetadataDto toDto(PackageMetadata metadata) {

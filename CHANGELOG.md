@@ -3,6 +3,41 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 64: Curated Official Packages (V2.2)
+
+### Backend — curated (featured) packages
+
+- New `CuratedPackages` (core): administrator-marked package ids stored as
+  `curated.package.provider.<id>` / `curated.package.template.<id>` platform settings (value
+  `true`); empty means nothing curated.
+- New endpoints `GET/PUT /api/v1/settings/curated-packages` (members read, administrators write;
+  audited `settings.curated-packages`; every package id must be installed; empty lists clear
+  curation for that type).
+- Catalog summaries (template and provider) carry `curated`; curated packages sort first
+  (ties keep package-id order for deterministic paging) and `GET /api/v1/templates|providers`
+  accept a `curated=true|false` filter alongside the publisher/license filters.
+
+### Frontend — curation UI
+
+- Package cards show a **Curated** badge; the Templates and Providers pages add a curation filter
+  select; the Settings page gains an administrator **Curated packages** panel with provider and
+  template id lists.
+
+### Tests
+
+- `CuratedPackagesTest` (core): setting parsing, curated flag and curated-first ordering, the
+  curated filter.
+- `CuratedPackageApiIntegrationTest` (server mode): member read-only and 403 on write, admin
+  PUT/GET, invalid/unknown ids 400, catalog `curated` flag and filter for providers and
+  templates, audit event, clearing restores plain ordering.
+- `CuratedPackagesPanel.spec.ts` and `PackageCard.spec.ts` curation badge.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 368 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 157, repository 26, storage 7, api 22, app 116, cli 19, agent 9, contract 12).
+- **Frontend: vitest 160 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 63: Publisher Profiles (V2.2)
 
 ### Backend — publisher directory

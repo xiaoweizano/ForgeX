@@ -411,6 +411,18 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - **Profiles never grant trust.** A profile is descriptive identity metadata; it does not
   register signing keys or affect trust levels (ADR-014, ADR-033).
 
+## ADR-041: Curated official packages (V2.2)
+**Status:** Accepted — implemented in Sprint 64  
+- **Curation is an administrator list.** Installed package ids marked curated live in
+  `curated.package.provider.<id>` / `curated.package.template.<id>` settings; `PUT
+  /api/v1/settings/curated-packages` replaces the list (ids must be installed, audited
+  `settings.curated-packages`). Members read the list and the resulting catalog state.
+- **Promotion in the catalog.** Summaries carry `curated`; curated packages sort first within the
+  catalog listing (ties keep package-id order so paging stays deterministic), and the catalog
+  endpoints accept a `curated=true|false` filter next to publisher/license.
+- **Advisory, not trust.** Curation is a discovery signal only — it does not change trust levels
+  or bypass the resolver/policy checks.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |
