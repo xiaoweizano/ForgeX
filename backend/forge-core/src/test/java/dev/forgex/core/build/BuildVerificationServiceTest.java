@@ -303,5 +303,10 @@ class BuildVerificationServiceTest {
                 dev.forgex.core.shared.PageRequest request, String q, String eventType, String actor) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public int deleteOlderThan(java.time.Instant cutoff) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

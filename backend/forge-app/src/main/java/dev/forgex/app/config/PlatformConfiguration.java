@@ -230,6 +230,16 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.audit.AuditRetentionService auditRetentionService(
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.audit.AuditRetentionService(
+                auditEventRepository, platformSettingRepository, idGenerator, clock);
+    }
+
+    @Bean
     public dev.forgex.core.stacks.GoldenPathService goldenPathService(
             dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
             dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,

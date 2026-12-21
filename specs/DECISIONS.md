@@ -273,6 +273,20 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   administrator-only (filter matrix + controller check) and audited as `golden-path.save` /
   `golden-path.delete`.
 
+## ADR-032: Audit retention (V2.1)
+**Status:** Accepted — implemented in Sprint 55  
+- **Configurable window, keep-forever default.** `audit.retention-days` (1–3650) enables purging
+  of events older than the window; absent means events are kept forever (the V1 default of
+  ADR-018). Administrators set or clear it via `PUT /api/v1/settings/audit-retention`; members may
+  read the policy.
+- **One sanctioned deletion path.** `AuditEventRepository.deleteOlderThan(cutoff)` is the only
+  way events are removed; the audit log remains append-only otherwise. A manual purge
+  (`POST /api/v1/settings/audit-retention/run`) always records `audit.retention.purge`; the hourly
+  scheduled sweeper records it only when events were removed. Configuration changes are audited
+  as `settings.audit-retention`.
+- **Export before purge.** Export (Sprint 45) remains the way to retain evidence beyond the
+  window; the purge never touches events at or after the cutoff.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

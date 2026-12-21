@@ -90,6 +90,18 @@ public class JdbcAuditEventRepository implements AuditEventRepository {
         return Page.of(items, request, total);
     }
 
+    @Override
+    public int deleteOlderThan(java.time.Instant cutoff) {
+        String sql = "DELETE FROM audit_event WHERE occurred_at < ?";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            JdbcTimestamps.set(statement, 1, cutoff, dialect);
+            return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new ForgeXException(ApiErrorCode.DATABASE_UNAVAILABLE, "Audit retention purge failed.", e);
+        }
+    }
+
     private AuditEvent mapRow(ResultSet resultSet) throws SQLException {
         return new AuditEvent(
                 resultSet.getString("id"),

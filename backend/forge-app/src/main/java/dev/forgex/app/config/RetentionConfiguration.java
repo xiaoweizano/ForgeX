@@ -1,5 +1,6 @@
 package dev.forgex.app.config;
 
+import dev.forgex.core.audit.AuditRetentionService;
 import dev.forgex.core.generation.ArtifactRetentionCleaner;
 import dev.forgex.core.generation.ports.GeneratedArtifactRepository;
 import dev.forgex.storage.FileSystemGeneratedArtifactStore;
@@ -14,7 +15,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * Scheduled retention maintenance: artifacts whose retention window has ended are deleted (blob
- * then row) in bounded batches. Pinned artifacts are never removed.
+ * then row) in bounded batches (pinned artifacts are never removed), and audit events older than
+ * the configured organization retention window are purged (V2.1). Failures never take the
+ * application down.
  */
 @Configuration
 @EnableScheduling
@@ -29,18 +32,21 @@ public class RetentionConfiguration {
     }
 
     @Bean
-    public RetentionSweeper retentionSweeper(ArtifactRetentionCleaner cleaner, Clock clock) {
-        return new RetentionSweeper(cleaner, clock);
+    public RetentionSweeper retentionSweeper(
+            ArtifactRetentionCleaner cleaner, AuditRetentionService auditRetentionService, Clock clock) {
+        return new RetentionSweeper(cleaner, auditRetentionService, clock);
     }
 
     /** runs the retention cleanup on a schedule; failures never take the application down. */
     public static class RetentionSweeper {
 
         private final ArtifactRetentionCleaner cleaner;
+        private final AuditRetentionService auditRetentionService;
         private final Clock clock;
 
-        RetentionSweeper(ArtifactRetentionCleaner cleaner, Clock clock) {
+        RetentionSweeper(ArtifactRetentionCleaner cleaner, AuditRetentionService auditRetentionService, Clock clock) {
             this.cleaner = cleaner;
+            this.auditRetentionService = auditRetentionService;
             this.clock = clock;
         }
 
@@ -56,6 +62,23 @@ public class RetentionConfiguration {
             } catch (RuntimeException e) {
                 // Cleanup must never take the application down; the next run retries.
                 log.warn("Retention cleanup failed; it will be retried on the next run.", e);
+            }
+        }
+
+        /** Purges audit events beyond the configured retention window; silent when nothing is due. */
+        @Scheduled(initialDelay = 120_000, fixedDelay = 3_600_000)
+        public void purgeExpiredAuditEvents() {
+            try {
+                var result = auditRetentionService.purgeScheduled();
+                if (result.deleted() > 0) {
+                    log.info(
+                            "Audit retention purged {} event(s) older than {} ({} day window).",
+                            result.deleted(),
+                            result.cutoff(),
+                            result.retentionDays());
+                }
+            } catch (RuntimeException e) {
+                log.warn("Audit retention purge failed; it will be retried on the next run.", e);
             }
         }
     }

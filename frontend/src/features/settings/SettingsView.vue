@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import SectionCard from '@/components/SectionCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import PackagePolicyPanel from '@/components/PackagePolicyPanel.vue'
+import AuditRetentionPanel from '@/components/AuditRetentionPanel.vue'
 import { useSystemStore } from '@/stores/system'
 import { formatBytes, formatDateTime, formatNumber, formatUptime, percentOf } from '@/utils/format'
 
@@ -180,6 +181,8 @@ function refresh(): void {
     </div>
 
     <PackagePolicyPanel />
+
+    <AuditRetentionPanel />
 
     <SectionCard
       title="Storage diagnostics"

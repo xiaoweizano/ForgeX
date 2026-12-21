@@ -1,5 +1,7 @@
 package dev.forgex.core.audit;
 
+import java.time.Instant;
+
 /** Append-only audit port. Implementations must never update or delete events. */
 public interface AuditEventRepository {
 
@@ -12,4 +14,10 @@ public interface AuditEventRepository {
      */
     dev.forgex.core.shared.Page<AuditEvent> list(
             dev.forgex.core.shared.PageRequest request, String q, String eventType, String actor);
+
+    /**
+     * Deletes every event that occurred strictly before {@code cutoff} (V2.1 audit retention; the
+     * only sanctioned deletion path — events are otherwise append-only). Returns the number removed.
+     */
+    int deleteOlderThan(Instant cutoff);
 }

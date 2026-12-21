@@ -99,9 +99,13 @@ public class AuthorizationFilter extends OncePerRequestFilter {
             return !"GET".equals(normalizedMethod);
         }
         // Settings writes are administrator-only, including sub-resources such as the
-        // catalog-override and package-policy documents.
-        return "PUT".equals(normalizedMethod)
-                && (path.equals("/api/v1/settings") || path.startsWith("/api/v1/settings/"));
+        // catalog-override, package-policy and audit-retention documents. The audit retention
+        // purge is an administrator action too.
+        if ("PUT".equals(normalizedMethod)
+                && (path.equals("/api/v1/settings") || path.startsWith("/api/v1/settings/"))) {
+            return true;
+        }
+        return "POST".equals(normalizedMethod) && path.equals("/api/v1/settings/audit-retention/run");
     }
 
     private static String pathWithinApplication(HttpServletRequest request) {

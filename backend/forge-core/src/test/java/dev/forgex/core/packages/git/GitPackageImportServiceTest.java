@@ -144,6 +144,11 @@ class GitPackageImportServiceTest {
                             dev.forgex.core.shared.PageRequest request, String q, String eventType, String actor) {
                         throw new UnsupportedOperationException();
                     }
+
+                    @Override
+                    public int deleteOlderThan(java.time.Instant cutoff) {
+                        throw new UnsupportedOperationException();
+                    }
                 },
                 () -> "test-instance-id",
                 Clock.fixed(Instant.parse("2026-12-17T00:00:00Z"), ZoneOffset.UTC));

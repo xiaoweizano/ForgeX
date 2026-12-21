@@ -266,6 +266,60 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/settings/audit-retention:
+    get:
+      tags: [Settings]
+      operationId: getAuditRetention
+      summary: Read the audit retention policy
+      responses:
+        '200':
+          description: Current audit retention policy (retentionDays absent means keep forever)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditRetentionPolicyEnvelope'
+    put:
+      tags: [Settings]
+      operationId: updateAuditRetention
+      summary: Set or clear the audit retention policy (administrator only)
+      description: retentionDays 1-3650 keeps events for that many days; null keeps them forever.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditRetentionPolicyUpdate'
+      responses:
+        '200':
+          description: Stored policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditRetentionPolicyEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/settings/audit-retention/run:
+    post:
+      tags: [Settings]
+      operationId: runAuditRetentionPurge
+      summary: Purge audit events older than the retention window (administrator only)
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '200':
+          description: Purge outcome
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPurgeResultEnvelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -1747,6 +1801,57 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/PolicyReport'
+
+    AuditRetentionPolicy:
+      type: object
+      properties:
+        retentionDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+          description: Absent when events are kept forever.
+
+    AuditRetentionPolicyUpdate:
+      type: object
+      properties:
+        retentionDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+          nullable: true
+
+    AuditRetentionPolicyEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AuditRetentionPolicy'
+
+    AuditPurgeResult:
+      type: object
+      required: [configured, deleted]
+      properties:
+        configured:
+          type: boolean
+        retentionDays:
+          type: integer
+          nullable: true
+        cutoff:
+          type: string
+          format: date-time
+          nullable: true
+        deleted:
+          type: integer
+          minimum: 0
+
+    AuditPurgeResultEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AuditPurgeResult'
 
     GoldenPathTemplateRef:
       type: object

@@ -3,6 +3,43 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 55: Audit Retention (V2.1)
+
+### Backend — configurable retention window and purge
+
+- Administrators can keep audit events forever (the default, V1 behavior) or configure a retention
+  window of 1–3650 days, stored as the `audit.retention-days` platform setting. New endpoints:
+  `GET/PUT /api/v1/settings/audit-retention` (members read, administrators write; audited
+  `settings.audit-retention`) and `POST /api/v1/settings/audit-retention/run` (administrator-only
+  purge returning `{configured, retentionDays, cutoff, deleted}`).
+- `AuditEventRepository.deleteOlderThan(cutoff)` is the single sanctioned deletion path for the
+  otherwise append-only audit log (JDBC: `DELETE FROM audit_event WHERE occurred_at < ?`, both
+  dialects). A manual purge always writes an `audit.retention.purge` event; the hourly scheduled
+  sweeper writes it only when events were actually removed.
+- Every non-GET request under `/api/v1/settings/**` is administrator-only (including the purge
+  POST) via the role matrix.
+
+### Frontend — retention panel
+
+- The Settings page gains an administrator **Audit retention** panel: retention days (blank =
+  keep forever), save and “Run purge now” with the deleted count and cutoff; hidden from members.
+
+### Tests
+
+- `AuditRetentionServiceTest` (core): default keep-forever, configuration round-trip, range
+  validation, cutoff-based purge + audit event, silent scheduled purge, malformed setting.
+- `AuditRetentionApiIntegrationTest` (server mode): member restrictions, admin PUT/GET, invalid
+  windows 400, a seeded old event is purged (`deleted: 1`) and disappears from the audit list,
+  config changes and purge runs are audited, clearing restores keep-forever.
+- `AuditRetentionPanel.spec.ts`: load, save/clear, client-side validation, purge message, member
+  hiding.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 315 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 123, repository 26, storage 7, api 12, app 107, cli 19, agent 9, contract 12).
+- **Frontend: vitest 116 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 54: Approved Technology Stacks (Golden Paths, V2.1)
 
 ### Backend — golden path registry
