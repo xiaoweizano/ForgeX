@@ -180,6 +180,25 @@ public class PlatformConfiguration {
                 platformSettingRepository, auditEventRepository, idGenerator, clock);
     }
 
+    @Bean
+    public dev.forgex.core.packages.PublisherProfileService publisherProfileService(
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
+            dev.forgex.core.packages.PublisherKeyService publisherKeyService,
+            dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
+            dev.forgex.core.packages.ports.TemplatePackageRepository templatePackageRepository,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.packages.PublisherProfileService(
+                platformSettingRepository,
+                publisherKeyService,
+                providerPackageRepository,
+                templatePackageRepository,
+                auditEventRepository,
+                idGenerator,
+                clock);
+    }
+
     /**
      * Registered publisher public keys (Base64 X.509 SubjectPublicKeyInfo) keyed by publisher id,
      * for verifying declared package signatures (V1.1 groundwork; V2.1 enforces).

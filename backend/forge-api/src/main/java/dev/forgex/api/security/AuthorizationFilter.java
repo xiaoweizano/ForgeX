@@ -101,6 +101,10 @@ public class AuthorizationFilter extends OncePerRequestFilter {
             // Members browse golden paths; creating, replacing and deleting stay administrator-only.
             return !"GET".equals(normalizedMethod);
         }
+        if (path.equals("/api/v1/publishers") || path.startsWith("/api/v1/publishers/")) {
+            // Members browse the publisher directory; profiles are curated by administrators.
+            return !"GET".equals(normalizedMethod);
+        }
         // Settings writes are administrator-only, including sub-resources such as the
         // catalog-override, package-policy, package-signing, publisher-keys and audit-retention
         // documents. The audit retention purge is an administrator action too.

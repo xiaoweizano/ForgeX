@@ -10,6 +10,7 @@ import {
   Guide,
   HomeFilled,
   MagicStick,
+  OfficeBuilding,
   Refresh,
   Setting,
   UserFilled,
@@ -36,6 +37,7 @@ const primaryNav: NavItem[] = [
   { label: 'Providers', to: '/providers', icon: Box },
   { label: 'Capabilities', to: '/capabilities', icon: Grid },
   { label: 'Golden Paths', to: '/stacks', icon: Guide },
+  { label: 'Publishers', to: '/publishers', icon: OfficeBuilding },
   { label: 'History', to: '/history', icon: Clock },
 ]
 

@@ -3,6 +3,45 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 63: Publisher Profiles (V2.2)
+
+### Backend — publisher directory
+
+- New `PublisherProfile` / `PublisherProfileService` (core): administrator-authored publisher
+  profiles (display name, description, homepage, contact email) keyed by reverse-DNS publisher id,
+  stored as `publisher.profile.<id>` platform settings. Validation: id pattern, display name
+  required (≤120), homepage https (loopback http allowed) without credentials/query/fragment,
+  contact email format. Saves and deletes are audited (`publisher.profile.save` /
+  `publisher.profile.delete`).
+- The directory combines three sources into one list: authored profiles, publishers with a
+  registered signing key (`PublisherKeyService`), and publishers referenced by installed
+  packages' manifest `signing.publisherId`. Each entry reports key registration status and the
+  number of provider/template packages the publisher owns.
+- New endpoints `GET /api/v1/publishers` and `GET /api/v1/publishers/{publisherId}` (members) plus
+  `PUT/DELETE /api/v1/publishers/{publisherId}` (administrators only via the role matrix and the
+  controller check).
+
+### Frontend — publishers page
+
+- New `/publishers` page (sidebar "Publishers"): cards show display name, publisher id, key
+  status, homepage, contact and package counts; administrators can add/edit profiles and delete
+  them with confirmation. Members see the directory without curation controls.
+
+### Tests
+
+- `PublisherProfileServiceTest` (core): directory combining manifest publishers with profiles,
+  audit events, delete semantics, validation rejections (id, display name, homepage, email).
+- `PublisherProfileApiIntegrationTest` (server mode): member read-only and 403 on write, admin
+  PUT/GET/DELETE, 400 on invalid profiles, audit event, 404 after deletion.
+- `PublishersView.spec.ts`: directory rendering, create flow, validation errors, delete
+  confirmation, member hiding.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 364 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 154, repository 26, storage 7, api 22, app 115, cli 19, agent 9, contract 12).
+- **Frontend: vitest 155 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 62: Catalog Discovery Metadata (V2.2)
 
 ### Backend — license, publisher and deprecation metadata on catalog surfaces

@@ -84,6 +84,7 @@ Spring Initializr。
 | Sprint 60 — 组织级自定义模板（V2.1） | **已实现。** `GET/PUT /api/v1/settings/organization-template`（管理员写入、审计）定义每个生成项目都会收到的组织文件；文件冻结进新计划（`organizationFiles`），经受限 FreeMarker 渲染器用项目模型渲染，路径冲突阻断计划（`ORG_TEMPLATE_COLLISION`）；设置页新增组织模板编辑器。 |
 | Sprint 61 — OIDC 单点登录（V2.1） | **已实现。** `GET/PUT /api/v1/settings/sso-oidc` 配置 OpenID Connect 身份源（管理员、审计；client secret 来自 `forgex.security.oidc-client-secret`）；`/api/v1/auth/oidc/start|callback` 执行授权码流（state/nonce + 纯 JDK 验签 RS/ES + JWKS），为映射/自动创建账户建立常规会话；登录页新增 SSO 链接，设置页新增 OIDC 面板。 |
 | Sprint 62 — 目录发现元数据（V2.2） | **已实现。** 包摘要与版本视图返回 manifest `metadata`（license、publisher、deprecation）；`GET /api/v1/templates|providers` 支持 `publisher` 与 `license` 过滤；已弃用包解析时给出 `PACKAGE_DEPRECATED` 警告；包卡片展示 publisher · license 与弃用徽标（含替代包），目录页新增发布者/许可证过滤框。 |
+| Sprint 63 — 发布者档案（V2.2） | **已实现。** `GET/PUT/DELETE /api/v1/publishers` 维护发布者档案（显示名、主页、联系方式；审计、写入仅管理员），目录合并档案、已注册签名密钥与 manifest 发布者并统计包数量；新增 `/publishers` 页面与档案编辑器。 |
 | 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0 与 v1.9.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

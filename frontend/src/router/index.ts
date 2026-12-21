@@ -51,6 +51,15 @@ export const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'publishers',
+        name: 'publishers',
+        component: () => import('@/features/publishers/PublishersView.vue'),
+        meta: {
+          title: 'Publishers',
+          description: 'Publisher directory: profiles, signing keys and packages.',
+        },
+      },
+      {
         path: 'history',
         name: 'generation-history',
         component: () => import('@/features/generation-history/GenerationHistoryView.vue'),

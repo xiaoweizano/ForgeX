@@ -24,6 +24,7 @@ tags:
   - name: Catalog
   - name: Packages
   - name: Stacks
+  - name: Publishers
   - name: Generation
   - name: Profiles
 
@@ -693,6 +694,92 @@ paths:
       responses:
         '302':
           description: Redirect back to the app (or /login?oidcError=... on failure)
+
+  /api/v1/publishers:
+    get:
+      tags: [Publishers]
+      operationId: listPublishers
+      summary: List the publisher directory
+      description: Profiles combined with registered signing keys and manifest publishers, sorted by publisher id.
+      responses:
+        '200':
+          description: Publisher directory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublisherDirectoryEnvelope'
+
+  /api/v1/publishers/{publisherId}:
+    get:
+      tags: [Publishers]
+      operationId: getPublisherProfile
+      summary: Get one publisher profile
+      parameters:
+        - name: publisherId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Publisher profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublisherProfileEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Publishers]
+      operationId: savePublisherProfile
+      summary: Create or replace a publisher profile (administrator only)
+      parameters:
+        - name: publisherId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9]*(.[a-z][a-z0-9-]*)+$'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublisherProfileDefinition'
+      responses:
+        '200':
+          description: Stored publisher profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublisherProfileEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [Publishers]
+      operationId: deletePublisherProfile
+      summary: Remove a publisher profile (administrator only)
+      parameters:
+        - name: publisherId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '200':
+          description: Profile removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/v1/capabilities:
     get:
@@ -2552,6 +2639,85 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/AuditPurgeResult'
+
+    PublisherProfileDefinition:
+      type: object
+      required: [displayName]
+      properties:
+        displayName:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        homepage:
+          type: string
+          maxLength: 500
+        contactEmail:
+          type: string
+          maxLength: 200
+
+    PublisherProfile:
+      allOf:
+        - $ref: '#/components/schemas/PublisherProfileDefinition'
+        - type: object
+          required: [publisherId, updatedAt, updatedBy]
+          properties:
+            publisherId:
+              type: string
+            updatedAt:
+              type: string
+              format: date-time
+            updatedBy:
+              type: string
+
+    PublisherProfileEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PublisherProfile'
+
+    PublisherDirectoryEntry:
+      type: object
+      required: [publisherId, displayName, keyRegistered, providerPackages, templatePackages]
+      properties:
+        publisherId:
+          type: string
+        displayName:
+          type: string
+        description:
+          type: string
+        homepage:
+          type: string
+        contactEmail:
+          type: string
+        keyRegistered:
+          type: boolean
+        providerPackages:
+          type: integer
+          minimum: 0
+        templatePackages:
+          type: integer
+          minimum: 0
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedBy:
+          type: string
+          nullable: true
+
+    PublisherDirectoryEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/PublisherDirectoryEntry'
 
     GoldenPathTemplateRef:
       type: object

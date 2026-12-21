@@ -397,6 +397,20 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   resolves with a `PACKAGE_DEPRECATED` warning naming the replacement; plans still build so
   existing profiles keep working.
 
+## ADR-040: Publisher profiles and directory (V2.2)
+**Status:** Accepted — implemented in Sprint 63  
+- **One directory, three sources.** The publisher directory merges administrator-authored
+  profiles (`publisher.profile.<id>` settings), publishers with a registered signing key
+  (`PublisherKeyService`) and publishers referenced by installed package manifests
+  (`signing.publisherId`). Each entry carries key-registration status and provider/template
+  package counts.
+- **Profiles are curated and audited.** `PUT/DELETE /api/v1/publishers/{publisherId}` are
+  administrator-only (audited `publisher.profile.save` / `publisher.profile.delete`); members
+  read the directory. Validation covers the publisher id pattern, display name, homepage (https,
+  loopback http allowed) and contact email.
+- **Profiles never grant trust.** A profile is descriptive identity metadata; it does not
+  register signing keys or affect trust levels (ADR-014, ADR-033).
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |
