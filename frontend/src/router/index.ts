@@ -42,6 +42,15 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: 'Capabilities', description: 'What a generated project can do.' },
       },
       {
+        path: 'stacks',
+        name: 'stacks',
+        component: () => import('@/features/stacks/StacksView.vue'),
+        meta: {
+          title: 'Golden Paths',
+          description: 'Approved technology stacks curated by administrators.',
+        },
+      },
+      {
         path: 'history',
         name: 'generation-history',
         component: () => import('@/features/generation-history/GenerationHistoryView.vue'),

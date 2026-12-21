@@ -22,6 +22,7 @@ tags:
   - name: Settings
   - name: Catalog
   - name: Packages
+  - name: Stacks
   - name: Generation
   - name: Profiles
 
@@ -179,6 +180,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PolicyReportEnvelope'
+
+  /api/v1/stacks:
+    get:
+      tags: [Stacks]
+      operationId: listStacks
+      summary: List approved technology stacks (golden paths)
+      responses:
+        '200':
+          description: Curated stacks sorted by id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoldenPathListEnvelope'
+
+  /api/v1/stacks/{stackId}:
+    get:
+      tags: [Stacks]
+      operationId: getStack
+      summary: Get one approved technology stack
+      parameters:
+        - name: stackId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Stack definition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoldenPathEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Stacks]
+      operationId: saveStack
+      summary: Create or replace an approved stack (administrator only)
+      parameters:
+        - name: stackId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z0-9][a-z0-9-]{0,63}$'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoldenPathDefinition'
+      responses:
+        '200':
+          description: Stored stack
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoldenPathEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [Stacks]
+      operationId: deleteStack
+      summary: Delete an approved stack (administrator only)
+      parameters:
+        - name: stackId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '200':
+          description: Stack deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/v1/capabilities:
     get:
@@ -1661,6 +1747,99 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/PolicyReport'
+
+    GoldenPathTemplateRef:
+      type: object
+      required: [id, versionRange]
+      properties:
+        id:
+          type: string
+        versionRange:
+          type: string
+
+    GoldenPathProviderRef:
+      type: object
+      required: [id, versionRange]
+      properties:
+        id:
+          type: string
+        versionRange:
+          type: string
+
+    GoldenPathCapability:
+      type: object
+      required: [capability, provider]
+      properties:
+        capability:
+          type: string
+        selection:
+          type: string
+          enum: [primary, supporting]
+        provider:
+          $ref: '#/components/schemas/GoldenPathProviderRef'
+        configuration:
+          type: object
+          additionalProperties: true
+
+    GoldenPathDefinition:
+      type: object
+      required: [name, template]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        template:
+          $ref: '#/components/schemas/GoldenPathTemplateRef'
+        build:
+          type: object
+          properties:
+            system:
+              type: string
+              enum: [maven, gradle]
+        capabilities:
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/GoldenPathCapability'
+        parameters:
+          type: object
+          additionalProperties: true
+
+    GoldenPath:
+      allOf:
+        - $ref: '#/components/schemas/GoldenPathDefinition'
+        - type: object
+          required: [id, updatedAt, updatedBy]
+          properties:
+            id:
+              type: string
+            updatedAt:
+              type: string
+              format: date-time
+            updatedBy:
+              type: string
+
+    GoldenPathEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/GoldenPath'
+
+    GoldenPathListEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/GoldenPath'
+
 
 
     PlatformSettings:

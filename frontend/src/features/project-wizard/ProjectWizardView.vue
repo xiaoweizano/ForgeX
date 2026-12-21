@@ -37,6 +37,7 @@ import {
   downloadGeneration,
 } from '@/api/generation'
 import type { GenerationJob, GenerationPreview, ResolutionResult } from '@/api/generation-types'
+import { getStack } from '@/api/stacks'
 import {
   cloneProfile,
   createProfile,
@@ -97,6 +98,7 @@ const profileName = ref('')
 const currentProfileId = ref<string | null>(null)
 const profileMessage = ref<string | null>(null)
 const profileError = ref<string | null>(null)
+const goldenPathMessage = ref<string | null>(null)
 
 /* ---------- load catalogs ---------- */
 
@@ -635,9 +637,48 @@ const phaseLabel = computed(() => currentStep.value.phase)
 
 /* ---------- lifecycle ---------- */
 
+/** Applies an approved technology stack passed as ?stack=<id> (V2.1 golden paths). */
+async function applyStackFromQuery(): Promise<void> {
+  const stackId = new URLSearchParams(window.location.search).get('stack')
+  if (!stackId) {
+    return
+  }
+  try {
+    const stack = await getStack(stackId)
+    draft.templateId = stack.template.id
+    draft.templateVersion = stack.template.versionRange
+    if (stack.build.system === 'maven') {
+      draft.buildSystem = 'maven'
+    }
+    draft.capabilities = stack.capabilities.map((entry) => ({
+      capability: entry.capability,
+      selection: entry.selection,
+      providerId: entry.provider.id,
+      providerVersionRange: entry.provider.versionRange,
+      configuration: { ...(entry.configuration as Record<string, string | number | boolean>) },
+    }))
+    draft.parameters = { ...(stack.parameters as Record<string, string | number | boolean>) }
+    resolveResult.value = null
+    job.value = null
+    jobPreview.value = null
+    acknowledged.value = []
+    for (const choice of draft.capabilities) {
+      void ensureProviders(choice.capability)
+      if (choice.providerId) {
+        void ensureProviderSchema(choice.providerId)
+      }
+    }
+    goldenPathMessage.value = `Golden path "${stack.name}" applied.`
+  } catch (cause) {
+    const apiError = cause as ApiError
+    profileError.value = apiError.message ?? 'The golden path could not be applied.'
+  }
+}
+
 onMounted(() => {
   void loadCatalogs()
   void loadProfileList()
+  void applyStackFromQuery()
 })
 
 watch(
@@ -697,6 +738,7 @@ watch(
           (version 1) that can be imported on any ForgeX instance.
         </p>
         <p v-if="profileMessage" class="draft-note ok" role="status">{{ profileMessage }}</p>
+        <p v-if="goldenPathMessage" class="draft-note ok" role="status">{{ goldenPathMessage }}</p>
         <p v-if="profileError" class="draft-note error" role="alert">{{ profileError }}</p>
         <ul v-if="profiles.length" class="draft-list">
           <li v-for="profile in profiles" :key="profile.id" class="draft-item">

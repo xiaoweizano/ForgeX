@@ -4,6 +4,7 @@ import ElementPlus from 'element-plus'
 import * as catalogApi from '@/api/catalog'
 import * as generationApi from '@/api/generation'
 import * as profilesApi from '@/api/profiles'
+import * as stacksApi from '@/api/stacks'
 import type { GenerationJob, ResolutionResult } from '@/api/generation-types'
 import ProjectWizardView from '@/features/project-wizard/ProjectWizardView.vue'
 
@@ -35,6 +36,12 @@ vi.mock('@/api/profiles', () => ({
   shareProfile: vi.fn(),
   cloneProfile: vi.fn(),
 }))
+
+vi.mock('@/api/stacks', () => ({
+  getStack: vi.fn(),
+}))
+
+const stackApi = vi.mocked(stacksApi)
 
 const api = vi.mocked(catalogApi)
 const genApi = vi.mocked(generationApi)
@@ -238,6 +245,39 @@ describe('ProjectWizardView', () => {
 
   afterEach(() => {
     document.body.innerHTML = ''
+  })
+
+  it('applies a golden path passed as the stack query parameter', async () => {
+    window.history.replaceState({}, '', '/create?stack=spring-web-sa-token')
+    stackApi.getStack.mockResolvedValue({
+      id: 'spring-web-sa-token',
+      name: 'Spring Boot Web + Sa-Token',
+      description: 'Approved baseline',
+      template: { id: 'org.forgex.template.spring-boot-web', versionRange: '1.x' },
+      build: { system: 'maven' },
+      capabilities: [
+        {
+          capability: 'authentication',
+          selection: 'primary',
+          provider: { id: 'org.forgex.auth.sa-token', versionRange: '1.x' },
+          configuration: {},
+        },
+      ],
+      parameters: {},
+      updatedAt: '2026-12-21T10:00:00Z',
+      updatedBy: 'admin',
+    })
+    try {
+      const wrapper = await mountWizard()
+      expect(stackApi.getStack).toHaveBeenCalledWith('spring-web-sa-token')
+      expect(wrapper.text()).toContain('Golden path "Spring Boot Web + Sa-Token" applied.')
+      // The template step is pre-filled, so Continue advances to metadata.
+      await continueStep(wrapper)
+      expect(wrapper.text()).toContain('Metadata')
+      wrapper.unmount()
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
   })
 
   it('renders templates and runtime pins from the catalogs', async () => {

@@ -7,6 +7,7 @@ import {
   Expand,
   Files,
   Grid,
+  Guide,
   HomeFilled,
   MagicStick,
   Refresh,
@@ -34,6 +35,7 @@ const primaryNav: NavItem[] = [
   { label: 'Templates', to: '/templates', icon: Files },
   { label: 'Providers', to: '/providers', icon: Box },
   { label: 'Capabilities', to: '/capabilities', icon: Grid },
+  { label: 'Golden Paths', to: '/stacks', icon: Guide },
   { label: 'History', to: '/history', icon: Clock },
 ]
 
@@ -164,7 +166,10 @@ function refresh(): void {
 
       <div class="sidebar-footer">
         <div v-if="auth.state === 'authenticated'" class="session-card">
-          <span class="session-user">{{ auth.username }}<span v-if="auth.role" class="session-role fx-mono"> · {{ auth.role }}</span></span>
+          <span class="session-user"
+            >{{ auth.username
+            }}<span v-if="auth.role" class="session-role fx-mono"> · {{ auth.role }}</span></span
+          >
           <button type="button" class="session-signout" @click="signOut">Sign out</button>
         </div>
         <div class="runtime-card">

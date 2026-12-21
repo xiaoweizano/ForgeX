@@ -3,6 +3,45 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 54: Approved Technology Stacks (Golden Paths, V2.1)
+
+### Backend — golden path registry
+
+- New `GoldenPath` / `GoldenPathService` (core): administrators curate named golden paths
+  (template + version range, build system, capability→provider selections with ranges and
+  configuration, default parameters), stored as `golden-path.<id>` platform settings.
+- Writes validate against the installed catalog: known template package, capability present in
+  the capability catalog, installed provider that actually declares the capability, valid version
+  ranges, unique capability ids. Saves/deletes are audited (`golden-path.save` /
+  `golden-path.delete`).
+- New endpoints `GET /api/v1/stacks` and `GET /api/v1/stacks/{id}` (members) plus
+  `PUT /api/v1/stacks/{id}` and `DELETE /api/v1/stacks/{id}` (administrators only via the role
+  matrix + controller check).
+
+### Frontend — golden paths page and wizard pre-fill
+
+- New `/stacks` page (sidebar “Golden Paths”): lists curated stacks with template/provider
+  details, lets administrators create, edit and delete them (capabilities and parameters as
+  JSON) and lets any member open the wizard pre-filled via “Use in wizard”
+  (`/create?stack=<id>`).
+- The project wizard applies `?stack=<id>` on mount — template, build system, capability
+  providers and parameters; the resolver remains authoritative.
+
+### Tests
+
+- `GoldenPathServiceTest` (core): round-trip through platform settings, validation rejections
+  (unknown template/provider/capability, provider not implementing the capability, invalid range,
+  invalid id), delete + audit, malformed stored documents skipped.
+- `GoldenPathApiIntegrationTest` (server mode): members read stacks but cannot write/delete;
+  admin save + delete; 400 validation; audit event; 404 after deletion.
+- `StacksView.spec.ts`; `ProjectWizardView.spec.ts` covers applying a stack from the query string.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 308 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 117, repository 26, storage 7, api 12, app 106, cli 19, agent 9, contract 12).
+- **Frontend: vitest 111 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 53: Policy Compliance Report (V2.1)
 
 ### Backend — report endpoint

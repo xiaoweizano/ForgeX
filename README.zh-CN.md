@@ -75,6 +75,7 @@ Spring Initializr。
 | Sprint 51 — 已批准包策略 | **已实现。** 管理员专属 `GET/PUT /api/v1/settings/package-policy` 保存 Provider/模板白名单与版本范围（审计 `settings.package-policy`）；Resolver 以 `TEMPLATE_NOT_APPROVED` / `PROVIDER_NOT_APPROVED` 阻断未批准或超范围的选择；Settings 页新增白名单编辑器；`/api/v1/settings/**` 下所有写操作仅管理员。 |
 | Sprint 52 — 策略引擎：依赖与许可证（V2.1） | **已实现。** 组织策略新增兼容目录依赖白名单（含版本范围）与 SPDX 许可证白名单（`policy.approved.dependency.*` / `policy.allowed-license.*`）；依赖 key 写入时对照活动目录校验；Resolver 以 `DEPENDENCY_NOT_APPROVED` / `LICENSE_NOT_APPROVED` 阻断；设置页编辑器同步新增两个列表。 |
 | Sprint 53 — 策略合规报告（V2.1） | **已实现。** `GET /api/v1/settings/package-policy/report` 以与 Resolver 相同的检查评估策略，覆盖已启用包与兼容目录全部 artifact（汇总、明细、带稳定错误码的违规项）；设置页策略编辑器展示报告并在保存后刷新。 |
+| Sprint 54 — 已批准技术栈／黄金路径（V2.1） | **已实现。** `GET/PUT/DELETE /api/v1/stacks` 维护经校验的黄金路径（模板与版本范围、构建系统、能力→Provider 选择及参数；存于 `golden-path.<id>`，审计、写入仅管理员）；新增 `/stacks` 页面展示并由“Use in wizard”预填 `/create?stack=<id>`——Resolver 仍为最终权威。 |
 | 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0 与 v1.8.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

@@ -258,6 +258,21 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - The report is read-only and advisory; it mutates nothing, is readable wherever the policy is
   readable (members included), and only administrators change the policy that produces it.
 
+## ADR-031: Approved technology stacks / golden paths (V2.1)
+**Status:** Accepted — implemented in Sprint 54  
+- **Golden paths are curated spec fragments.** A golden path names a template (+ range), a build
+  system, capability selections with concrete providers (+ ranges and configuration) and default
+  parameters; stored as `golden-path.<id>` platform settings in the same shape as the
+  corresponding ProjectSpec fragments.
+- **Validated on write, advisory on use.** Administrators save stacks only when every referenced
+  package is installed, every capability exists in the capability catalog and its provider
+  declares it, and every range parses. Stacks pre-fill the wizard (`/create?stack=<id>`); the
+  resolver stays authoritative and the policy rules (ADR-028/029) still apply to any plan built
+  from a stack.
+- **Role split.** Members browse and apply stacks; creating, replacing and deleting are
+  administrator-only (filter matrix + controller check) and audited as `golden-path.save` /
+  `golden-path.delete`.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |
