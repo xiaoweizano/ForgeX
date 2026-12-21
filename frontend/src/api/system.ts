@@ -111,3 +111,20 @@ export function updateCompatibilityMatrix(
     body: JSON.stringify(update),
   })
 }
+
+/** Organization dependency mirrors (V2.1): private Maven/Gradle repositories. */
+export interface DependencyMirror {
+  id: string
+  url: string
+}
+
+export function getDependencyMirrors(): Promise<DependencyMirror[]> {
+  return apiRequest<DependencyMirror[]>('/api/v1/settings/dependency-mirrors')
+}
+
+export function updateDependencyMirrors(mirrors: DependencyMirror[]): Promise<DependencyMirror[]> {
+  return apiRequest<DependencyMirror[]>('/api/v1/settings/dependency-mirrors', {
+    method: 'PUT',
+    body: JSON.stringify({ mirrors }),
+  })
+}

@@ -35,24 +35,7 @@ public final class MavenPomSupport {
         if (dependencies.isEmpty()) {
             return pom;
         }
-        Document document;
-        try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            document = factory.newDocumentBuilder().parse(new ByteArrayInputStream(pom));
-        } catch (Exception e) {
-            throw GenerationException.blocked(
-                    "POM_INVALID",
-                    "The generated pom.xml could not be parsed as XML.",
-                    "Fix the template POM; it must be valid Maven XML.");
-        }
-
+        Document document = parse(pom);
         Element project = document.getDocumentElement();
         Map<String, String> existingVersions = new LinkedHashMap<>();
         Element dependenciesElement = firstChild(project, "dependencies");
@@ -96,6 +79,88 @@ public final class MavenPomSupport {
             existingVersions.put(key, dependency.version());
         }
 
+        return serialize(document);
+    }
+
+    /**
+     * Injects organization dependency mirrors (V2.1): a {@code <repositories>} block and a matching
+     * {@code <pluginRepositories>} block listing each mirror, inserted before {@code <build>} when
+     * present. A mirror id already present in the block is skipped so the injection is idempotent.
+     */
+    public static byte[] injectMirrors(byte[] pom, List<dev.forgex.core.resolver.DependencyMirrors.Mirror> mirrors) {
+        if (mirrors == null || mirrors.isEmpty()) {
+            return pom;
+        }
+        Document document = parse(pom);
+        Element project = document.getDocumentElement();
+        Element repositories = firstChild(project, "repositories");
+        if (repositories == null) {
+            repositories = document.createElementNS(NS, "repositories");
+            insertBeforeBuild(project, repositories);
+        }
+        Element pluginRepositories = firstChild(project, "pluginRepositories");
+        if (pluginRepositories == null) {
+            pluginRepositories = document.createElementNS(NS, "pluginRepositories");
+            insertBeforeBuild(project, pluginRepositories);
+        }
+        for (dev.forgex.core.resolver.DependencyMirrors.Mirror mirror : mirrors) {
+            if (!containsRepository(repositories, mirror.id())) {
+                repositories.appendChild(buildRepository(document, "repository", mirror));
+            }
+            if (!containsRepository(pluginRepositories, mirror.id())) {
+                pluginRepositories.appendChild(buildRepository(document, "pluginRepository", mirror));
+            }
+        }
+        return serialize(document);
+    }
+
+    private static Element buildRepository(
+            Document document, String elementName, dev.forgex.core.resolver.DependencyMirrors.Mirror mirror) {
+        Element element = document.createElementNS(NS, elementName);
+        append(document, element, "id", mirror.id());
+        append(document, element, "url", mirror.url());
+        return element;
+    }
+
+    private static boolean containsRepository(Element parent, String id) {
+        NodeList children = parent.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            if (children.item(i) instanceof Element element && id.equals(childText(element, "id"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void insertBeforeBuild(Element project, Element block) {
+        Element build = firstChild(project, "build");
+        if (build != null) {
+            project.insertBefore(block, build);
+        } else {
+            project.appendChild(block);
+        }
+    }
+
+    private static Document parse(byte[] pom) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+            return factory.newDocumentBuilder().parse(new ByteArrayInputStream(pom));
+        } catch (Exception e) {
+            throw GenerationException.blocked(
+                    "POM_INVALID",
+                    "The generated pom.xml could not be parsed as XML.",
+                    "Fix the template POM; it must be valid Maven XML.");
+        }
+    }
+
+    private static byte[] serialize(Document document) {
         try {
             TransformerFactory transformerFactory = TransformerFactory.newInstance();
             transformerFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -105,8 +170,7 @@ public final class MavenPomSupport {
             transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "no");
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             transformer.transform(new DOMSource(document), new StreamResult(output));
-            byte[] bytes = output.toByteArray();
-            String text = new String(bytes, StandardCharsets.UTF_8);
+            String text = new String(output.toByteArray(), StandardCharsets.UTF_8);
             if (!text.endsWith("\n")) {
                 text = text + "\n";
             }

@@ -374,7 +374,8 @@ public class PlatformConfiguration {
                 properties.getPlatform().getGeneratorVersion(),
                 () -> platformSettingRepository.findAll(),
                 () -> dev.forgex.core.resolver.PackagePolicy.parse(platformSettingRepository.findAll()),
-                () -> dev.forgex.core.resolver.CompatibilityMatrix.parse(platformSettingRepository.findAll()));
+                () -> dev.forgex.core.resolver.CompatibilityMatrix.parse(platformSettingRepository.findAll()),
+                () -> dev.forgex.core.resolver.DependencyMirrors.parse(platformSettingRepository.findAll()));
     }
 
     @Bean

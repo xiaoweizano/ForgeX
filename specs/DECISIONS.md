@@ -336,6 +336,19 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
 - **Role split.** Exports are administrator-only; imports follow the member submission path (the
   same rule as upload and Git imports).
 
+## ADR-036: Private artifact and dependency mirrors (V2.1)
+**Status:** Accepted — implemented in Sprint 59  
+- **Mirrors are organization settings.** Administrators declare private Maven/Gradle repository
+  mirrors as `mirror.repository.<id>` platform settings (plain http(s) URLs without credentials,
+  query strings or fragments; up to 10). `GET/PUT /api/v1/settings/dependency-mirrors` reads and
+  replaces the full list, with writes audited as `settings.dependency-mirrors`.
+- **Frozen into plans.** Configured mirrors are written into the generation plan
+  (`dependencyMirrors`), so plans remain immutable and reproducible; existing plans and plans
+  created without mirrors do not change.
+- **Injected into generated builds.** The generator writes the mirrors into generated build
+  files: `<repositories>`/`<pluginRepositories>` in Maven POMs and `maven { url = uri(...) }`
+  entries at the top of Gradle `repositories { }` blocks — deterministic and idempotent.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

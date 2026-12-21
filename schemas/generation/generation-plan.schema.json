@@ -116,6 +116,20 @@
         }
       }
     },
+    "dependencyMirrors": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Organization dependency mirrors frozen with the plan (V2.1); the generator injects them into generated build files.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "url"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$" },
+          "url": { "type": "string", "maxLength": 500, "pattern": "^https?://[^?#]+$" }
+        }
+      }
+    },
     "dependencies": {
       "type": "array",
       "maxItems": 2000,

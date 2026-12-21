@@ -283,6 +283,7 @@ public class Generator {
         }
 
         injectMavenDependencies(plan, templateManifest, slots, files);
+        injectDependencyMirrors(plan, files);
 
         verifyPlanInventory(plan, files);
         verifyLimits(files);
@@ -662,6 +663,32 @@ public class Generator {
                     "TEMPLATE_SLOT_MISSING",
                     "The plan contains Maven dependencies but the template exposes no maven-dependencies slot.",
                     "Use a template that declares a Maven dependency slot.");
+        }
+    }
+
+    /**
+     * Organization dependency mirrors frozen into the plan (V2.1) are written into the generated
+     * build files: Maven POMs get {@code <repositories>/<pluginRepositories>} blocks and Gradle
+     * build files get {@code maven { url = uri(...) }} entries in their repositories block. Plans
+     * without mirrors leave every file untouched, so existing output stays byte-identical.
+     */
+    private void injectDependencyMirrors(JsonNode plan, Map<String, byte[]> files) {
+        JsonNode mirrorNodes = plan.path("dependencyMirrors");
+        if (!mirrorNodes.isArray() || mirrorNodes.isEmpty()) {
+            return;
+        }
+        List<dev.forgex.core.resolver.DependencyMirrors.Mirror> mirrors = new ArrayList<>();
+        for (JsonNode node : mirrorNodes) {
+            mirrors.add(new dev.forgex.core.resolver.DependencyMirrors.Mirror(
+                    node.path("id").asText(), node.path("url").asText()));
+        }
+        for (Map.Entry<String, byte[]> entry : files.entrySet()) {
+            String path = entry.getKey();
+            if (path.endsWith(".gradle") || path.endsWith(".gradle.kts")) {
+                entry.setValue(GradleBuildSupport.injectMirrors(entry.getValue(), mirrors));
+            } else if ("pom.xml".equals(path) || path.endsWith("/pom.xml")) {
+                entry.setValue(MavenPomSupport.injectMirrors(entry.getValue(), mirrors));
+            }
         }
     }
 

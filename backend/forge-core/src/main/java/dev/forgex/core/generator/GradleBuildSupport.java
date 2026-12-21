@@ -92,6 +92,66 @@ public final class GradleBuildSupport {
         return output.toString().getBytes(StandardCharsets.UTF_8);
     }
 
+    /**
+     * Injects organization dependency mirrors (V2.1) into the Gradle {@code repositories { }}
+     * block: each mirror becomes {@code maven { url = uri("...") }} at the top of the block (before
+     * mavenCentral, so the mirror is consulted first). A URL already present is skipped, making
+     * the injection idempotent.
+     */
+    public static byte[] injectMirrors(
+            byte[] buildFile, List<dev.forgex.core.resolver.DependencyMirrors.Mirror> mirrors) {
+        if (mirrors == null || mirrors.isEmpty()) {
+            return buildFile;
+        }
+        String text = new String(buildFile, StandardCharsets.UTF_8);
+        String[] lines = text.split("\n", -1);
+        int blockIndex = -1;
+        for (int i = 0; i < lines.length; i++) {
+            String trimmed = lines[i].trim();
+            if (trimmed.startsWith("repositories") && trimmed.endsWith("{")) {
+                blockIndex = i;
+                break;
+            }
+        }
+        if (blockIndex < 0) {
+            throw GenerationException.blocked(
+                    "GRADLE_MERGE_FAILED",
+                    "The Gradle build file has no repositories { } block for organization mirrors.",
+                    "Add a repositories { } block to the template build file.");
+        }
+        String blockIndent = lines[blockIndex].substring(0, lines[blockIndex].indexOf('r'));
+        String indent = blockIndent + "    ";
+        StringBuilder insert = new StringBuilder();
+        for (dev.forgex.core.resolver.DependencyMirrors.Mirror mirror : mirrors) {
+            if (text.contains(mirror.url())) {
+                continue;
+            }
+            insert.append(indent)
+                    .append("maven { url = uri(\"")
+                    .append(mirror.url())
+                    .append("\") } // ")
+                    .append(mirror.id())
+                    .append('\n');
+        }
+        if (insert.length() == 0) {
+            return buildFile;
+        }
+        var output = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            output.append(lines[i]);
+            if (i == blockIndex) {
+                output.append('\n').append(insert);
+                if (insert.length() > 0 && insert.charAt(insert.length() - 1) == '\n') {
+                    output.setLength(output.length() - 1);
+                }
+            }
+            if (i < lines.length - 1) {
+                output.append('\n');
+            }
+        }
+        return output.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
     /** Maven scope → Gradle configuration. BOM imports have no direct Gradle equivalent. */
     private static String gradleConfiguration(String scope) {
         return switch (scope == null ? "compile" : scope) {

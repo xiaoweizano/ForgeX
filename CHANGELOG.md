@@ -3,6 +3,49 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 59: Private Artifact and Dependency Mirrors (V2.1)
+
+### Backend — organization mirror configuration frozen into plans
+
+- New `DependencyMirrors` (core): private Maven/Gradle repository mirrors declared by
+  administrators as `mirror.repository.<id>` platform settings (id `^[a-z0-9][a-z0-9-]{0,31}$`,
+  plain http(s) URLs without credentials, query strings or fragments). Up to 10 mirrors, sorted
+  by id.
+- New endpoints `GET /api/v1/settings/dependency-mirrors` (members read) and
+  `PUT /api/v1/settings/dependency-mirrors` (administrators write; full replacement; audited
+  `settings.dependency-mirrors`; empty list clears).
+- The resolver freezes configured mirrors into the generation plan (`dependencyMirrors`), keeping
+  plans immutable and reproducible — existing plans without mirrors are byte-identical to before.
+  The plan schema (both copies) gained the optional `dependencyMirrors` property.
+- The generator injects the frozen mirrors into generated build files: Maven POMs receive
+  `<repositories>` and `<pluginRepositories>` blocks (before `<build>`), Gradle build files gain
+  `maven { url = uri("...") }` entries at the top of `repositories { }`; injection is
+  deterministic and idempotent.
+
+### Frontend — dependency mirrors editor
+
+- The Settings page gains an administrator **Dependency mirrors** panel: one mirror per line
+  (`<id> <url>`), save with backend validation surfacing, active mirror count.
+
+### Tests
+
+- `DependencyMirrorsTest` (core): parsing/sorting, unsafe URL rejection (file/ftp/credentials/
+  query/fragment), id validation, count cap.
+- `DependencyMirrorInjectionTest` (core): mirrors frozen into the plan, injected into POM and
+  Gradle build files in the right positions, byte-identical repeat generation, plans without
+  mirrors unchanged.
+- `DependencyMirrorApiIntegrationTest` (server mode): member read-only, admin PUT/GET,
+  invalid mirrors 400, a generation created with mirrors produces a pom.xml carrying the
+  repositories, audit event, clearing restores empty.
+- `DependencyMirrorPanel.spec.ts`: rendering, save round-trip, malformed-line rejection, backend
+  error surfacing, member hiding.
+
+### Verification (2026-12-21)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS, 337 tests, 0 failures, 0 errors, 2 skipped**
+  (forge-core 141, repository 26, storage 7, api 12, app 111, cli 19, agent 9, contract 12).
+- **Frontend: vitest 135 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 58: Offline / Air-gapped Package Catalog (V2.1)
 
 ### Backend — deterministic catalog bundles

@@ -56,6 +56,8 @@ public class Resolver {
     private final java.util.function.Supplier<PackagePolicy> packagePolicy;
     /** Organization-level compatibility matrix (V2.1): Java/build bounds and dependency ranges. */
     private final java.util.function.Supplier<CompatibilityMatrix> compatibilityMatrix;
+    /** Organization dependency mirrors (V2.1): private Maven/Gradle repositories frozen into plans. */
+    private final java.util.function.Supplier<DependencyMirrors> dependencyMirrors;
 
     public Resolver(
             TemplatePackageRepository templateRepository,
@@ -131,6 +133,32 @@ public class Resolver {
             java.util.function.Supplier<Map<String, String>> catalogOverrides,
             java.util.function.Supplier<PackagePolicy> packagePolicy,
             java.util.function.Supplier<CompatibilityMatrix> compatibilityMatrix) {
+        this(
+                templateRepository,
+                providerRepository,
+                capabilityRepository,
+                compatibilityRepository,
+                idGenerator,
+                clock,
+                generatorVersion,
+                catalogOverrides,
+                packagePolicy,
+                compatibilityMatrix,
+                DependencyMirrors::disabled);
+    }
+
+    public Resolver(
+            TemplatePackageRepository templateRepository,
+            ProviderPackageRepository providerRepository,
+            CapabilityDefinitionRepository capabilityRepository,
+            CompatibilityCatalogRepository compatibilityRepository,
+            IdGenerator idGenerator,
+            Clock clock,
+            String generatorVersion,
+            java.util.function.Supplier<Map<String, String>> catalogOverrides,
+            java.util.function.Supplier<PackagePolicy> packagePolicy,
+            java.util.function.Supplier<CompatibilityMatrix> compatibilityMatrix,
+            java.util.function.Supplier<DependencyMirrors> dependencyMirrors) {
         this.templateRepository = templateRepository;
         this.providerRepository = providerRepository;
         this.capabilityRepository = capabilityRepository;
@@ -141,6 +169,7 @@ public class Resolver {
         this.catalogOverrides = catalogOverrides == null ? Map::of : catalogOverrides;
         this.packagePolicy = packagePolicy == null ? PackagePolicy::disabled : packagePolicy;
         this.compatibilityMatrix = compatibilityMatrix == null ? CompatibilityMatrix::disabled : compatibilityMatrix;
+        this.dependencyMirrors = dependencyMirrors == null ? DependencyMirrors::disabled : dependencyMirrors;
     }
 
     /** Outcome of one resolution run. {@code plan} is present only when nothing is blocked. */
@@ -1636,6 +1665,16 @@ public class Resolver {
 
         ArrayNode acknowledged = root.putArray("acknowledgedWarnings");
         spec.acknowledgedWarnings().forEach(acknowledged::add);
+
+        DependencyMirrors mirrors = dependencyMirrors.get();
+        if (mirrors.enabled()) {
+            ArrayNode mirrorNodes = root.putArray("dependencyMirrors");
+            for (DependencyMirrors.Mirror mirror : mirrors.mirrors()) {
+                ObjectNode node = mirrorNodes.addObject();
+                node.put("id", mirror.id());
+                node.put("url", mirror.url());
+            }
+        }
 
         // planHash over canonical JSON excluding planId and createdAt (ADR-022).
         String canonical = CanonicalJson.serialize(root);

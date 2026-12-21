@@ -6,6 +6,7 @@ import PackagePolicyPanel from '@/components/PackagePolicyPanel.vue'
 import AuditRetentionPanel from '@/components/AuditRetentionPanel.vue'
 import PackageSigningPanel from '@/components/PackageSigningPanel.vue'
 import CompatibilityMatrixPanel from '@/components/CompatibilityMatrixPanel.vue'
+import DependencyMirrorPanel from '@/components/DependencyMirrorPanel.vue'
 import { useSystemStore } from '@/stores/system'
 import { formatBytes, formatDateTime, formatNumber, formatUptime, percentOf } from '@/utils/format'
 
@@ -189,6 +190,8 @@ function refresh(): void {
     <PackageSigningPanel />
 
     <CompatibilityMatrixPanel />
+
+    <DependencyMirrorPanel />
 
     <SectionCard
       title="Storage diagnostics"

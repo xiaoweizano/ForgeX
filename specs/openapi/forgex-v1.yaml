@@ -518,6 +518,43 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
 
+  /api/v1/settings/dependency-mirrors:
+    get:
+      tags: [Settings]
+      operationId: listDependencyMirrors
+      summary: List the organization dependency mirrors
+      responses:
+        '200':
+          description: Configured mirrors sorted by id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DependencyMirrorListEnvelope'
+    put:
+      tags: [Settings]
+      operationId: updateDependencyMirrors
+      summary: Replace the organization dependency mirrors (administrator only)
+      description: Mirror ids match ^[a-z0-9][a-z0-9-]{0,31}$ and URLs must be plain http(s) URLs without credentials, query strings or fragments. Mirrors freeze into new generation plans and are injected into generated build files.
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DependencyMirrorUpdate'
+      responses:
+        '200':
+          description: Stored mirrors sorted by id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DependencyMirrorListEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/capabilities:
     get:
       tags: [Catalog]
@@ -1999,6 +2036,37 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/PolicyReport'
+
+    DependencyMirror:
+      type: object
+      required: [id, url]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]{0,31}$'
+        url:
+          type: string
+          maxLength: 500
+
+    DependencyMirrorUpdate:
+      type: object
+      required: [mirrors]
+      properties:
+        mirrors:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/DependencyMirror'
+
+    DependencyMirrorListEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/DependencyMirror'
 
     OfflineImportedPackage:
       type: object
