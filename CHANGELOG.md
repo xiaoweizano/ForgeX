@@ -3,7 +3,22 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 71: Catalog-Derived Project Families (V3.0)
+## 2.3.0 — 2026-12-22
+
+First V3.0 release (Sprints 68–71): the platform generates non-Java projects without weakening
+the core model. ADR-044 (reviewed in `specs/V3_DISCOVERY.md`) makes the project family the
+extension point — build verification became catalog-driven with Java plans byte-identical, the
+first Kotlin/JVM family ships as a built-in Gradle template verified by a real Gradle build, and
+project kind lists are derived from the compatibility catalog so future languages arrive as data,
+not code. Details in Sprints 68–71 below.
+
+### Release verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: 397 tests green** (migrations V011 in both dialects); frontend
+  vitest 178 tests, build and lint clean; the generated Kotlin project builds with real Gradle
+  8.14.2 (exit 0).
+
+## Sprint 71: Catalog-Derived Project Families (V3.0)
 
 Second V3.0 follow-up (ADR-044): project kind lists are no longer hard-coded — the active
 compatibility catalog is the single authoritative source.
@@ -37,7 +52,7 @@ compatibility catalog is the single authoritative source.
   0 errors, 2 skipped.**
 - **Frontend: vitest 178 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 70: Kotlin/JVM Pilot Family (V3.0)
+## Sprint 70: Kotlin/JVM Pilot Family (V3.0)
 
 The first non-Java project family (ADR-044): `kotlin-gradle-service` — a plain Kotlin/JVM service
 on Gradle (Kotlin DSL) with kotlin-test over JUnit 5, no framework dependencies.
@@ -82,7 +97,7 @@ on Gradle (Kotlin DSL) with kotlin-test over JUnit 5, no framework dependencies.
   `kotlin-gradle-service` fixture end to end.
 - **Frontend: vitest 177 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 69: Catalog-Driven Build Verification (V3.0)
+## Sprint 69: Catalog-Driven Build Verification (V3.0)
 
 First V3.0 implementation sprint (ADR-044): the generation plan's build command now comes from
 the compatibility catalog instead of the resolver's hard-coded Maven command.
@@ -118,7 +133,7 @@ the compatibility catalog instead of the resolver's hard-coded Maven command.
   0 errors, 2 skipped.** Frontend unchanged by this sprint (last green run: vitest 177, build and
   ESLint clean).
 
-## Unreleased — Sprint 68: V3.0 Architecture Review (discovery)
+## Sprint 68: V3.0 Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.
 
