@@ -3,6 +3,20 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 82: V3.2 Advanced Generation Architecture Review (discovery)
+
+Documentation only — no runtime changes and no tests affected.
+
+- New `specs/V3_2_DISCOVERY.md`: the V3.2 discovery & architecture review. Inventories what
+  exists (scaffolding data contract with Java-hardcoded type mapping, the `regenerate` two-phase
+  plan-diff pipeline, provider composition, drift absence), defines the target model
+  (language-neutral scaffolding with per-family type mapping, CRUD generators as family-scoped
+  providers, upgrade assistant as file-level diff with per-file decisions over the regeneration
+  pipeline, blueprints as project families, read-only drift analysis, opt-in CI output) and the
+  sprint slices.
+- New **ADR-046** in `specs/DECISIONS.md`: advanced generation and lifecycle automation.
+- `roadmap/ROADMAP.md` V3.2 section now points at the review and ADR.
+
 ## 2.6.0 — 2026-12-22
 
 Catalog refresh and AI-assisted design release (V3.0 completion + V3.1 first slices, Sprints

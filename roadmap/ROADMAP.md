@@ -221,6 +221,9 @@ Guardrails:
 
 ## V3.2 — Advanced generation and lifecycle automation
 
+**Status:** discovery & architecture review accepted (`specs/V3_2_DISCOVERY.md`, ADR-046); first
+implementation sprint moves scaffolding type mapping to family data, then the upgrade assistant.
+
 Potential features:
 - Schema-driven CRUD and domain scaffolding.
 - API/client SDK generation.

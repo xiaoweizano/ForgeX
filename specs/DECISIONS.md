@@ -492,6 +492,24 @@ document: `specs/V3_1_AI_DISCOVERY.md`)
   and land in the wizard as pre-filled, user-editable state — every material selection is
   confirmed by the user before resolve.
 
+## ADR-046: Advanced generation and lifecycle automation (V3.2)
+**Status:** Accepted — architecture direction; implementation follows in Sprints 83+ (review
+document: `specs/V3_2_DISCOVERY.md`)  
+- **Scaffolding becomes language-neutral data.** The resolver keeps validating and freezing the
+  domain scaffolding block structurally; the logical-type → language-type mapping moves out of
+  resolver code into per-family adapter data consumed by providers. Java output stays
+  byte-identical (golden-plan tests). CRUD generators are ordinary providers scoped to their
+  project families.
+- **The upgrade assistant extends the existing regeneration pipeline to files.** Re-resolve and
+  plan diff already exist (`GenerationJobService.regenerate`); the upgrade adds a file-level
+  diff against the live project directory using stored generation-report checksums, classifies
+  files (unchanged / user-modified / new) and requires explicit per-file decisions — preview
+  first, never silently overwrite a user-modified file, previous immutable artifact as backup.
+- **Blueprints are project families; bundles and CI output are data.** Event-driven and
+  microservice blueprints arrive as new families/templates; observability/deployment bundles are
+  curation plus AI suggestions; CI pipeline files are opt-in template output. Drift analysis is
+  a read-only checksum comparison — no write path.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |
