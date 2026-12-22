@@ -2,6 +2,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import GenerationPreviewPanel from '@/components/GenerationPreviewPanel.vue'
+import AiProposalPanel from '@/components/AiProposalPanel.vue'
+import type { AiSuggestionPick } from '@/api/assistant'
 import ResolverReport from './ResolverReport.vue'
 import CapabilityPicker from './CapabilityPicker.vue'
 import ProviderPicker from './ProviderPicker.vue'
@@ -154,6 +156,42 @@ const featureOptions = computed(() =>
 )
 
 const selectedChoices = computed(() => draft.capabilities)
+
+/**
+ * Applies an AI suggestion (V3.1, ADR-045): pre-fills the draft with the proposed family and
+ * capability picks. Everything stays user-editable — the plan is only ever produced by the
+ * resolver from the confirmed selections.
+ */
+function applyAiSuggestion(payload: {
+  templateId: string
+  templateVersion: string
+  picks: AiSuggestionPick[]
+  notes: string
+}): void {
+  draft.templateId = payload.templateId
+  draft.templateVersion = payload.templateVersion
+  if (!draft.groupId) {
+    draft.groupId = 'com.acme'
+  }
+  if (!draft.artifactId) {
+    draft.artifactId = payload.templateId.split('.').pop() ?? 'project'
+  }
+  draft.projectName = payload.templateId.split('.').pop() ?? 'project'
+  draft.packageName = derivePackageName(draft.groupId, draft.artifactId)
+  draft.capabilities = payload.picks
+    .filter((pick) => pick.capabilityId)
+    .map((pick) => ({
+      capability: pick.capabilityId,
+      selection: 'primary' as const,
+      providerId: pick.providerId ?? null,
+      providerVersionRange: pick.versionRange ?? null,
+      configuration: {},
+    }))
+  if (payload.notes) {
+    draft.description = payload.notes
+  }
+  stepIndex.value = 0
+}
 const selectedCapabilityNames = computed(() =>
   Object.fromEntries(capabilities.value.map((capability) => [capability.id, capability.name])),
 )
@@ -702,6 +740,7 @@ watch(
     </div>
 
     <template v-else>
+      <AiProposalPanel @adopt="applyAiSuggestion" />
       <section class="drafts">
         <div class="draft-row">
           <p class="fx-eyebrow">Drafts</p>

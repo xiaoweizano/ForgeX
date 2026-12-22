@@ -3,6 +3,36 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 80: Wizard AI Assistant Panel (V3.1)
+
+Second ADR-045 implementation sprint: the wizard gains the assistant UI and the Settings page
+gains AI endpoint management.
+
+### Frontend — assistant panel and endpoint management
+
+- New **AI design assistant** panel at the top of the project wizard: requirements intake, an
+  explicit disclosure of what is sent (requirements text + catalog summary; nothing stored), the
+  schema-validated suggestion (family, capability/provider picks with reasons), the dry-run
+  resolver verdict with diagnostic codes, and per-item **Apply template / Adopt** actions that
+  pre-fill the wizard draft (family → template mapping via the catalog-derived project families;
+  groupId/artifactId defaults applied when empty). Everything stays user-editable; the panel
+  states that suggestions are non-deterministic advice and plans remain resolver-owned.
+- New **AI endpoints** panel in Settings (administrator): list without the API key,
+  add/replace form and confirm-then-remove, mirroring the private-registry panel.
+- New typed client `api/assistant.ts` (endpoints CRUD + `proposeAiDesign`).
+
+### Tests
+
+- `AiProposalPanel.spec.ts`: suggestion rendering with verdict and diagnostics, the
+  `AI_NOT_CONFIGURED` hint, and adopt → template mapping via project families;
+  `AiEndpointsPanel.spec.ts`: metadata-only rendering, member visibility, form save and
+  confirm-remove.
+
+### Verification (2026-12-22)
+
+- Backend unchanged by this sprint (last green run: 419 tests, build success).
+- **Frontend: vitest 185 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 79: AI Assistant Backend (V3.1)
 
 First ADR-045 implementation sprint: the assistant propose pipeline — configuration, adapter,

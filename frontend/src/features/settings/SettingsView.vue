@@ -11,6 +11,7 @@ import OrganizationTemplatePanel from '@/components/OrganizationTemplatePanel.vu
 import OidcSettingsPanel from '@/components/OidcSettingsPanel.vue'
 import CuratedPackagesPanel from '@/components/CuratedPackagesPanel.vue'
 import PackageRegistriesPanel from '@/components/PackageRegistriesPanel.vue'
+import AiEndpointsPanel from '@/components/AiEndpointsPanel.vue'
 import { useSystemStore } from '@/stores/system'
 import { formatBytes, formatDateTime, formatNumber, formatUptime, percentOf } from '@/utils/format'
 
@@ -204,6 +205,8 @@ function refresh(): void {
     <CuratedPackagesPanel />
 
     <PackageRegistriesPanel />
+
+    <AiEndpointsPanel />
 
     <SectionCard
       title="Storage diagnostics"
