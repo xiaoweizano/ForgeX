@@ -56,7 +56,8 @@
         "spring-boot-web-jpa",
         "spring-boot-mybatis",
         "spring-boot-jpa",
-        "spring-boot-enterprise"
+        "spring-boot-enterprise",
+        "kotlin-gradle-service"
       ],
       "description": "Known project families. Adding a kind is an additive schema revision (manifest schema version 1 stays compatible)."
     },

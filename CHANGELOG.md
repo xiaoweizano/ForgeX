@@ -3,6 +3,51 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 70: Kotlin/JVM Pilot Family (V3.0)
+
+The first non-Java project family (ADR-044): `kotlin-gradle-service` — a plain Kotlin/JVM service
+on Gradle (Kotlin DSL) with kotlin-test over JUnit 5, no framework dependencies.
+
+### Backend — kotlin-gradle-service family
+
+- Compatibility catalog (both the classpath copy and `catalog/`): new `kotlin-gradle-service`
+  project family (Gradle build verification: `gradle build`, status verified after a real build)
+  and a pinned `platform.kotlin` toolchain section (`2.1.21`, supported `2.1.x`).
+- `schemas/catalog/compatibility-catalog.schema.json`: optional `platform.kotlin` block (same
+  shape as `node`); `schemas/manifest/template-manifest.schema.json` (both copies) and the
+  catalog API closed set accept the new project kind.
+- `schemas/generation/generation-plan.schema.json` (both copies): plan `build.system` accepts
+  `gradle` alongside `maven`.
+- New built-in template `org.forgex.template.kotlin-gradle-service` (Gradle Kotlin DSL build
+  script pinned to Kotlin 2.1.21 / JUnit 5.12.2, `Application.kt` + kotlin-test sources, standard
+  source/resources/tests/documentation slots; examples copy + `kotlin-gradle-service` fixture so
+  the compatibility harness exercises it end to end).
+
+### Frontend
+
+- Templates page project-kind filter and the compatibility catalog type gain
+  `kotlin-gradle-service` / `platform.kotlin`.
+
+### Tests
+
+- `KotlinGradleTemplateIntegrationTest`: resolves with the Kotlin family, asserts the
+  catalog-driven plan build block (`gradle` / `gradle build`), the complete file set with
+  rendered Kotlin sources, and byte-identical regeneration.
+- The compatibility harness picks up `examples/projects/kotlin-gradle-service.yaml` automatically.
+
+### Real Gradle build verification (2026-12-22)
+
+- The generated project was built with **Gradle 8.14.2** (real `gradle build`, exit 0,
+  BUILD SUCCESSFUL in 2m5s): Kotlin compilation and the two kotlin-test/JUnit 5 tests pass. See
+  `D:/forgex-smoke/kotlin-smoke/gradle-build.log` on the build host.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 396 tests, 0 failures,
+  0 errors, 2 skipped** — includes the compatibility harness running the new
+  `kotlin-gradle-service` fixture end to end.
+- **Frontend: vitest 177 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 69: Catalog-Driven Build Verification (V3.0)
 
 First V3.0 implementation sprint (ADR-044): the generation plan's build command now comes from

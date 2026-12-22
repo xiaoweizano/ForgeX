@@ -275,7 +275,7 @@
       "additionalProperties": false,
       "required": ["system", "command"],
       "properties": {
-        "system": { "type": "string", "const": "maven" },
+        "system": { "type": "string", "enum": ["maven", "gradle"] },
         "javaVersion": { "type": "string", "const": "21" },
         "mavenVersion": { "$ref": "#/$defs/exactVersion" },
         "springBootVersion": { "$ref": "#/$defs/exactVersion" },

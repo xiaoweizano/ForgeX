@@ -1,0 +1,12 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: kotlin-service
+  name: Kotlin Service
+  packageName: com.acme.kotlin
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+parameters: {}
+build:
+  system: gradle
+javaVersion: "21"

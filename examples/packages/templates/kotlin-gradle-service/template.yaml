@@ -1,0 +1,69 @@
+schemaVersion: "1"
+id: org.forgex.template.kotlin-gradle-service
+name: Kotlin Gradle Service
+version: 1.0.0
+description: >-
+  Plain Kotlin/JVM library-and-service starting point on Gradle (Kotlin DSL) with kotlin-test
+  over JUnit 5, no framework dependencies. The first non-Java project family (V3.0, ADR-044);
+  providers can contribute Kotlin sources, resources and documentation through the standard
+  slots.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/kotlin-gradle-service
+projectKind: kotlin-gradle-service
+buildSystems:
+  - gradle
+providesCapabilities: []
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+files:
+  - source: files/settings.gradle.kts.ftl
+    target: settings.gradle.kts
+    strategy: create
+  - source: files/build.gradle.kts.ftl
+    target: build.gradle.kts
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/src/main/kotlin/Application.kt.ftl
+    target: src/main/kotlin/${packagePath}/Application.kt
+    strategy: create
+  - source: files/src/test/kotlin/ApplicationTest.kt.ftl
+    target: src/test/kotlin/${packagePath}/ApplicationTest.kt
+    strategy: create
+slots:
+  - id: source
+    kind: files
+    targetRoot: src/main/kotlin
+    merge: create
+    description: Kotlin sources contributed by providers.
+  - id: resources
+    kind: files
+    targetRoot: src/main/resources
+    merge: create
+    description: Resource files contributed by providers.
+  - id: tests
+    kind: files
+    targetRoot: src/test/kotlin
+    merge: create
+    description: Kotlin test sources contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the README.
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: gradle
+      versions:
+        - "8.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=0.1.0 <1.0.0"

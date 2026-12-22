@@ -90,6 +90,7 @@ export interface CompatibilityCatalog {
     forgeXVersion?: string
     java?: { required?: string; tested?: string[] }
     build?: { maven?: { supported?: string[]; tested?: string[] } }
+    kotlin?: { supported?: string[]; tested?: string[] }
   }
   artifacts: Array<{
     key: string

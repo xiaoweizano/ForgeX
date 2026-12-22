@@ -20,6 +20,7 @@ const PROJECT_KINDS = [
   'spring-boot-web-jpa',
   'spring-boot-jpa',
   'spring-boot-enterprise',
+  'kotlin-gradle-service',
 ]
 const BUILD_SYSTEMS = ['maven', 'gradle']
 

@@ -1,0 +1,19 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: kotlin-service
+  name: Kotlin Service
+  description: Plain Kotlin/JVM service built with Gradle, without any framework dependency.
+  packageName: com.acme.kotlin
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.kotlin-gradle-service
+  versionRange: 1.0.0
+build:
+  system: gradle
+  toolVersion: "8.14.x"
+capabilities: []
+output:
+  fileName: kotlin-service
+  includeGenerationReport: true

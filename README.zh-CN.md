@@ -89,6 +89,8 @@ Spring Initializr。
 | Sprint 65 — 目录发现标签（V2.2） | **已实现。** manifest 支持可选 `tags` 数组（≤20 个小写 kebab 令牌）；`GET /api/v1/templates|providers` 支持大小写不敏感的 `tag` 过滤；摘要与版本视图返回 `metadata.tags`；卡片渲染 `#tag` 芯片，目录页新增标签过滤框。 |
 | Sprint 66 — 社区包评审（V2.2） | **已实现。** 成员可对已安装包打 1–5 分（可选 ≤1000 字评论，每账号每包一条）、删除自己的评审，管理员可移除任意评审——全部审计；`GET/PUT/DELETE /api/v1/providers|templates/{id}/reviews` 与 `DELETE /api/v1/packages/reviews/{reviewId}`；目录摘要返回 `reviewCount`/`averageRating`，卡片显示评分，评审面板支持提交与审核。 |
 | Sprint 67 — 私有包注册表（V2.2） | **已实现。** 管理员配置远端 ForgeX 注册表（`GET/PUT/DELETE /api/v1/settings/registries`，审计，密钥永不回显）；本服务器可将启用的共享目录作为注册表对外提供（`GET /api/v1/registry/...`，附校验和）；成员经代理浏览并走标准导入管线拉取（`POST /api/v1/registries/{id}/import`，审计，到达即禁用且不信任）；设置页注册表面板与目录页拉取面板。 |
+| Sprint 68–69 — V3.0 架构评审 + 目录驱动构建验证（V3.0） | **已实现。** `specs/V3_DISCOVERY.md` 与 ADR-044（project family 为扩展点）；兼容矩阵按家族新增 `buildVerification` 块并驱动计划的 `build.system`/`build.command`（Gradle 家族正确发出 `gradle build`）；Java 家族计划字节级不变。 |
+| Sprint 70 — Kotlin/JVM 试点家族（V3.0） | **已实现。** 新增 `kotlin-gradle-service` 项目家族：内置 Gradle Kotlin DSL 模板（`org.forgex.template.kotlin-gradle-service`，Kotlin 2.1.21 + JUnit 5.12.2）、目录 `platform.kotlin` 工具链钉版、计划/清单 schema 支持、向导与模板页类型列表、harness fixture 与端到端生成测试；已用真实 Gradle 8.14.2 构建生成项目验证（退出码 0）。 |
 | 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0 与 v2.2.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

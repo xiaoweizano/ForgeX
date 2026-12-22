@@ -36,7 +36,8 @@ public class PackageCatalogController {
             "spring-boot-mybatis",
             "spring-boot-web-jpa",
             "spring-boot-jpa",
-            "spring-boot-enterprise");
+            "spring-boot-enterprise",
+            "kotlin-gradle-service");
     private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle");
     private static final Set<String> CATEGORIES = Set.of(
             "identity",

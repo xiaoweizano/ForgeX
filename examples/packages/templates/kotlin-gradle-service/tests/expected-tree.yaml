@@ -1,0 +1,7 @@
+schemaVersion: "1"
+files:
+  - path: README.md
+  - path: build.gradle.kts
+  - path: settings.gradle.kts
+  - path: src/main/kotlin/com/acme/kotlin/Application.kt
+  - path: src/test/kotlin/com/acme/kotlin/ApplicationTest.kt
