@@ -131,6 +131,43 @@ class ResolverScenarioTest {
     }
 
     @Test
+    void planBuildVerificationComesFromTheCatalogProjectFamily() {
+        // Maven family: the catalog's buildVerification block emits the legacy command, proving
+        // the catalog-driven path is behavior-neutral for existing families (ADR-044).
+        installTemplate(exampleTemplateManifest());
+        installProvider(exampleProviderManifest("1.0.0"));
+
+        ResolutionOutcome maven = resolver.resolve(spec("1.0.0"), false);
+
+        assertThat(maven.plan().path("build").path("system").asText()).isEqualTo("maven");
+        assertThat(buildCommand(maven)).containsExactly("mvn", "-B", "verify");
+
+        // Gradle family: the family's catalog block drives the emitted build system and command.
+        providers.clear();
+        templates.clear();
+        installTemplate(exampleTemplateManifest()
+                .replace("\"projectKind\": \"spring-boot-web\"", "\"projectKind\": \"spring-boot-web-gradle\"")
+                .replace("\"buildSystems\": [\"maven\"]", "\"buildSystems\": [\"gradle\"]"));
+        installProvider(exampleProviderManifest("1.0.0")
+                .replace(
+                        "\"buildTools\": [{\"id\": \"maven\", \"versions\": [\"3.9.x\"]}]",
+                        "\"buildTools\": [{\"id\": \"gradle\", \"versions\": [\"8.x\"]}]"));
+
+        ResolutionOutcome gradle = resolver.resolve(specWithBuildSystem("gradle"), false);
+
+        assertThat(gradle.isBlocked()).isFalse();
+        assertThat(gradle.plan()).isNotNull();
+        assertThat(gradle.plan().path("build").path("system").asText()).isEqualTo("gradle");
+        assertThat(buildCommand(gradle)).containsExactly("gradle", "build");
+    }
+
+    private static List<String> buildCommand(ResolutionOutcome outcome) {
+        List<String> command = new ArrayList<>();
+        outcome.plan().path("build").path("command").forEach(node -> command.add(node.asText()));
+        return command;
+    }
+
+    @Test
     void unknownCapabilityIsBlocked() {
         installTemplate(exampleTemplateManifest());
 

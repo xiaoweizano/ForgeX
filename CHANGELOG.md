@@ -3,6 +3,42 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 69: Catalog-Driven Build Verification (V3.0)
+
+First V3.0 implementation sprint (ADR-044): the generation plan's build command now comes from
+the compatibility catalog instead of the resolver's hard-coded Maven command.
+
+### Backend — per-family buildVerification in the compatibility catalog
+
+- `ProjectFamily` (core) gains an optional `buildVerification` block (`tool` + `args`) parsed
+  from `catalog/compatibility.yaml`; both the classpath copy and the published `catalog/` copy
+  declare it for all eight families (Maven families: `mvn -B verify`; the verified Gradle family:
+  `gradle build`).
+- The resolver's frozen plan now emits `build.system` and `build.command` from the family's
+  catalog block; families without a block keep the legacy `maven` / `mvn -B verify` default, so
+  old catalogs render unchanged plans. **Behavior fix:** the `spring-boot-web-gradle` family's
+  plan previously claimed the Maven command and system; it now correctly reports
+  `gradle` / `gradle build`.
+- No consumer of plan execution changes: local build verification still runs its own
+  administrator-controlled command (ADR-016); the plan field is the frozen, user-visible
+  contract for what the generated project expects.
+
+### Tests
+
+- `ResolverScenarioTest.planBuildVerificationComesFromTheCatalogProjectFamily`: Maven family
+  emits the legacy-identical command from the catalog; the Gradle family emits `gradle build`
+  with `build.system = gradle`.
+- `CatalogParsersCompatibilityTest`: bundled catalog declares the blocks; a family without a
+  block keeps the legacy default.
+- `schemas/catalog/compatibility-catalog.schema.json` gains the `buildVerification` block
+  (bounded tool token, ≤20 args) so the SpecificationContractTest schema validation stays green.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 394 tests, 0 failures,
+  0 errors, 2 skipped.** Frontend unchanged by this sprint (last green run: vitest 177, build and
+  ESLint clean).
+
 ## Unreleased — Sprint 68: V3.0 Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.

@@ -158,6 +158,25 @@
           }
         },
         "buildSystem": { "type": "string", "enum": ["maven", "gradle"] },
+        "buildVerification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool", "args"],
+          "description": "Catalog-driven build verification command for the family (V3.0, ADR-044). The resolver freezes it into the plan's build block; tool names are bounded tokens so future ecosystems (npm, pip, go) can be added without a schema break.",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z0-9+.-]{0,31}$"
+            },
+            "args": {
+              "type": "array",
+              "maxItems": 20,
+              "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+            }
+          }
+        },
         "javaVersion": { "type": "string", "enum": ["21"] },
         "springBootVersion": { "$ref": "#/$defs/exactVersion" },
         "providers": {

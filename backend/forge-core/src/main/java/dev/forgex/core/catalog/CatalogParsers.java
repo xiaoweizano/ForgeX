@@ -51,6 +51,7 @@ public final class CatalogParsers {
         }
         Map<String, CompatibilityCatalog.ProjectFamily> families = new LinkedHashMap<>();
         for (JsonNode node : root.path("projectFamilies")) {
+            JsonNode buildVerification = node.path("buildVerification");
             var family = new CompatibilityCatalog.ProjectFamily(
                     node.path("id").asText(),
                     node.path("template").path("id").asText(),
@@ -59,7 +60,11 @@ public final class CatalogParsers {
                     node.hasNonNull("springBootVersion")
                             ? node.path("springBootVersion").asText()
                             : null,
-                    node.path("status").asText("declared"));
+                    node.path("status").asText("declared"),
+                    buildVerification.hasNonNull("tool")
+                            ? buildVerification.path("tool").asText()
+                            : null,
+                    stringList(buildVerification.path("args")));
             families.put(family.id(), family);
         }
         return new CompatibilityCatalog(

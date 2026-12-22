@@ -1,5 +1,6 @@
 package dev.forgex.core.catalog;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -63,7 +64,9 @@ public record CompatibilityCatalog(
             String templateVersion,
             String buildSystem,
             String springBootVersion,
-            String status) {
+            String status,
+            String buildTool,
+            List<String> buildArgs) {
 
         public ProjectFamily {
             Objects.requireNonNull(id, "id");
@@ -71,6 +74,7 @@ public record CompatibilityCatalog(
             Objects.requireNonNull(templateVersion, "templateVersion");
             Objects.requireNonNull(buildSystem, "buildSystem");
             Objects.requireNonNull(status, "status");
+            buildArgs = List.copyOf(buildArgs == null ? List.of() : buildArgs);
         }
 
         public boolean isBlocked() {
@@ -79,6 +83,21 @@ public record CompatibilityCatalog(
 
         public boolean isVerified() {
             return "verified".equals(status);
+        }
+
+        /**
+         * Catalog-driven build verification command for this family (V3.0, ADR-044); empty when
+         * the family declares no {@code buildVerification} block and the resolver keeps its
+         * legacy Maven default.
+         */
+        public Optional<List<String>> buildCommand() {
+            if (buildTool == null || buildTool.isBlank()) {
+                return Optional.empty();
+            }
+            List<String> command = new ArrayList<>();
+            command.add(buildTool);
+            command.addAll(buildArgs);
+            return Optional.of(List.copyOf(command));
         }
     }
 }

@@ -1,0 +1,53 @@
+package dev.forgex.core.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import dev.forgex.core.packages.Json;
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
+
+/** V3.0 catalog-driven build verification: per-family buildVerification blocks (ADR-044). */
+class CatalogParsersCompatibilityTest {
+
+    @Test
+    void bundledCatalogDeclaresBuildVerificationPerFamily() {
+        CompatibilityCatalog catalog = parseResource();
+
+        assertThat(catalog.projectFamily("spring-boot-web").orElseThrow().buildCommand())
+                .contains(java.util.List.of("mvn", "-B", "verify"));
+        assertThat(catalog.projectFamily("spring-boot-web-gradle").orElseThrow().buildCommand())
+                .contains(java.util.List.of("gradle", "build"));
+        assertThat(catalog.projectFamily("spring-boot-web-gradle").orElseThrow().buildSystem())
+                .isEqualTo("gradle");
+    }
+
+    @Test
+    void familiesWithoutBuildVerificationKeepTheLegacyDefault() {
+        JsonNode root = Json.parseYaml("""
+                catalogVersion: "t"
+                platform: {forgeXVersion: "t", java: {required: "21"}}
+                artifacts: []
+                projectFamilies:
+                  - id: family-x
+                    template: {id: org.example.tpl, version: 1.0.0}
+                    buildSystem: maven
+                    status: declared
+                """);
+
+        CompatibilityCatalog catalog = CatalogParsers.parseCompatibility(root);
+
+        assertThat(catalog.projectFamily("family-x").orElseThrow().buildCommand())
+                .isEmpty();
+    }
+
+    private static CompatibilityCatalog parseResource() {
+        try (var stream =
+                CompatibilityCatalog.class.getClassLoader().getResourceAsStream("catalog/compatibility.yaml")) {
+            String yaml = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            return CatalogParsers.parseCompatibility(Json.parseYaml(yaml));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Could not read catalog/compatibility.yaml", e);
+        }
+    }
+}

@@ -1708,16 +1708,21 @@ public class Resolver {
         }
 
         ObjectNode build = root.putObject("build");
-        build.put("system", "maven");
+        // Build verification is catalog-driven (V3.0, ADR-044): the family's buildVerification
+        // block supplies tool + args; without it the legacy Maven command applies unchanged.
+        CompatibilityCatalog.ProjectFamily family =
+                catalog.projectFamily(templateRecord.projectKind()).orElse(null);
+        List<String> buildCommand =
+                family == null ? List.of() : family.buildCommand().orElse(List.of());
+        boolean familyDriven = !buildCommand.isEmpty();
+        build.put("system", familyDriven ? family.buildSystem() : "maven");
         build.put("javaVersion", spec.javaVersion());
         catalog.mavenTested().stream().findFirst().ifPresent(version -> build.put("mavenVersion", version));
-        catalog.projectFamily(templateRecord.projectKind())
-                .map(CompatibilityCatalog.ProjectFamily::springBootVersion)
-                .ifPresent(version -> build.put("springBootVersion", version));
+        if (family != null && family.springBootVersion() != null) {
+            build.put("springBootVersion", family.springBootVersion());
+        }
         ArrayNode command = build.putArray("command");
-        command.add("mvn");
-        command.add("-B");
-        command.add("verify");
+        (familyDriven ? buildCommand : List.of("mvn", "-B", "verify")).forEach(command::add);
 
         ArrayNode environment = root.putArray("environmentRequirements");
         selected.values().stream()

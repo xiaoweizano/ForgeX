@@ -487,6 +487,9 @@ projectFamilies:
       id: org.forgex.template.java-basic
       version: 1.0.0
     buildSystem: maven
+    buildVerification:
+      tool: mvn
+      args: ["-B", "verify"]
     javaVersion: "21"
     status: declared
     notes: Planned official template; no Spring dependency may be forced into this family.
@@ -496,6 +499,9 @@ projectFamilies:
       id: org.forgex.template.java-multi-module
       version: 1.0.0
     buildSystem: maven
+    buildVerification:
+      tool: mvn
+      args: ["-B", "verify"]
     javaVersion: "21"
     status: declared
 
@@ -504,6 +510,9 @@ projectFamilies:
       id: org.forgex.template.spring-boot-web-jpa
       version: 1.0.0
     buildSystem: maven
+    buildVerification:
+      tool: mvn
+      args: ["-B", "verify"]
     javaVersion: "21"
     springBootVersion: 3.5.16
     status: declared
@@ -514,6 +523,9 @@ projectFamilies:
       id: org.forgex.template.spring-boot-web
       version: 1.0.0
     buildSystem: maven
+    buildVerification:
+      tool: mvn
+      args: ["-B", "verify"]
     javaVersion: "21"
     springBootVersion: 3.5.16
     status: declared
@@ -523,6 +535,9 @@ projectFamilies:
       id: org.forgex.template.spring-boot-web-gradle
       version: 1.0.0
     buildSystem: gradle
+    buildVerification:
+      tool: gradle
+      args: ["build"]
     javaVersion: "21"
     springBootVersion: 3.5.16
     status: verified
@@ -533,6 +548,9 @@ projectFamilies:
       id: org.forgex.template.spring-boot-mybatis
       version: 1.0.0
     buildSystem: maven
+    buildVerification:
+      tool: mvn
+      args: ["-B", "verify"]
     javaVersion: "21"
     springBootVersion: 3.5.16
     providers:
@@ -547,6 +565,9 @@ projectFamilies:
       id: org.forgex.template.spring-boot-jpa
       version: 1.0.0
     buildSystem: maven
+    buildVerification:
+      tool: mvn
+      args: ["-B", "verify"]
     javaVersion: "21"
     springBootVersion: 3.5.16
     providers:
@@ -561,6 +582,9 @@ projectFamilies:
       id: org.forgex.template.spring-boot-enterprise
       version: 1.0.0
     buildSystem: maven
+    buildVerification:
+      tool: mvn
+      args: ["-B", "verify"]
     javaVersion: "21"
     springBootVersion: 3.5.16
     providers:
