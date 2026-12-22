@@ -114,7 +114,7 @@ public final class AgentMain {
     private static Object info(AgentCore core, JsonNode body) {
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("agent", "forge-agent");
-        info.put("version", "2.5.0");
+        info.put("version", "2.6.0");
         info.put("workspaces", core.workspaces());
         return info;
     }

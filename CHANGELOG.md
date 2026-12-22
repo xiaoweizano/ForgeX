@@ -3,7 +3,25 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 81: Plan Explanation (V3.1)
+## 2.6.0 — 2026-12-22
+
+Catalog refresh and AI-assisted design release (V3.0 completion + V3.1 first slices, Sprints
+76–81): the compatibility catalog moves to **2026.12.3** with calibrated toolchain metadata; a
+fourth language family ships (`go-http-service`, declared pending a trustworthy Go toolchain on
+compromised networks); and the AI assistant arrives behind ADR-045's guardrails —
+administrator-configured OpenAI-compatible endpoints, a schema-validated suggestion pipeline
+re-validated by the ordinary resolver, wizard UI with explicit disclosures and per-item adoption,
+and a display-only plan explanation re-resolved server-side. Requirements text is never stored;
+audits carry hashes only. Details in Sprints 76–81 below.
+
+### Release verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: 420 tests green** (migrations V011 in both dialects); frontend
+  vitest 185 tests, build and lint clean. Node (npm 10) and Python (3.12.13) smokes remain green
+  from Sprints 74–75; the Go family smoke is documented as blocked by the compromised
+  distribution path (family stays declared).
+
+## Sprint 81: Plan Explanation (V3.1)
 
 Third ADR-045 implementation sprint: plain-language explanation of a resolved plan.
 
@@ -38,7 +56,7 @@ Third ADR-045 implementation sprint: plain-language explanation of a resolved pl
   0 errors, 2 skipped.**
 - **Frontend: vitest 185 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 80: Wizard AI Assistant Panel (V3.1)
+## Sprint 80: Wizard AI Assistant Panel (V3.1)
 
 Second ADR-045 implementation sprint: the wizard gains the assistant UI and the Settings page
 gains AI endpoint management.
@@ -68,7 +86,7 @@ gains AI endpoint management.
 - Backend unchanged by this sprint (last green run: 419 tests, build success).
 - **Frontend: vitest 185 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 79: AI Assistant Backend (V3.1)
+## Sprint 79: AI Assistant Backend (V3.1)
 
 First ADR-045 implementation sprint: the assistant propose pipeline — configuration, adapter,
 suggestion bridge and API — with the resolver as the sole authority.
@@ -109,7 +127,7 @@ suggestion bridge and API — with the resolver as the sole authority.
 - **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 419 tests, 0 failures,
   0 errors, 2 skipped.** Frontend untouched (last green run: vitest 178, build and ESLint clean).
 
-## Unreleased — Sprint 78: V3.1 AI-Assisted Design Architecture Review (discovery)
+## Sprint 78: V3.1 AI-Assisted Design Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.
 
@@ -123,7 +141,7 @@ Documentation only — no runtime changes and no tests affected.
   disposes; administrator-configured OpenAI-compatible endpoints with strict JSON suggestions.
 - `roadmap/ROADMAP.md` V3.1 section now points at the review and ADR.
 
-## Unreleased — Sprint 77: Go Family (V3.0)
+## Sprint 77: Go Family (V3.0)
 
 The fourth non-Java project family (ADR-044): `go-http-service` — a standard-library Go service
 (`net/http` handler, zero external modules) with table-driven go tests, laid out in the
@@ -170,7 +188,7 @@ conventional `cmd/service/` directory.
   the honest status; the smoke upgrade to `verified` waits for a trustworthy toolchain (clean
   network or sandboxed worker).
 
-## Unreleased — Sprint 76: Catalog 2026.12.3 (V3.0)
+## Sprint 76: Catalog 2026.12.3 (V3.0)
 
 Catalog refresh following the multi-language releases, per the catalog immutability rule (ADR-024):
 a content change means a new catalogVersion.

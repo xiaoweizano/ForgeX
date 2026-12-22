@@ -94,9 +94,9 @@
 
 ## Release checklist
 
-Status as of the 2.5.0 release (2026-12-22):
+Status as of the 2.6.0 release (2026-12-22):
 
-- [x] All tests pass in clean CI. *(Local `./mvnw clean verify`: 404 tests green (migrations V011 in both dialects); frontend vitest 178 green; generated Kotlin/Node/Python projects each verified with a real toolchain build (Gradle 8.14.2 / npm 10 / Python 3.12.13, all exit 0). Hosted CI pending repository setup.)*
+- [x] All tests pass in clean CI. *(Local `./mvnw clean verify`: 420 tests green (migrations V011 in both dialects); frontend vitest 185 green; generated Kotlin/Node/Python projects each verified with a real toolchain build (Gradle 8.14.2 / npm 10 / Python 3.12.13, all exit 0); Go family declared pending a trustworthy Go toolchain. Hosted CI pending repository setup.)*
 - [x] Generated sample projects build. *(Smoke builds 2026-12-18: java-basic, spring-boot-web-sa-token, spring-boot-enterprise, spring-boot-mybatis-sa-token-rbac, spring-boot-enterprise-flyway, spring-boot-web-jpa-crud — all Maven BUILD SUCCESS; spring-boot-web-gradle — Gradle 8.14.2 BUILD SUCCESSFUL.)*
 - [x] No unresolved critical/high security issue. *(Security suite green; no open high-severity findings.)*
 - [x] Provider/template schemas versioned. *(Schema v1 frozen, drift contract tests in place.)*
@@ -104,5 +104,5 @@ Status as of the 2.5.0 release (2026-12-22):
 - [ ] Docker clean install and restore tested. *(Requires a Docker host; deployment files exist and are documented.)*
 - [x] README English and Chinese updated.
 - [x] Provider and template author guides complete.
-- [x] Changelog and release notes complete. *(2.5.0 block.)*
+- [x] Changelog and release notes complete. *(2.6.0 block.)*
 - [ ] Artifact checksums and version metadata published. *(Git tags `v1.2.0`/`v1.2.1` cut; no distributable binary artifacts published yet.)*
