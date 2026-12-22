@@ -44,7 +44,7 @@ class CompatibilityMatrixTest {
 
     @Test
     void javaAndBuildSystemBoundsAreExactLists() {
-        CompatibilityMatrix matrix = new CompatibilityMatrix(List.of("21"), List.of("maven"), Map.of());
+        CompatibilityMatrix matrix = new CompatibilityMatrix(List.of("21"), List.of("maven"), Map.of(), List.of());
 
         assertThat(matrix.javaAllowed("21")).isTrue();
         assertThat(matrix.javaAllowed("17")).isFalse();
@@ -57,7 +57,7 @@ class CompatibilityMatrixTest {
     @Test
     void dependencyRangesUseTheResolverRangeGrammar() {
         CompatibilityMatrix matrix =
-                new CompatibilityMatrix(List.of(), List.of(), Map.of("caffeine", "3.x", "exact", "1.0.0"));
+                new CompatibilityMatrix(List.of(), List.of(), Map.of("caffeine", "3.x", "exact", "1.0.0"), List.of());
 
         assertThat(matrix.dependencyVersionAllowed("caffeine", "3.2.4")).isTrue();
         assertThat(matrix.dependencyVersionAllowed("caffeine", "4.0.0")).isFalse();
@@ -69,9 +69,29 @@ class CompatibilityMatrixTest {
 
     @Test
     void malformedStoredRangesFallBackToExactMatching() {
-        CompatibilityMatrix matrix = new CompatibilityMatrix(List.of(), List.of(), Map.of("caffeine", "not a range"));
+        CompatibilityMatrix matrix =
+                new CompatibilityMatrix(List.of(), List.of(), Map.of("caffeine", "not a range"), List.of());
 
         assertThat(matrix.dependencyVersionAllowed("caffeine", "not a range")).isTrue();
         assertThat(matrix.dependencyVersionAllowed("caffeine", "3.2.4")).isFalse();
+    }
+
+    @Test
+    void blockedFamiliesParseFromSettingsAndGateLookups() {
+        CompatibilityMatrix matrix = CompatibilityMatrix.parse(java.util.Map.of(
+                CompatibilityMatrix.FAMILY_PREFIX + "kotlin-gradle-service" + CompatibilityMatrix.FAMILY_SUFFIX,
+                "true",
+                CompatibilityMatrix.FAMILY_PREFIX + "java-basic" + CompatibilityMatrix.FAMILY_SUFFIX,
+                "false",
+                "unrelated.key",
+                "true"));
+
+        assertThat(matrix.blockedFamilies()).containsExactly("kotlin-gradle-service");
+        assertThat(matrix.familyBlocked("kotlin-gradle-service")).isTrue();
+        assertThat(matrix.familyBlocked("java-basic")).isFalse();
+        assertThat(matrix.familyBlocked(null)).isFalse();
+        assertThat(matrix.enabled()).isTrue();
+        assertThat(CompatibilityMatrix.disabled().familyBlocked("kotlin-gradle-service"))
+                .isFalse();
     }
 }

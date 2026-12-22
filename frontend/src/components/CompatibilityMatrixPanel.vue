@@ -15,6 +15,7 @@ const matrix = ref<CompatibilityMatrix | null>(null)
 const javaText = ref('')
 const buildSystemsText = ref('')
 const rangesText = ref('')
+const blockedFamiliesText = ref('')
 const loading = ref(false)
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -29,7 +30,8 @@ const active = computed(() => {
   return (
     value.allowedJava.length > 0 ||
     value.allowedBuildSystems.length > 0 ||
-    Object.keys(value.dependencyRanges).length > 0
+    Object.keys(value.dependencyRanges).length > 0 ||
+    value.blockedFamilies.length > 0
   )
 })
 const violations = computed(() => (matrix.value?.artifacts ?? []).filter((item) => !item.compliant))
@@ -69,6 +71,7 @@ function apply(value: CompatibilityMatrix): void {
   javaText.value = value.allowedJava.join('\n')
   buildSystemsText.value = value.allowedBuildSystems.join('\n')
   rangesText.value = toText(value.dependencyRanges)
+  blockedFamiliesText.value = value.blockedFamilies.join('\n')
 }
 
 async function load(): Promise<void> {
@@ -97,6 +100,7 @@ async function save(): Promise<void> {
         allowedJava: parseList(javaText.value),
         allowedBuildSystems: parseList(buildSystemsText.value),
         dependencyRanges: parseRanges(rangesText.value),
+        blockedFamilies: parseList(blockedFamiliesText.value),
       }),
     )
     message.value = 'Compatibility matrix updated.'
@@ -163,6 +167,17 @@ onMounted(load)
             spellcheck="false"
             placeholder="spring-boot-starter-web 3.5.x"
             aria-label="Dependency ranges"
+          />
+        </label>
+        <label class="matrix-field matrix-wide">
+          <span class="matrix-label">Blocked project families (one family id per line)</span>
+          <textarea
+            v-model="blockedFamiliesText"
+            class="matrix-input fx-mono"
+            rows="2"
+            spellcheck="false"
+            placeholder="kotlin-gradle-service"
+            aria-label="Blocked project families"
           />
         </label>
       </div>

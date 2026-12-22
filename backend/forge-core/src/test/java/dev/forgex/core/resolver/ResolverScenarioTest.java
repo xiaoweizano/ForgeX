@@ -201,6 +201,35 @@ class ResolverScenarioTest {
     }
 
     @Test
+    void organizationMatrixCanBlockWholeProjectFamilies() {
+        installTemplate(exampleTemplateManifest());
+        installProvider(exampleProviderManifest("1.0.0"));
+
+        Resolver gated = new Resolver(
+                new InMemoryTemplates(),
+                new InMemoryProviders(),
+                new InMemoryCapabilities(),
+                new InMemoryCompatibility(),
+                new dev.forgex.common.id.UlidIdGenerator(),
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                "0.1.0-SNAPSHOT",
+                Map::of,
+                PackagePolicy::disabled,
+                () -> CompatibilityMatrix.parse(java.util.Map.of(
+                        CompatibilityMatrix.FAMILY_PREFIX + "spring-boot-web" + CompatibilityMatrix.FAMILY_SUFFIX,
+                        "true")));
+
+        // The same resolution succeeds without the family gate.
+        assertThat(resolver.resolve(spec("1.0.0"), false).isBlocked()).isFalse();
+
+        ResolutionOutcome outcome = gated.resolve(spec("1.0.0"), false);
+
+        assertThat(outcome.isBlocked()).isTrue();
+        assertThat(codes(outcome)).contains(CompatibilityMatrix.ORG_PROJECT_FAMILY_NOT_ALLOWED);
+        assertThat(outcome.diagnostics().toString()).contains("spring-boot-web");
+    }
+
+    @Test
     void unknownCapabilityIsBlocked() {
         installTemplate(exampleTemplateManifest());
 

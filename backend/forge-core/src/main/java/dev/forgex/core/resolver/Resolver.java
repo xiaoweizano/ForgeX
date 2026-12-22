@@ -341,7 +341,8 @@ public class Resolver {
             }
         }
 
-        checkBuildSystemAndJava(spec, templateManifest, catalog, diagnostics, templateRef);
+        checkBuildSystemAndJava(
+                spec, templateManifest, templateRecord.projectKind(), catalog, diagnostics, templateRef);
 
         CapabilityResolution capabilities = resolveCapabilities(spec, templateRecord, templateManifest, diagnostics);
         Map<String, SelectedProvider> selected = capabilities.selected;
@@ -578,6 +579,7 @@ public class Resolver {
     private void checkBuildSystemAndJava(
             ProjectSpec spec,
             JsonNode templateManifest,
+            String templateProjectKind,
             CompatibilityCatalog catalog,
             List<PlanDiagnostic> diagnostics,
             List<PlanDiagnostic.RelatedSelection> templateRef) {
@@ -597,6 +599,14 @@ public class Resolver {
                             + "' is not allowed by the organization compatibility matrix.",
                     null,
                     "Choose an allowed build system: " + matrix.allowedBuildSystems() + ".",
+                    templateRef));
+        }
+        if (matrix.familyBlocked(templateProjectKind)) {
+            diagnostics.add(PlanDiagnostic.blocked(
+                    CompatibilityMatrix.ORG_PROJECT_FAMILY_NOT_ALLOWED,
+                    "Project family '" + templateProjectKind + "' is blocked by the organization compatibility matrix.",
+                    "The organization restricted which project families may be generated.",
+                    "Choose an allowed project family or ask an administrator to update the matrix.",
                     templateRef));
         }
         if ("gradle".equals(spec.buildSystem())) {

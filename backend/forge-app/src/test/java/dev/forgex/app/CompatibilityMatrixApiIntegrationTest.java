@@ -84,32 +84,33 @@ class CompatibilityMatrixApiIntegrationTest {
                         .cookie(member.cookie())
                         .header("X-CSRF-Token", member.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(matrixBody(List.of("21"), List.of("maven"), Map.of())))
+                        .content(matrixBody(List.of("21"), List.of("maven"), Map.of(), List.of())))
                 .andExpect(status().isForbidden());
 
         // Java bounds reject other Java versions.
-        putMatrix(admin, List.of("17"), List.of(), Map.of()).andExpect(status().isOk());
+        putMatrix(admin, List.of("17"), List.of(), Map.of(), List.of()).andExpect(status().isOk());
         JsonNode blockedJava = resolve(member);
         assertThat(blockedJava.path("status").asText()).isEqualTo("blocked");
         assertThat(codes(blockedJava)).contains("ORG_JAVA_NOT_ALLOWED");
 
         // Build-system bounds reject other build systems.
-        putMatrix(admin, List.of(), List.of("gradle"), Map.of()).andExpect(status().isOk());
+        putMatrix(admin, List.of(), List.of("gradle"), Map.of(), List.of()).andExpect(status().isOk());
         JsonNode blockedBuild = resolve(member);
         assertThat(blockedBuild.path("status").asText()).isEqualTo("blocked");
         assertThat(codes(blockedBuild)).contains("ORG_BUILD_SYSTEM_NOT_ALLOWED");
 
         // Dependency ranges reject catalogued versions outside the organization range.
-        putMatrix(admin, List.of(), List.of(), Map.of("spring-boot-starter-web", "4.x"))
+        putMatrix(admin, List.of(), List.of(), Map.of("spring-boot-starter-web", "4.x"), List.of())
                 .andExpect(status().isOk());
         JsonNode blockedDependency = resolve(member);
         assertThat(blockedDependency.path("status").asText()).isEqualTo("blocked");
         assertThat(codes(blockedDependency)).contains("ORG_DEPENDENCY_NOT_ALLOWED");
 
         // A matching matrix (Java 21, Maven, 3.5.x starter-web) resolves cleanly.
-        putMatrix(admin, List.of("21"), List.of("maven"), Map.of("spring-boot-starter-web", "3.5.x"))
+        putMatrix(admin, List.of("21"), List.of("maven"), Map.of("spring-boot-starter-web", "3.5.x"), List.of())
                 .andExpect(status().isOk());
         assertThat(resolve(member).path("status").asText()).isNotEqualTo("blocked");
+
         MvcResult matrixResult = mockMvc.perform(
                         get("/api/v1/settings/compatibility-matrix").cookie(admin.cookie()))
                 .andExpect(status().isOk())
@@ -133,11 +134,30 @@ class CompatibilityMatrixApiIntegrationTest {
         assertThat(compliant).isTrue();
 
         // Invalid bounds, unknown catalog keys and malformed ranges are rejected.
-        putMatrix(admin, List.of("21!"), List.of(), Map.of()).andExpect(status().isBadRequest());
-        putMatrix(admin, List.of(), List.of("bazel"), Map.of()).andExpect(status().isBadRequest());
-        putMatrix(admin, List.of(), List.of(), Map.of("not-a-catalog-key", "*")).andExpect(status().isBadRequest());
-        putMatrix(admin, List.of(), List.of(), Map.of("spring-boot-starter-web", "[1.0,2.0)"))
+        putMatrix(admin, List.of("21!"), List.of(), Map.of(), List.of()).andExpect(status().isBadRequest());
+        putMatrix(admin, List.of(), List.of("bazel"), Map.of(), List.of()).andExpect(status().isBadRequest());
+        putMatrix(admin, List.of(), List.of(), Map.of("not-a-catalog-key", "*"), List.of())
                 .andExpect(status().isBadRequest());
+        putMatrix(admin, List.of(), List.of(), Map.of("spring-boot-starter-web", "[1.0,2.0)"), List.of())
+                .andExpect(status().isBadRequest());
+        putMatrix(admin, List.of(), List.of(), Map.of(), List.of("Bad Family")).andExpect(status().isBadRequest());
+
+        // Whole project families can be blocked (V3.0, ADR-044).
+        putMatrix(admin, List.of(), List.of(), Map.of(), List.of("spring-boot-web"))
+                .andExpect(status().isOk());
+        JsonNode blockedFamily = resolve(member);
+        assertThat(blockedFamily.path("status").asText()).isEqualTo("blocked");
+        assertThat(codes(blockedFamily)).contains("ORG_PROJECT_FAMILY_NOT_ALLOWED");
+        MvcResult familyResult = mockMvc.perform(
+                        get("/api/v1/settings/compatibility-matrix").cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(objectMapper
+                        .readTree(familyResult.getResponse().getContentAsString())
+                        .path("data")
+                        .path("blockedFamilies")
+                        .toString())
+                .contains("spring-boot-web");
 
         // Every change is audited.
         mockMvc.perform(get("/api/v1/audit").cookie(admin.cookie()).param("eventType", "settings.compatibility-matrix"))
@@ -145,26 +165,36 @@ class CompatibilityMatrixApiIntegrationTest {
                 .andExpect(jsonPath("$.data.items[0].eventType").value("settings.compatibility-matrix"));
 
         // Clearing the matrix restores unrestricted resolution.
-        putMatrix(admin, List.of(), List.of(), Map.of()).andExpect(status().isOk());
+        putMatrix(admin, List.of(), List.of(), Map.of(), List.of()).andExpect(status().isOk());
         assertThat(resolve(member).path("status").asText()).isNotEqualTo("blocked");
     }
 
     private org.springframework.test.web.servlet.ResultActions putMatrix(
-            Session session, List<String> java, List<String> buildSystems, Map<String, String> ranges)
+            Session session,
+            List<String> java,
+            List<String> buildSystems,
+            Map<String, String> ranges,
+            List<String> blockedFamilies)
             throws Exception {
         return mockMvc.perform(put("/api/v1/settings/compatibility-matrix")
                 .cookie(session.cookie())
                 .header("X-CSRF-Token", session.csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(matrixBody(java, buildSystems, ranges)));
+                .content(matrixBody(java, buildSystems, ranges, blockedFamilies)));
     }
 
-    private String matrixBody(List<String> java, List<String> buildSystems, Map<String, String> ranges)
+    private String matrixBody(
+            List<String> java, List<String> buildSystems, Map<String, String> ranges, List<String> blockedFamilies)
             throws Exception {
         return objectMapper.writeValueAsString(Map.of(
-                "allowedJava", java,
-                "allowedBuildSystems", buildSystems,
-                "dependencyRanges", ranges));
+                "allowedJava",
+                java,
+                "allowedBuildSystems",
+                buildSystems,
+                "dependencyRanges",
+                ranges,
+                "blockedFamilies",
+                blockedFamilies));
     }
 
     private JsonNode resolve(Session session) throws Exception {

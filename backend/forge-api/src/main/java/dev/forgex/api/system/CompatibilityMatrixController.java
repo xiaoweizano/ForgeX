@@ -72,10 +72,14 @@ public class CompatibilityMatrixController {
             List<String> allowedJava,
             List<String> allowedBuildSystems,
             Map<String, String> dependencyRanges,
+            List<String> blockedFamilies,
             List<ArtifactDto> artifacts) {}
 
     public record UpdateRequest(
-            List<String> allowedJava, List<String> allowedBuildSystems, Map<String, String> dependencyRanges) {}
+            List<String> allowedJava,
+            List<String> allowedBuildSystems,
+            Map<String, String> dependencyRanges,
+            List<String> blockedFamilies) {}
 
     @GetMapping
     @Operation(summary = "Read the organization compatibility matrix")
@@ -100,6 +104,7 @@ public class CompatibilityMatrixController {
         List<String> builds = validateBuildSystems(body.allowedBuildSystems());
         CompatibilityCatalog catalog = activeCatalog();
         Map<String, String> ranges = validateRanges(body.dependencyRanges(), catalog);
+        List<String> blockedFamilies = validateFamilies(body.blockedFamilies());
 
         CompatibilityMatrix existing = CompatibilityMatrix.parse(settingRepository.findAll());
         if (java.isEmpty()) {
@@ -112,6 +117,11 @@ public class CompatibilityMatrixController {
         } else {
             settingRepository.put(CompatibilityMatrix.BUILD_SYSTEMS_KEY, String.join(",", builds));
         }
+        existing.blockedFamilies()
+                .forEach(family -> settingRepository.delete(
+                        CompatibilityMatrix.FAMILY_PREFIX + family + CompatibilityMatrix.FAMILY_SUFFIX));
+        blockedFamilies.forEach(family -> settingRepository.put(
+                CompatibilityMatrix.FAMILY_PREFIX + family + CompatibilityMatrix.FAMILY_SUFFIX, "true"));
         existing.dependencyRanges().keySet().forEach(catalogKey -> {
             if (!ranges.containsKey(catalogKey)) {
                 settingRepository.delete(CompatibilityMatrix.DEPENDENCY_PREFIX + catalogKey);
@@ -129,11 +139,36 @@ public class CompatibilityMatrixController {
                 Json.toJson(Map.of(
                         "allowedJava", java,
                         "allowedBuildSystems", builds,
-                        "dependencyRanges", ranges)),
+                        "dependencyRanges", ranges,
+                        "blockedFamilies", blockedFamilies)),
                 TraceContext.from(request),
                 clock.instant()));
         return ApiEnvelope.ok(
                 toDto(CompatibilityMatrix.parse(settingRepository.findAll())), TraceContext.from(request));
+    }
+
+    private static final java.util.regex.Pattern FAMILY_PATTERN =
+            java.util.regex.Pattern.compile("^[a-z][a-z0-9-]{0,63}$");
+
+    /** Family ids are plain bounded tokens; they need not exist in the catalog yet (future families). */
+    private static List<String> validateFamilies(List<String> input) {
+        List<String> validated = new ArrayList<>();
+        if (input == null) {
+            return validated;
+        }
+        for (String value : input) {
+            if (value == null || !FAMILY_PATTERN.matcher(value.strip()).matches()) {
+                throw new ForgeXException(
+                        ApiErrorCode.VALIDATION_FAILED,
+                        "Invalid project family id '" + value + "' (lowercase kebab token expected).");
+            }
+            String normalized = value.strip();
+            if (!validated.contains(normalized)) {
+                validated.add(normalized);
+            }
+        }
+        validated.sort(Comparator.naturalOrder());
+        return validated;
     }
 
     private static List<String> validateJava(List<String> input) {
@@ -216,6 +251,7 @@ public class CompatibilityMatrixController {
                 matrix.allowedJava(),
                 matrix.allowedBuildSystems(),
                 matrix.dependencyRanges(),
+                matrix.blockedFamilies(),
                 artifacts);
     }
 

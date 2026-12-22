@@ -90,6 +90,8 @@ export interface CompatibilityMatrix {
   allowedJava: string[]
   allowedBuildSystems: string[]
   dependencyRanges: Record<string, string>
+  /** Project families the resolver may not generate (V3.0, ADR-044). */
+  blockedFamilies: string[]
   artifacts: CompatibilityMatrixArtifact[]
 }
 
@@ -97,6 +99,7 @@ export interface CompatibilityMatrixUpdate {
   allowedJava: string[]
   allowedBuildSystems: string[]
   dependencyRanges: Record<string, string>
+  blockedFamilies: string[]
 }
 
 export function getCompatibilityMatrix(): Promise<CompatibilityMatrix> {

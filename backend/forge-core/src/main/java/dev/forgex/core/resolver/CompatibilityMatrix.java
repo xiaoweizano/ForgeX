@@ -16,15 +16,22 @@ import java.util.Set;
  * which versions exist.
  */
 public record CompatibilityMatrix(
-        List<String> allowedJava, List<String> allowedBuildSystems, Map<String, String> dependencyRanges) {
+        List<String> allowedJava,
+        List<String> allowedBuildSystems,
+        Map<String, String> dependencyRanges,
+        List<String> blockedFamilies) {
 
     public static final String JAVA_KEY = "compat.java";
     public static final String BUILD_SYSTEMS_KEY = "compat.build-systems";
     public static final String DEPENDENCY_PREFIX = "compat.dependency.";
+    public static final String FAMILY_PREFIX = "compat.family.";
+    public static final String FAMILY_SUFFIX = ".blocked";
 
     public static final String ORG_JAVA_NOT_ALLOWED = "ORG_JAVA_NOT_ALLOWED";
     public static final String ORG_BUILD_SYSTEM_NOT_ALLOWED = "ORG_BUILD_SYSTEM_NOT_ALLOWED";
     public static final String ORG_DEPENDENCY_NOT_ALLOWED = "ORG_DEPENDENCY_NOT_ALLOWED";
+    /** V3.0 (ADR-044): the organization may block whole project families for the resolver. */
+    public static final String ORG_PROJECT_FAMILY_NOT_ALLOWED = "ORG_PROJECT_FAMILY_NOT_ALLOWED";
 
     private static final Set<String> KNOWN_BUILD_SYSTEMS = Set.of("maven", "gradle");
 
@@ -32,11 +39,12 @@ public record CompatibilityMatrix(
         allowedJava = List.copyOf(allowedJava == null ? List.of() : allowedJava);
         allowedBuildSystems = List.copyOf(allowedBuildSystems == null ? List.of() : allowedBuildSystems);
         dependencyRanges = Map.copyOf(dependencyRanges == null ? Map.of() : dependencyRanges);
+        blockedFamilies = List.copyOf(blockedFamilies == null ? List.of() : blockedFamilies);
     }
 
     /** No organization matrix configured: the compatibility catalog alone governs. */
     public static CompatibilityMatrix disabled() {
-        return new CompatibilityMatrix(List.of(), List.of(), Map.of());
+        return new CompatibilityMatrix(List.of(), List.of(), Map.of(), List.of());
     }
 
     public static CompatibilityMatrix parse(Map<String, String> settings) {
@@ -52,15 +60,26 @@ public record CompatibilityMatrix(
             }
         }
         Map<String, String> ranges = new LinkedHashMap<>();
+        List<String> blockedFamilies = new ArrayList<>();
         settings.forEach((key, value) -> {
-            if (key != null && key.startsWith(DEPENDENCY_PREFIX) && value != null && !value.isBlank()) {
+            if (key == null) {
+                return;
+            }
+            if (key.startsWith(DEPENDENCY_PREFIX) && value != null && !value.isBlank()) {
                 String catalogKey = key.substring(DEPENDENCY_PREFIX.length()).strip();
                 if (!catalogKey.isEmpty()) {
                     ranges.put(catalogKey, value.strip());
                 }
             }
+            if (key.startsWith(FAMILY_PREFIX) && key.endsWith(FAMILY_SUFFIX) && "true".equalsIgnoreCase(value)) {
+                String familyId = key.substring(FAMILY_PREFIX.length(), key.length() - FAMILY_SUFFIX.length())
+                        .strip();
+                if (!familyId.isEmpty() && !blockedFamilies.contains(familyId)) {
+                    blockedFamilies.add(familyId);
+                }
+            }
         });
-        return new CompatibilityMatrix(javaVersions, builds, ranges);
+        return new CompatibilityMatrix(javaVersions, builds, ranges, blockedFamilies);
     }
 
     private static List<String> parseList(String raw) {
@@ -78,7 +97,15 @@ public record CompatibilityMatrix(
     }
 
     public boolean enabled() {
-        return !allowedJava.isEmpty() || !allowedBuildSystems.isEmpty() || !dependencyRanges.isEmpty();
+        return !allowedJava.isEmpty()
+                || !allowedBuildSystems.isEmpty()
+                || !dependencyRanges.isEmpty()
+                || !blockedFamilies.isEmpty();
+    }
+
+    /** True when the organization matrix explicitly blocks the project family (V3.0, ADR-044). */
+    public boolean familyBlocked(String familyId) {
+        return familyId != null && blockedFamilies.contains(familyId);
     }
 
     public boolean javaAllowed(String javaVersion) {

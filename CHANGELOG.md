@@ -3,6 +3,43 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 73: Organization Family Blocking (V3.0)
+
+Extends the organization compatibility matrix (ADR-034) with a per-family dimension (ADR-044):
+administrators can block whole project families, and the resolver refuses to generate them.
+
+### Backend — compat.family.<id>.blocked
+
+- `CompatibilityMatrix` gains `blockedFamilies`, parsed from
+  `compat.family.<familyId>.blocked = true` platform settings; `familyBlocked(id)` exposes the
+  gate and the new `ORG_PROJECT_FAMILY_NOT_ALLOWED` diagnostic is raised by the resolver's
+  build-system/Java check when the template's project family is blocked.
+- `GET/PUT /api/v1/settings/compatibility-matrix` carry `blockedFamilies` (family ids validated
+  as lowercase kebab tokens; ids need not exist in the catalog yet). Updates are audited with the
+  blocked list included.
+
+### Frontend
+
+- The Settings compatibility-matrix panel gains a **Blocked project families** field (one family
+  id per line) and the typed matrix types carry `blockedFamilies`.
+
+### Tests
+
+- `CompatibilityMatrixTest.blockedFamiliesParseFromSettingsAndGateLookups` (parse, gating,
+  disabled default).
+- `ResolverScenarioTest.organizationMatrixCanBlockWholeProjectFamilies`: the same resolution is
+  clean without the gate and blocked with `ORG_PROJECT_FAMILY_NOT_ALLOWED` when the family is
+  blocked.
+- `CompatibilityMatrixApiIntegrationTest`: family blocking end to end (resolver blocked, matrix
+  round-trip, invalid family id 400, clearing restores resolution); the panel spec covers the
+  new field.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 400 tests, 0 failures,
+  0 errors, 2 skipped.**
+- **Frontend: vitest 178 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 72: Provider Family Scoping (V3.0)
 
 Completes the ADR-044 architecture: providers can declare the project families they support, and

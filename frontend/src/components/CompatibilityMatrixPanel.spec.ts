@@ -23,6 +23,7 @@ const matrix: CompatibilityMatrix = {
   allowedJava: ['21'],
   allowedBuildSystems: ['maven'],
   dependencyRanges: { 'spring-boot-starter-web': '3.5.x' },
+  blockedFamilies: ['kotlin-gradle-service'],
   artifacts: [
     {
       key: 'spring-boot-starter-web',
@@ -63,6 +64,7 @@ describe('CompatibilityMatrixPanel', () => {
     expect(inputs[0].element.value).toBe('21')
     expect(inputs[1].element.value).toBe('maven')
     expect(inputs[2].element.value).toBe('spring-boot-starter-web 3.5.x')
+    expect(inputs[3].element.value).toBe('kotlin-gradle-service')
     const text = wrapper.text()
     expect(text).toContain('Matrix active')
     expect(text).toContain('1 outside the organization ranges')
@@ -80,6 +82,7 @@ describe('CompatibilityMatrixPanel', () => {
     await inputs[0].setValue('17\n21')
     await inputs[1].setValue('maven\ngradle')
     await inputs[2].setValue('spring-boot-starter-web 3.5.x\ncaffeine')
+    await inputs[3].setValue('kotlin-gradle-service')
     await wrapper
       .findAll('button')
       .find((button) => button.text().includes('Save matrix'))!
@@ -90,6 +93,7 @@ describe('CompatibilityMatrixPanel', () => {
       allowedJava: ['17', '21'],
       allowedBuildSystems: ['maven', 'gradle'],
       dependencyRanges: { 'spring-boot-starter-web': '3.5.x', caffeine: '*' },
+      blockedFamilies: ['kotlin-gradle-service'],
     })
     expect(wrapper.text()).toContain('Compatibility matrix updated.')
   })
