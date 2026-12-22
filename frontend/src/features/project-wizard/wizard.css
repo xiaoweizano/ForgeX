@@ -595,3 +595,32 @@ dl.plan-meta dd {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+.ai-explanation {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-surface-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--fx-ink-soft);
+  white-space: pre-wrap;
+}
+
+.ai-explain-meta {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--fx-faint);
+}
+
+.ai-explain-error {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fx-rust-soft);
+  border: 1px solid #f2cdc8;
+  font-size: 12px;
+  color: var(--fx-rust);
+}

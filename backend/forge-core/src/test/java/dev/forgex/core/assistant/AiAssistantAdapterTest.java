@@ -124,6 +124,25 @@ class AiAssistantAdapterTest {
         assertThat(prompt.length()).isLessThan(6000);
     }
 
+    @Test
+    void explainReturnsTheProseContent() {
+        server.createContext("/v1/chat/completions", exchange -> {
+            respond(exchange, 200, "{\"choices\":[{\"message\":{\"content\":\"This project uses...\"}}]}");
+            exchange.close();
+        });
+        AiEndpoint explainEndpoint = new AiEndpoint(
+                "corp",
+                "Corp LLM",
+                "http://127.0.0.1:" + server.getAddress().getPort(),
+                "sk-secret",
+                "qwen2.5:14b",
+                "v1");
+
+        String explanation = adapter.explain(explainEndpoint, "STATUS: valid");
+
+        assertThat(explanation).isEqualTo("This project uses...");
+    }
+
     private static void respond(com.sun.net.httpserver.HttpExchange exchange, int status, String body)
             throws IOException {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);

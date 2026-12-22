@@ -79,3 +79,16 @@ export function proposeAiDesign(requirements: string): Promise<AiProposal> {
     body: JSON.stringify({ requirements }),
   })
 }
+
+export interface AiExplanation {
+  explanation: string
+  metadata: { endpointId: string; model: string; promptVersion: string; planHash: string }
+}
+
+/** Resolved-spec in → plain-language explanation out (display-only, never stored). */
+export function explainAiDesign(spec: Record<string, unknown>): Promise<AiExplanation> {
+  return apiRequest<AiExplanation>('/api/v1/assistant/explain', {
+    method: 'POST',
+    body: JSON.stringify({ spec }),
+  })
+}

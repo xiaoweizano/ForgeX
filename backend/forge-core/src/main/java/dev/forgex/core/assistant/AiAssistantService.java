@@ -63,6 +63,11 @@ public class AiAssistantService {
 
     public record Proposal(AiSuggestion suggestion, ProposalMetadata metadata, ResolutionOutcome resolverOutcome) {}
 
+    /** What one explain call records in the audit log — plan hash, not plan content. */
+    public record ExplainMetadata(String endpointId, String model, String promptVersion, String planHash) {}
+
+    public record Explanation(String explanation, ExplainMetadata metadata) {}
+
     /** Proposes a design for the requirements and validates it with a dry-run resolve. */
     public Proposal propose(String requirements, String actor, String traceId) {
         AiEndpoint endpoint = endpointService.list().stream()
@@ -78,6 +83,103 @@ public class AiAssistantService {
                 Sha256.hex(requirements == null ? "" : requirements));
         audit(actor, traceId, endpoint, metadata, outcome);
         return new Proposal(suggestion, metadata, outcome);
+    }
+
+    /**
+     * Explains a resolved plan (V3.1): the spec is resolved by this service itself — the caller
+     * cannot feed forged resolver output to the model — and only a compact, derived summary is
+     * sent. Display-only; nothing is persisted. Audited with the plan hash, not the plan content.
+     */
+    public Explanation explain(dev.forgex.core.resolver.ProjectSpec spec, String actor, String traceId) {
+        AiEndpoint endpoint = endpointService.list().stream()
+                .findFirst()
+                .orElseThrow(
+                        () -> new ForgeXException(ApiErrorCode.AI_NOT_CONFIGURED, "No AI endpoint is configured."));
+        ResolutionOutcome outcome = resolver.resolve(spec, false);
+        String explanation = adapter.explain(endpoint, planSummary(outcome));
+        ExplainMetadata metadata = new ExplainMetadata(
+                endpoint.id(),
+                endpoint.model(),
+                endpoint.promptVersion(),
+                outcome.plan() == null
+                        ? "blocked"
+                        : outcome.plan().path("planHash").asText("blocked"));
+        auditRepository.append(new dev.forgex.core.audit.AuditEvent(
+                idGenerator.generate(),
+                "assistant.explain",
+                actor == null || actor.isBlank() ? "local-operator" : actor,
+                "assistant",
+                metadata.endpointId(),
+                Json.toJson(java.util.Map.of(
+                        "endpointId",
+                        metadata.endpointId(),
+                        "model",
+                        metadata.model(),
+                        "promptVersion",
+                        metadata.promptVersion(),
+                        "planHash",
+                        metadata.planHash(),
+                        "outcome",
+                        outcome.isBlocked() ? "blocked" : outcome.status())),
+                traceId,
+                clock.instant()));
+        return new Explanation(explanation, metadata);
+    }
+
+    /** Compact derived summary: what the resolver decided, not user-supplied prose. */
+    private static String planSummary(ResolutionOutcome outcome) {
+        StringBuilder summary = new StringBuilder();
+        summary.append("STATUS: ")
+                .append(outcome.isBlocked() ? "blocked" : outcome.status())
+                .append('\n');
+        if (outcome.template() != null) {
+            summary.append("TEMPLATE: ")
+                    .append(outcome.template().packageId())
+                    .append('@')
+                    .append(outcome.template().version())
+                    .append('\n');
+        }
+        if (outcome.plan() != null) {
+            summary.append("CAPABILITIES:\n");
+            for (JsonNode capability : outcome.plan().path("capabilities")) {
+                summary.append("- ")
+                        .append(capability.path("capability").asText())
+                        .append(" (")
+                        .append(capability.path("providedBy").asText())
+                        .append(
+                                capability.hasNonNull("provider")
+                                        ? ": "
+                                                + capability
+                                                        .path("provider")
+                                                        .path("packageId")
+                                                        .asText()
+                                        : "")
+                        .append(")\n");
+            }
+            summary.append("FILES: ")
+                    .append(outcome.plan().path("files").size())
+                    .append('\n');
+        }
+        summary.append("DEPENDENCIES (").append(outcome.dependencies().size()).append("):\n");
+        outcome.dependencies().stream()
+                .limit(40)
+                .forEach(dependency -> summary.append("- ")
+                        .append(dependency.groupId())
+                        .append(':')
+                        .append(dependency.artifactId())
+                        .append(':')
+                        .append(dependency.version())
+                        .append('\n'));
+        summary.append("DIAGNOSTICS:\n");
+        outcome.diagnostics()
+                .forEach(diagnostic -> summary.append("- [")
+                        .append(diagnostic.severity())
+                        .append("] ")
+                        .append(diagnostic.code())
+                        .append(": ")
+                        .append(diagnostic.message())
+                        .append('\n'));
+        return summary.toString();
     }
 
     /** Builds a draft spec from the suggestion and resolves it without persisting a plan. */

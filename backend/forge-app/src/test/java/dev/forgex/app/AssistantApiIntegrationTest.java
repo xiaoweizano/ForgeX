@@ -18,6 +18,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -52,6 +53,9 @@ class AssistantApiIntegrationTest {
 
     private static HttpServer llmStub;
 
+    private static final String EXPLANATION = "This project generates a Spring Boot web application with "
+            + "Sa-Token authentication; the capability gap warning means login/logout need a provider upgrade.";
+
     @Autowired
     MockMvc mockMvc;
 
@@ -65,9 +69,15 @@ class AssistantApiIntegrationTest {
     static void startLlmStub() throws IOException {
         llmStub = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         llmStub.createContext("/v1/chat/completions", exchange -> {
-            String body = "{\"choices\":[{\"message\":{\"content\":"
-                    + com.fasterxml.jackson.databind.node.TextNode.valueOf(GOOD_SUGGESTION)
-                            .toString() + "}}]}";
+            String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            // Explain calls ask for prose over a plan summary; propose calls ask for a suggestion.
+            boolean isExplain = request.contains("PROJECT PLAN SUMMARY");
+            String content = isExplain
+                    ? com.fasterxml.jackson.databind.node.TextNode.valueOf(EXPLANATION)
+                            .toString()
+                    : com.fasterxml.jackson.databind.node.TextNode.valueOf(GOOD_SUGGESTION)
+                            .toString();
+            String body = "{\"choices\":[{\"message\":{\"content\":" + content + "}}]}";
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, bytes.length);
@@ -170,6 +180,39 @@ class AssistantApiIntegrationTest {
                 .path("details")
                 .asText();
         assertThat(details).contains("promptHash").doesNotContain("需要认证");
+
+        // Explain: the spec is re-resolved server-side and only prose comes back.
+        org.yaml.snakeyaml.Yaml yaml = new org.yaml.snakeyaml.Yaml();
+        Map<String, Object> spec = yaml.load(Files.readString(Paths.get(
+                System.getProperty("forgex.repo.root", "../.."), "examples/projects/spring-boot-web-sa-token.yaml")));
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> capabilities =
+                (java.util.List<Map<String, Object>>) spec.get("capabilities");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> provider = (Map<String, Object>) capabilities.get(0).get("provider");
+        provider.put("versionRange", "1.0.0");
+        mockMvc.perform(post("/api/v1/assistant/explain")
+                        .cookie(member.cookie())
+                        .header("X-CSRF-Token", member.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("spec", spec))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.explanation").value(EXPLANATION))
+                .andExpect(jsonPath("$.data.metadata.planHash").isNotEmpty());
+        MvcResult explainAudit = mockMvc.perform(get("/api/v1/audit")
+                        .param("eventType", "assistant.explain")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page.totalItems").value(1))
+                .andReturn();
+        String explainDetails = objectMapper
+                .readTree(explainAudit.getResponse().getContentAsString())
+                .path("data")
+                .path("items")
+                .get(0)
+                .path("details")
+                .asText();
+        assertThat(explainDetails).contains("planHash").doesNotContain("Sa-Token authentication");
     }
 
     private void createMember() throws Exception {

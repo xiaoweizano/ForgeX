@@ -3,6 +3,41 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 81: Plan Explanation (V3.1)
+
+Third ADR-045 implementation sprint: plain-language explanation of a resolved plan.
+
+### Backend — /api/v1/assistant/explain
+
+- `AiAssistantAdapter.explain`: prose reply path over the same OpenAI-compatible endpoint (the
+  suggestion path stays strict-JSON).
+- `AiAssistantService.explain(ProjectSpec)`: **the spec is re-resolved server-side** — the caller
+  cannot feed forged resolver output to the model — and only a compact derived summary (status,
+  template, capabilities, dependency list, file count, diagnostics) is sent. Display-only:
+  nothing is persisted; the audit event `assistant.explain` carries the plan hash, not the plan
+  content.
+- New API `POST /api/v1/assistant/explain` (spec in → `{explanation, metadata}` out;
+  `AI_NOT_CONFIGURED` without an endpoint, `AI_UNAVAILABLE` on endpoint failures).
+
+### Frontend — Explain plan in the wizard
+
+- The wizard's resolve result header gains an **Explain plan** button (next to Re-check): it
+  sends the current confirmed spec and renders the returned prose with model/prompt-version
+  metadata and an explicit "non-deterministic advice, display-only" note. Errors surface
+  inline (e.g. `AI_NOT_CONFIGURED`).
+
+### Tests
+
+- `AiAssistantAdapterTest.explainReturnsTheProseContent`; `AssistantApiIntegrationTest` extends
+  the stub LLM to answer explain calls with prose and asserts the end-to-end explain flow
+  (server-side re-resolve, prose out, plan-hash-only auditing).
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 420 tests, 0 failures,
+  0 errors, 2 skipped.**
+- **Frontend: vitest 185 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 80: Wizard AI Assistant Panel (V3.1)
 
 Second ADR-045 implementation sprint: the wizard gains the assistant UI and the Settings page

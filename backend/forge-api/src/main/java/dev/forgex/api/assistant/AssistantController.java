@@ -27,10 +27,15 @@ public class AssistantController {
     /** Requirements intake body; plain text, hard-capped by the adapter. */
     public record ProposeRequest(String requirements) {}
 
+    /** Explain body: the same spec shape the generations resolve endpoint takes. */
+    public record ExplainRequest(java.util.Map<String, Object> spec) {}
+
     /** Resolver verdict about the suggestion (statuses as in the generations API). */
     public record Verdict(String status, java.util.List<String> diagnosticCodes) {}
 
     public record ProposalResponse(Object suggestion, Verdict verdict, AiAssistantService.ProposalMetadata metadata) {}
+
+    public record ExplainResponse(String explanation, AiAssistantService.ExplainMetadata metadata) {}
 
     private final AiAssistantService assistantService;
 
@@ -59,6 +64,24 @@ public class AssistantController {
                         .toList());
         return ApiEnvelope.ok(
                 new ProposalResponse(proposal.suggestion(), verdict, proposal.metadata()), TraceContext.from(request));
+    }
+
+    @PostMapping("/explain")
+    @Operation(
+            summary = "Explain a resolved generation plan in plain language",
+            description = "The spec is re-resolved server-side (the caller cannot feed forged resolver output"
+                    + " to the model) and only a derived summary is sent to the configured AI endpoint."
+                    + " Display-only: nothing is stored, and the audit records the plan hash only.")
+    public ApiEnvelope<ExplainResponse> explain(
+            @RequestBody(required = false) ExplainRequest body, HttpServletRequest request) {
+        if (body == null || body.spec() == null || body.spec().isEmpty()) {
+            throw new ForgeXException(ApiErrorCode.VALIDATION_FAILED, "A project spec is required.");
+        }
+        dev.forgex.core.resolver.ProjectSpec spec = dev.forgex.core.resolver.ProjectSpec.parse(
+                dev.forgex.core.packages.Json.mapper().valueToTree(body.spec()));
+        var explanation = assistantService.explain(spec, actor(request), TraceContext.from(request));
+        return ApiEnvelope.ok(
+                new ExplainResponse(explanation.explanation(), explanation.metadata()), TraceContext.from(request));
     }
 
     private static String actor(HttpServletRequest request) {

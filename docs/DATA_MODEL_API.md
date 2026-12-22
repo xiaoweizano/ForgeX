@@ -62,6 +62,7 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 ### AI assistant (V3.1)
 - `GET /api/v1/settings/ai-endpoints` (all members, metadata only; PUT/DELETE administrator-only, audited `settings.ai-endpoints`)
 - `POST /api/v1/assistant/propose` (requirements → schema-validated suggestion + dry-run resolver verdict; audited `assistant.proposal` with prompt hash only; `AI_NOT_CONFIGURED` without a configured endpoint)
+- `POST /api/v1/assistant/explain` (spec → plain-language plan explanation; spec re-resolved server-side, display-only, audited `assistant.explain` with plan hash only)
 
 ### Package administration
 - `POST /api/v1/packages/providers/import` (members submit into their private catalog; V2.0)

@@ -72,6 +72,44 @@ public class AiAssistantAdapter {
         return parseSuggestion(content);
     }
 
+    /**
+     * Asks the endpoint for a plain-text explanation of a plan summary. Unlike
+     * {@link #propose(AiEndpoint, String, String)}, the reply is prose and is returned as-is
+     * (bounded by the response-size cap) — it is display-only and never persisted.
+     */
+    public String explain(AiEndpoint endpoint, String planSummary) {
+        String prompt = """
+                You are the ForgeX plan-explanation assistant. Below is a resolved generation plan \
+                summary produced by the deterministic resolver. Explain in plain prose (at most 250 words, \
+                plain paragraphs, no markdown headings) what this project will contain, why each selected \
+                capability is there, and what the diagnostics mean for the user. Reply with prose only.
+
+                PROJECT PLAN SUMMARY:
+                %s
+                """.formatted(planSummary);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint.baseUrl() + "/v1/chat/completions"))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + endpoint.apiKey())
+                .POST(HttpRequest.BodyPublishers.ofString(prompt))
+                .build();
+        HttpResponse<byte[]> response;
+        try {
+            response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        } catch (IOException | InterruptedException e) {
+            throw new ForgeXException(ApiErrorCode.AI_UNAVAILABLE, "The AI endpoint could not be reached.", e);
+        }
+        if (response.statusCode() != 200) {
+            throw new ForgeXException(
+                    ApiErrorCode.AI_UNAVAILABLE, "The AI endpoint responded with HTTP " + response.statusCode() + ".");
+        }
+        if (response.body().length > MAX_RESPONSE_BYTES) {
+            throw new ForgeXException(ApiErrorCode.AI_SUGGESTION_MALFORMED, "The AI response exceeds the size limit.");
+        }
+        return extractContent(new String(response.body(), java.nio.charset.StandardCharsets.UTF_8))
+                .strip();
+    }
+
     /** Builds the instruction prompt; the requirements text is delimited and instruction-neutral. */
     static String buildPrompt(String catalogSummary, String requirements) {
         String safeRequirements = requirements == null

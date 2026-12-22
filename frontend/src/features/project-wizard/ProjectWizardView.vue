@@ -4,6 +4,7 @@ import StatusBadge from '@/components/StatusBadge.vue'
 import GenerationPreviewPanel from '@/components/GenerationPreviewPanel.vue'
 import AiProposalPanel from '@/components/AiProposalPanel.vue'
 import type { AiSuggestionPick } from '@/api/assistant'
+import { explainAiDesign } from '@/api/assistant'
 import ResolverReport from './ResolverReport.vue'
 import CapabilityPicker from './CapabilityPicker.vue'
 import ProviderPicker from './ProviderPicker.vue'
@@ -191,6 +192,32 @@ function applyAiSuggestion(payload: {
     draft.description = payload.notes
   }
   stepIndex.value = 0
+}
+
+/** Explains the just-resolved plan (V3.1): display-only prose from the configured AI endpoint. */
+const explaining = ref(false)
+const explanation = ref<string | null>(null)
+const explanationMeta = ref<{ model: string; promptVersion: string } | null>(null)
+const explanationError = ref<string | null>(null)
+
+async function explainPlan(): Promise<void> {
+  const spec = buildSpec(draft)
+  if (!spec) {
+    return
+  }
+  explaining.value = true
+  explanationError.value = null
+  explanation.value = null
+  try {
+    const result = await explainAiDesign(spec)
+    explanation.value = result.explanation
+    explanationMeta.value = { model: result.metadata.model, promptVersion: result.metadata.promptVersion }
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    explanationError.value = [apiError.code, apiError.message].filter(Boolean).join(': ')
+  } finally {
+    explaining.value = false
+  }
 }
 const selectedCapabilityNames = computed(() =>
   Object.fromEntries(capabilities.value.map((capability) => [capability.id, capability.name])),
@@ -1057,7 +1084,24 @@ watch(
               <el-button plain size="small" class="recheck" @click="resolveDraft"
                 >Re-check</el-button
               >
+              <el-button
+                plain
+                size="small"
+                :loading="explaining"
+                @click="explainPlan"
+                >Explain plan</el-button
+              >
             </div>
+            <div v-if="explanationError" class="ai-explain-error" role="alert">
+              {{ explanationError }}
+            </div>
+            <p v-if="explanation" class="ai-explanation" role="status">
+              {{ explanation }}
+              <span class="fx-mono ai-explain-meta">
+                — {{ explanationMeta?.model }} · prompt v{{ explanationMeta?.promptVersion }} · non-deterministic
+                advice, display-only
+              </span>
+            </p>
             <ResolverReport
               :diagnostics="resolveResult.diagnostics"
               :acknowledged="acknowledged"
