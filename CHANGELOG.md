@@ -3,7 +3,22 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 73: Organization Family Blocking (V3.0)
+## 2.4.0 — 2026-12-22
+
+Governance release extending the V3.0 family model to organizations and providers (Sprints
+72–73): providers can declare the project families they support and the resolver blocks
+mismatches (`PROVIDER_FAMILY_MISMATCH`), while administrators can block whole project families in
+the organization compatibility matrix (`blockedFamilies`, enforced as
+`ORG_PROJECT_FAMILY_NOT_ALLOWED`). Wrong-language generation is now impossible at three layers:
+the catalog decides what exists, providers scope what they serve, organizations gate what may be
+generated. Details in Sprints 72–73 below.
+
+### Release verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: 400 tests green** (migrations V011 in both dialects); frontend
+  vitest 178 tests, build and lint clean.
+
+## Sprint 73: Organization Family Blocking (V3.0)
 
 Extends the organization compatibility matrix (ADR-034) with a per-family dimension (ADR-044):
 administrators can block whole project families, and the resolver refuses to generate them.
@@ -40,7 +55,7 @@ administrators can block whole project families, and the resolver refuses to gen
   0 errors, 2 skipped.**
 - **Frontend: vitest 178 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 72: Provider Family Scoping (V3.0)
+## Sprint 72: Provider Family Scoping (V3.0)
 
 Completes the ADR-044 architecture: providers can declare the project families they support, and
 the resolver blocks mismatches with a clear diagnostic instead of silently generating wrong code.

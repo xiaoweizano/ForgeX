@@ -94,7 +94,7 @@ Spring Initializr。
 | Sprint 71 — 目录派生项目家族（V3.0） | **已实现。** `GET /api/v1/compatibility/project-families` 从活动目录返回权威家族列表（id、构建系统、验证状态、目录驱动构建命令）；模板 `projectKind` 过滤按目录家族校验（内置类型兜底），模板页类型选项改从端点加载——UI 列表仅为提示。 |
 | Sprint 72 — Provider 家族适配（V3.0） | **已实现。** Provider 清单支持可选 `compatibility.projectFamilies`；模板家族不在声明列表时解析器以 `PROVIDER_FAMILY_MISMATCH` 阻断（诊断注明两侧）而非静默生成错误代码——ADR-044 至此完整落地。 |
 | Sprint 73 — 组织级家族阻断（V3.0） | **已实现。** 组织兼容矩阵新增家族维度：管理员可整族禁用项目家族（矩阵 API 与设置页 `blockedFamilies`），解析器以 `ORG_PROJECT_FAMILY_NOT_ALLOWED` 拒绝被禁家族的生成。 |
-| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0、v2.2.0 与 v2.3.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态 + V3.0 多语言地基，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
+| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0、v2.2.0、v2.3.0 与 v2.4.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态 + V3.0 多语言地基与家族治理，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：
 
