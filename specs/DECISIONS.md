@@ -475,6 +475,23 @@ document: `specs/V3_DISCOVERY.md`)
   Java plans stay byte-identical (golden-plan tests), determinism and declarative-package safety
   are unchanged.
 
+## ADR-045: AI-assisted project design (V3.1)
+**Status:** Accepted — architecture direction; implementation follows in Sprints 79+ (review
+document: `specs/V3_1_AI_DISCOVERY.md`)  
+- **AI proposes, the resolver disposes.** The AI adapter returns a suggestion document (family +
+  capability/provider picks with reasons); turning it into a plan goes through the ordinary
+  `ProjectSpec` → `Resolver` path with policy, matrix, family gating and conflicts unchanged.
+  There is no AI-only path into a plan, and the planHash stays resolver-owned.
+- **Assistant endpoints are administrator-configured and audited.** `ai.endpoint.<id>` settings
+  (OpenAI-compatible base URL, API key stored and never returned, model, prompt version) gate
+  the feature; without one the assistant answers `AI_NOT_CONFIGURED`. Audit carries metadata and
+  a prompt hash — never the requirements text, which is also never persisted.
+- **Strict machine contract over the model.** The adapter (pure JDK HTTP, RegistryClient
+  discipline) accepts only a schema-valid JSON suggestion; malformed or prose replies surface as
+  `AI_SUGGESTION_MALFORMED`. Suggestions are validated against the live catalog before display
+  and land in the wizard as pre-filled, user-editable state — every material selection is
+  confirmed by the user before resolve.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

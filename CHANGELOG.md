@@ -3,6 +3,20 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 78: V3.1 AI-Assisted Design Architecture Review (discovery)
+
+Documentation only — no runtime changes and no tests affected.
+
+- New `specs/V3_1_AI_DISCOVERY.md`: the V3.1 discovery & architecture review. Turns the roadmap's
+  five guardrails into architectural enforcement (suggestion documents validated by the ordinary
+  resolver path, no AI-only path into a plan, user-confirmed selections, opt-in and audited AI
+  endpoints with prompt-hash-only auditing, deterministic plans independent of model output),
+  inventories the missing contracts (endpoint settings, `AiAssistantPort`, suggestion schema and
+  bridge, wizard panel, plan explanation) and proposes sprint slices.
+- New **ADR-045** in `specs/DECISIONS.md`: AI-assisted project design — AI proposes, the resolver
+  disposes; administrator-configured OpenAI-compatible endpoints with strict JSON suggestions.
+- `roadmap/ROADMAP.md` V3.1 section now points at the review and ADR.
+
 ## Unreleased — Sprint 77: Go Family (V3.0)
 
 The fourth non-Java project family (ADR-044): `go-http-service` — a standard-library Go service

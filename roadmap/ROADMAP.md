@@ -198,6 +198,12 @@ Architecture requirement:
 
 **Goal:** help users translate intent into a validated generation plan.
 
+**Status:** discovery & architecture review accepted (`specs/V3_1_AI_DISCOVERY.md`, ADR-045);
+first implementation sprint is the assistant backend (endpoint settings, suggestion schema and
+the resolver-validated propose API).
+
+**Goal:** help users translate intent into a validated generation plan.
+
 Features:
 - Natural-language requirements intake.
 - Recommended project type and capabilities.
