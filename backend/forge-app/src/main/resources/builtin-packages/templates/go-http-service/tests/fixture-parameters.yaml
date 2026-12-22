@@ -1,0 +1,12 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: go-service
+  name: Go Service
+  packageName: com.acme.go
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+parameters: {}
+build:
+  system: go
+javaVersion: "21"

@@ -639,6 +639,15 @@ public class Resolver {
                         "Use a recorded Python template family, or select Maven/Gradle/npm.",
                         templateRef));
             }
+        } else if ("go".equals(spec.buildSystem())) {
+            if (!catalogHasBuildSystemFamily(catalog, "go")) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "GO_UNSUPPORTED",
+                        "go is declared but no Go combination is recorded in the compatibility catalog.",
+                        null,
+                        "Use a recorded Go template family, or select Maven/Gradle/npm/pip.",
+                        templateRef));
+            }
         } else if (!"maven".equals(spec.buildSystem())) {
             diagnostics.add(PlanDiagnostic.blocked(
                     "BUILD_SYSTEM_UNSUPPORTED",

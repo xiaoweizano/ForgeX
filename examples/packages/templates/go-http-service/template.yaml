@@ -1,0 +1,57 @@
+schemaVersion: "1"
+id: org.forgex.template.go-http-service
+name: Go HTTP Service
+version: 1.0.0
+description: >-
+  Plain Go service using only the standard library (net/http) with table-driven go tests — zero
+  external modules. The fourth non-Java project family (V3.0, ADR-044); providers can contribute
+  Go sources, tests and documentation through the standard slots. Note: javaVersion stays pinned
+  to 21 in the spec for platform consistency; Go toolchain versions come from the catalog's
+  platform.go pin.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/go-http-service
+projectKind: go-http-service
+buildSystems:
+  - go
+providesCapabilities: []
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+files:
+  - source: files/go.mod.ftl
+    target: go.mod
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/main.go.ftl
+    target: cmd/service/main.go
+    strategy: create
+  - source: files/main_test.go.ftl
+    target: cmd/service/main_test.go
+    strategy: create
+slots:
+  - id: source
+    kind: files
+    targetRoot: cmd/service
+    merge: create
+    description: Go sources contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the README.
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: go
+      versions:
+        - "1.22.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=0.1.0 <1.0.0"

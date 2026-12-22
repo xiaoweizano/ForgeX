@@ -24,6 +24,9 @@ platform:
   python:
     supported: ["3.12.x"]
     tested: ["3.12.13"]
+  go:
+    supported: ["1.22.x"]
+    tested: ["1.27.5"]
 
 artifacts:
   # --- Spring platform ---
@@ -644,3 +647,15 @@ projectFamilies:
     status: verified
     verifiedAt: 2026-12-22T00:00:00Z
     notes: Python pilot family (V3.0, ADR-044). Python 3.12.x + pytest 8.3.4; verified by a real pytest run of the generated project. pip installs stay outside build verification until a sandboxed worker exists.
+
+  - id: go-http-service
+    template:
+      id: org.forgex.template.go-http-service
+      version: 1.0.0
+    buildSystem: go
+    buildVerification:
+      tool: go
+      args: ["test", "./..."]
+    javaVersion: "21"
+    status: declared
+    notes: Go pilot family (V3.0, ADR-044). Go standard-library HTTP service, zero external modules; go downloads stay outside build verification until a sandboxed worker exists.

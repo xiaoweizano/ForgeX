@@ -24,6 +24,7 @@ const FALLBACK_PROJECT_KINDS = [
   'kotlin-gradle-service',
   'node-ts-service',
   'python-pytest-service',
+  'go-http-service',
 ]
 const BUILD_SYSTEMS = ['maven', 'gradle']
 

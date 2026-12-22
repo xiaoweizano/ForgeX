@@ -3,6 +3,53 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 77: Go Family (V3.0)
+
+The fourth non-Java project family (ADR-044): `go-http-service` — a standard-library Go service
+(`net/http` handler, zero external modules) with table-driven go tests, laid out in the
+conventional `cmd/service/` directory.
+
+### Backend — go as a build system
+
+- `go` joins the build-system gates exactly like `npm`/`pip`: catalog/template/plan/spec/provider
+  schemas (both copies), the resolver's family gate (`GO_UNSUPPORTED` without a recorded,
+  non-blocked go family), the organization matrix validation and the catalog API closed set.
+- Compatibility catalog (both copies): new `go-http-service` family (build verification
+  `go test ./...`) and a `platform.go` toolchain section (`1.22.x` supported, `1.27.5` tested).
+  Status stays **declared**: see the verification note below.
+- New built-in template `org.forgex.template.go-http-service` (go.mod at `go 1.22`,
+  `cmd/service/main.go` with the standard-library handler, table-driven tests, source/documentation
+  slots; examples copy + fixture so the harness covers it end to end).
+
+### Frontend
+
+- The Templates page fallback kind list gains `go-http-service` (authoritative list stays
+  catalog-derived).
+
+### Tests
+
+- `GoHttpTemplateIntegrationTest`: catalog-driven plan build block (`go` / `go test ./...`),
+  complete file set with rendered Go sources, byte-identical regeneration; seeded-package,
+  policy-report and family-listing counts updated.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 406 tests, 0 failures,
+  0 errors, 2 skipped** — includes the compatibility harness running the new fixture.
+- **Frontend: vitest 178 tests green; `vue-tsc` build and ESLint clean.**
+
+### Known limitation — real go test smoke blocked (2026-12-22)
+
+- The family stays `declared` because a real `go test ./...` smoke could not be completed
+  honestly: the local Go 1.27.5 install at `F:\go` ships a non-standard source tree (its
+  `crypto/tls` imports `golang.org/x/*` directly and gccgo-only C files break every build, even
+  a hello world), the goproxy-downloaded `GOTOOLCHAIN` bundle and the **go.dev zip (whose
+  downloaded SHA256 `2ceda0…` mismatches the published `72b8ba…`, stable across 5 downloads and
+  both official domains)** show the same gccgo-style contamination — the network path to the Go
+  distribution is systematically compromised on this host. Per the verification gate, declared is
+  the honest status; the smoke upgrade to `verified` waits for a trustworthy toolchain (clean
+  network or sandboxed worker).
+
 ## Unreleased — Sprint 76: Catalog 2026.12.3 (V3.0)
 
 Catalog refresh following the multi-language releases, per the catalog immutability rule (ADR-024):

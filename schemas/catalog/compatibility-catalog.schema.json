@@ -124,6 +124,24 @@
               "items": { "$ref": "#/$defs/exactVersion" }
             }
           }
+        },
+        "go": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["supported", "tested"],
+          "description": "Go toolchain pin for go-* project families (V3.0, ADR-044).",
+          "properties": {
+            "supported": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/versionRange" }
+            },
+            "tested": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/exactVersion" }
+            }
+          }
         }
       }
     },
@@ -193,7 +211,7 @@
             "version": { "$ref": "#/$defs/semver" }
           }
         },
-        "buildSystem": { "type": "string", "enum": ["maven", "gradle", "npm", "pip"] },
+        "buildSystem": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go"] },
         "buildVerification": {
           "type": "object",
           "additionalProperties": false,

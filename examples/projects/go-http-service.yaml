@@ -1,0 +1,19 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: go-service
+  name: Go Service
+  description: Plain Go standard-library HTTP service.
+  packageName: com.acme.go
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.go-http-service
+  versionRange: 1.0.0
+build:
+  system: go
+  toolVersion: "1.22.x"
+capabilities: []
+output:
+  fileName: go-service
+  includeGenerationReport: true

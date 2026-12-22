@@ -1,0 +1,6 @@
+schemaVersion: "1"
+files:
+  - path: README.md
+  - path: go.mod
+  - path: cmd/service/main.go
+  - path: cmd/service/main_test.go
