@@ -1,0 +1,19 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: node-service
+  name: Node Service
+  description: Plain Node.js/TypeScript service built with npm.
+  packageName: com.acme.node
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.node-ts-service
+  versionRange: 1.0.0
+build:
+  system: npm
+  toolVersion: "22.x"
+capabilities: []
+output:
+  fileName: node-service
+  includeGenerationReport: true

@@ -56,7 +56,7 @@
       "additionalProperties": false,
       "required": ["system"],
       "properties": {
-        "system": { "type": "string", "enum": ["maven", "gradle"] },
+        "system": { "type": "string", "enum": ["maven", "gradle", "npm"] },
         "toolVersion": { "$ref": "#/$defs/versionRange" }
       }
     },

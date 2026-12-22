@@ -1,0 +1,60 @@
+schemaVersion: "1"
+id: org.forgex.template.node-ts-service
+name: Node TypeScript Service
+version: 1.0.0
+description: >-
+  Plain Node.js/TypeScript service built with npm and tsc, tested with the built-in node test
+  runner — no runtime dependencies. The second non-Java project family (V3.0, ADR-044);
+  providers can contribute TypeScript sources, tests and documentation through the standard
+  slots. Note: javaVersion stays pinned to 21 in the spec for platform consistency; Node toolchain
+  versions come from the catalog's platform.node pin.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/node-ts-service
+projectKind: node-ts-service
+buildSystems:
+  - npm
+providesCapabilities: []
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+files:
+  - source: files/package.json.ftl
+    target: package.json
+    strategy: create
+  - source: files/tsconfig.json
+    target: tsconfig.json
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/src/main.ts.ftl
+    target: src/main.ts
+    strategy: create
+  - source: files/src/main.test.ts.ftl
+    target: src/main.test.ts
+    strategy: create
+slots:
+  - id: source
+    kind: files
+    targetRoot: src
+    merge: create
+    description: TypeScript sources contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the README.
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: npm
+      versions:
+        - "22.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=0.1.0 <1.0.0"

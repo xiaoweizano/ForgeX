@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Catalog")
 public class PackageCatalogController {
 
-    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle");
+    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle", "npm");
     /**
      * Fallback kinds when no compatibility catalog is active; the authoritative list comes from
      * the catalog's project families (V3.0, ADR-044).
@@ -42,7 +42,8 @@ public class PackageCatalogController {
             "spring-boot-web-jpa",
             "spring-boot-jpa",
             "spring-boot-enterprise",
-            "kotlin-gradle-service");
+            "kotlin-gradle-service",
+            "node-ts-service");
     /** Families accepted before the active catalog loads; keeps validation available offline. */
     private static final Set<String> CATEGORIES = Set.of(
             "identity",

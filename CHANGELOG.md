@@ -3,6 +3,50 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 74: Node.js/TypeScript Family (V3.0)
+
+The second non-Java project family (ADR-044): `node-ts-service` — a plain Node.js/TypeScript
+service built with npm and tsc, tested with the built-in node test runner, zero runtime
+dependencies.
+
+### Backend — npm as a build system
+
+- `npm` joins `maven`/`gradle` everywhere a build system is enumerated: catalog/template/plan/
+  spec/provider schemas (both copies), the resolver's build-system gate (`npm` requires a
+  recorded, non-blocked npm family — `NPM_UNSUPPORTED` otherwise), the organization matrix
+  validation and the catalog API closed set.
+- Compatibility catalog (both copies): new `node-ts-service` family (Gradle-style build
+  verification `npm test`, status verified after a real build; npm installs stay outside build
+  verification until a sandboxed worker exists, per ADR-044).
+- New built-in template `org.forgex.template.node-ts-service` (package.json pinning
+  TypeScript 5.8.3 + @types/node 22.15.3, strict tsconfig, `greet` source + node:test suite,
+  source/documentation slots; examples copy + `node-ts-service` fixture so the harness covers it
+  end to end).
+
+### Frontend
+
+- The Templates page fallback kind list gains `node-ts-service` (authoritative list stays
+  catalog-derived).
+
+### Tests
+
+- `NodeTsTemplateIntegrationTest`: catalog-driven plan build block (`npm` / `npm test`), complete
+  file set with rendered TypeScript, byte-identical regeneration.
+- Harness fixture `examples/projects/node-ts-service.yaml`; seeded-package and policy-report
+  counts updated.
+
+### Real npm verification (2026-12-22)
+
+- The generated project was verified with **npm 10 / Node 22.16** (real `npm install` + `npm
+  test`, exit 0): tsc compilation and both node:test tests pass. See
+  `D:/forgex-smoke/node-smoke/npm-test.log` on the build host.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 402 tests, 0 failures,
+  0 errors, 2 skipped** — includes the compatibility harness running the new fixture.
+- **Frontend: vitest 178 tests green; `vue-tsc` build and ESLint clean.**
+
 ## 2.4.0 — 2026-12-22
 
 Governance release extending the V3.0 family model to organizations and providers (Sprints

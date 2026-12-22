@@ -22,6 +22,7 @@ const FALLBACK_PROJECT_KINDS = [
   'spring-boot-jpa',
   'spring-boot-enterprise',
   'kotlin-gradle-service',
+  'node-ts-service',
 ]
 const BUILD_SYSTEMS = ['maven', 'gradle']
 

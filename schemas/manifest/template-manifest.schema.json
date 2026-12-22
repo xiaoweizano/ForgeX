@@ -57,7 +57,8 @@
         "spring-boot-mybatis",
         "spring-boot-jpa",
         "spring-boot-enterprise",
-        "kotlin-gradle-service"
+        "kotlin-gradle-service",
+        "node-ts-service"
       ],
       "description": "Known project families. Adding a kind is an additive schema revision (manifest schema version 1 stays compatible)."
     },
@@ -66,7 +67,7 @@
       "minItems": 1,
       "maxItems": 2,
       "uniqueItems": true,
-      "items": { "type": "string", "enum": ["maven", "gradle"] }
+      "items": { "type": "string", "enum": ["maven", "gradle", "npm"] }
     },
     "providesCapabilities": {
       "type": "array",
@@ -302,7 +303,7 @@
             "additionalProperties": false,
             "required": ["id", "versions"],
             "properties": {
-              "id": { "type": "string", "enum": ["maven", "gradle"] },
+              "id": { "type": "string", "enum": ["maven", "gradle", "npm"] },
               "versions": {
                 "type": "array",
                 "minItems": 1,

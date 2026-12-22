@@ -612,14 +612,22 @@ public class Resolver {
         if ("gradle".equals(spec.buildSystem())) {
             // ADR-010: Gradle is allowed only for combinations the compatibility catalog records
             // (a non-blocked Gradle family); every other Gradle request stays blocked.
-            boolean gradleCombination = catalog.projectFamilies().values().stream()
-                    .anyMatch(family -> "gradle".equals(family.buildSystem()) && !family.isBlocked());
-            if (!gradleCombination) {
+            if (!catalogHasBuildSystemFamily(catalog, "gradle")) {
                 diagnostics.add(PlanDiagnostic.blocked(
                         "GRADLE_UNSUPPORTED",
                         "Gradle is declared but no Gradle combination is recorded in the compatibility catalog.",
                         null,
                         "Use a recorded Gradle template family, or select the Maven build system (ADR-010).",
+                        templateRef));
+            }
+        } else if ("npm".equals(spec.buildSystem())) {
+            // V3.0 (ADR-044): npm likewise requires a recorded, non-blocked npm family.
+            if (!catalogHasBuildSystemFamily(catalog, "npm")) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "NPM_UNSUPPORTED",
+                        "npm is declared but no npm combination is recorded in the compatibility catalog.",
+                        null,
+                        "Use a recorded npm template family, or select Maven/Gradle.",
                         templateRef));
             }
         } else if (!"maven".equals(spec.buildSystem())) {
@@ -658,6 +666,12 @@ public class Resolver {
                     "Use a template that supports this Java version.",
                     templateRef));
         }
+    }
+
+    /** True when the catalog records at least one non-blocked family for the build system (ADR-010, ADR-044). */
+    private static boolean catalogHasBuildSystemFamily(CompatibilityCatalog catalog, String buildSystem) {
+        return catalog.projectFamilies().values().stream()
+                .anyMatch(family -> buildSystem.equals(family.buildSystem()) && !family.isBlocked());
     }
 
     // ------------------------------------------------------------------ capabilities
