@@ -24,6 +24,9 @@ public enum ApiErrorCode {
     BUILD_VERIFICATION_UNAVAILABLE("BUILD_VERIFICATION_UNAVAILABLE", 503, "Build verification is not available."),
     GIT_SOURCE_UNAVAILABLE("GIT_SOURCE_UNAVAILABLE", 503, "The Git source could not be fetched."),
     REGISTRY_UNAVAILABLE("REGISTRY_UNAVAILABLE", 503, "The package registry could not be reached."),
+    AI_NOT_CONFIGURED("AI_NOT_CONFIGURED", 503, "No AI endpoint is configured; ask an administrator to add one."),
+    AI_UNAVAILABLE("AI_UNAVAILABLE", 503, "The AI endpoint could not be reached."),
+    AI_SUGGESTION_MALFORMED("AI_SUGGESTION_MALFORMED", 502, "The AI endpoint did not return a valid suggestion."),
     STORAGE_UNAVAILABLE("STORAGE_UNAVAILABLE", 503, "Storage is not available."),
     DATABASE_UNAVAILABLE("DATABASE_UNAVAILABLE", 503, "The database is not available.");
 

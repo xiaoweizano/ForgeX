@@ -3,6 +3,47 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 79: AI Assistant Backend (V3.1)
+
+First ADR-045 implementation sprint: the assistant propose pipeline — configuration, adapter,
+suggestion bridge and API — with the resolver as the sole authority.
+
+### Backend — endpoint settings, adapter and propose API
+
+- New `AiEndpoint` / `AiEndpointService` (core): administrator-configured OpenAI-compatible
+  endpoints stored as `ai.endpoint.<id>` settings (https base URL with loopback http allowed,
+  API key stored and never returned, model, prompt version). Saves and deletes are audited
+  (`settings.ai-endpoints` / `.delete`, audit without the key).
+- New `AiAssistantAdapter` (pure JDK HTTP): OpenAI-compatible chat-completions call
+  (RegistryClient discipline — timeouts, 1 MB response cap, never follow redirects). The prompt
+  embeds a compact catalog summary (families, capability selection rules, enabled providers with
+  family scoping) and the user requirements, hard-delimited as data. The reply must be one
+  schema-valid JSON suggestion; markdown fences, prose or missing content are
+  `AI_SUGGESTION_MALFORMED`, endpoint failures are `AI_UNAVAILABLE`.
+- New `AiAssistantService`: suggestion → dry-run `ProjectSpec` → resolver (family and capability
+  ids validated against the live catalog before resolve; plan never persisted). The audit event
+  `assistant.proposal` records endpoint id, model, prompt version, prompt **hash** and outcome —
+  never the requirements text.
+- New API: `GET/PUT/DELETE /api/v1/settings/ai-endpoints` (admin writes, metadata-only reads)
+  and `POST /api/v1/assistant/propose` (requirements in → `{suggestion, verdict, metadata}` out;
+  `AI_NOT_CONFIGURED` without an endpoint). New error codes `AI_NOT_CONFIGURED` /
+  `AI_UNAVAILABLE` / `AI_SUGGESTION_MALFORMED`.
+
+### Tests
+
+- `AiEndpointServiceTest` (validation, settings round-trip, audit without the key),
+  `AiAssistantAdapterTest` (JDK HttpServer stub: chat-completions call with bearer key, strict
+  parsing incl. >10 picks and malformed provider ids, HTTP errors), `AiAssistantServiceTest`
+  (dry-run verdict, unknown family/capability rejection before the resolver, `AI_NOT_CONFIGURED`,
+  metadata-only auditing), and `AssistantApiIntegrationTest` (server mode + RANDOM_PORT with a
+  stub LLM: 503 gate, admin-only configuration, member proposal end to end, prompt-hash-only
+  auditing).
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 419 tests, 0 failures,
+  0 errors, 2 skipped.** Frontend untouched (last green run: vitest 178, build and ESLint clean).
+
 ## Unreleased — Sprint 78: V3.1 AI-Assisted Design Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.

@@ -200,6 +200,44 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.assistant.AiEndpointService aiEndpointService(
+            dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.assistant.AiEndpointService(
+                platformSettingRepository, auditEventRepository, idGenerator, clock);
+    }
+
+    @Bean
+    public dev.forgex.core.assistant.AiAssistantAdapter aiAssistantAdapter() {
+        return new dev.forgex.core.assistant.AiAssistantAdapter();
+    }
+
+    @Bean
+    public dev.forgex.core.assistant.AiAssistantService aiAssistantService(
+            dev.forgex.core.assistant.AiEndpointService aiEndpointService,
+            dev.forgex.core.assistant.AiAssistantAdapter aiAssistantAdapter,
+            dev.forgex.core.catalog.ports.CompatibilityCatalogRepository compatibilityCatalogRepository,
+            dev.forgex.core.catalog.ports.CapabilityDefinitionRepository capabilityDefinitionRepository,
+            dev.forgex.core.packages.ports.ProviderPackageRepository providerPackageRepository,
+            dev.forgex.core.resolver.Resolver resolver,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.assistant.AiAssistantService(
+                aiEndpointService,
+                aiAssistantAdapter,
+                compatibilityCatalogRepository,
+                capabilityDefinitionRepository,
+                providerPackageRepository,
+                resolver,
+                auditEventRepository,
+                idGenerator,
+                clock);
+    }
+
+    @Bean
     public dev.forgex.core.packages.PrivateRegistryService privateRegistryService(
             dev.forgex.core.platform.ports.PlatformSettingRepository platformSettingRepository,
             dev.forgex.core.audit.AuditEventRepository auditEventRepository,

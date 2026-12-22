@@ -59,6 +59,10 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 ### Project families (V3.0)
 - `GET /api/v1/compatibility/project-families` (authoritative family list from the active catalog: id, build system, status, catalog-driven build command; UI kind lists are non-binding hints)
 
+### AI assistant (V3.1)
+- `GET /api/v1/settings/ai-endpoints` (all members, metadata only; PUT/DELETE administrator-only, audited `settings.ai-endpoints`)
+- `POST /api/v1/assistant/propose` (requirements → schema-validated suggestion + dry-run resolver verdict; audited `assistant.proposal` with prompt hash only; `AI_NOT_CONFIGURED` without a configured endpoint)
+
 ### Package administration
 - `POST /api/v1/packages/providers/import` (members submit into their private catalog; V2.0)
 - `POST /api/v1/packages/templates/import`
