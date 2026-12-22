@@ -96,7 +96,7 @@ Spring Initializr。
 | Sprint 73 — 组织级家族阻断（V3.0） | **已实现。** 组织兼容矩阵新增家族维度：管理员可整族禁用项目家族（矩阵 API 与设置页 `blockedFamilies`），解析器以 `ORG_PROJECT_FAMILY_NOT_ALLOWED` 拒绝被禁家族的生成。 |
 | Sprint 74 — Node.js/TypeScript 家族（V3.0） | **已实现。** 第二个非 Java 家族：内置 `node-ts-service` 模板（npm + tsc，钉版 TypeScript 5.8.3，node:test 测试），`npm` 进入所有构建系统门控（无记录家族时 `NPM_UNSUPPORTED`），目录家族经真实 `npm install && npm test` 构建验证（退出码 0）；harness fixture 端到端覆盖。 |
 | Sprint 75 — Python 家族（V3.0） | **已实现。** 第三个非 Java 家族：内置 `python-pytest-service` 模板（PEP 621 pyproject，钉版 pytest 8.3.4，`pythonpath = ["src"]`），`pip` 进入所有构建系统门控（无记录家族时 `PIP_UNSUPPORTED`），目录新增 `platform.python` 工具链钉版，家族经真实 `python -m pytest` 运行验证（退出码 0）；harness fixture 端到端覆盖。 |
-| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0、v2.2.0、v2.3.0 与 v2.4.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态 + V3.0 多语言地基与家族治理，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
+| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0、v2.2.0、v2.3.0、v2.4.0 与 v2.5.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态 + V3.0 多语言地基、家族治理与 Java/Kotlin/Node/Python 生成，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：
 

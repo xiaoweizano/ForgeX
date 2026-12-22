@@ -3,7 +3,24 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 75: Python Family (V3.0)
+## 2.5.0 — 2026-12-22
+
+Multi-language release (V3.0, Sprints 74–75): two more project families beyond Java —
+`node-ts-service` (npm + tsc, TypeScript 5.8.3 pinned, node:test suite, verified by a real
+`npm install && npm test`) and `python-pytest-service` (PEP 621 pyproject, pytest 8.3.4 pinned,
+verified by a real `python -m pytest`). `npm` and `pip` join the build-system gates with the same
+recorded-family rule as Gradle (`NPM_UNSUPPORTED` / `PIP_UNSUPPORTED`), and the catalog gains
+`platform.python` alongside the existing toolchain pins. Three languages now generate end to end
+through the identical pipeline, each verified by a real build of the generated project. Details
+in Sprints 74–75 below.
+
+### Release verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: 404 tests green** (migrations V011 in both dialects); frontend
+  vitest 178 tests, build and lint clean; the generated Node and Python projects verified with
+  real npm 10 / Python 3.12.13 runs (both exit 0).
+
+## Sprint 75: Python Family (V3.0)
 
 The third non-Java project family (ADR-044): `python-pytest-service` — a plain Python service
 tested with pytest, no framework dependencies.
@@ -44,7 +61,7 @@ tested with pytest, no framework dependencies.
   0 errors, 2 skipped** — includes the compatibility harness running the new fixture.
 - **Frontend: vitest 178 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 74: Node.js/TypeScript Family (V3.0)
+## Sprint 74: Node.js/TypeScript Family (V3.0)
 
 The second non-Java project family (ADR-044): `node-ts-service` — a plain Node.js/TypeScript
 service built with npm and tsc, tested with the built-in node test runner, zero runtime
