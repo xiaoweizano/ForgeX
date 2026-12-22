@@ -176,6 +176,9 @@ Marketplace monetization, payments and commercial licensing are separate busines
 
 **Goal:** generalize the platform beyond Java without weakening the core model.
 
+**Status:** discovery & architecture review accepted (`specs/V3_DISCOVERY.md`, ADR-044); first
+implementation sprint is catalog-driven build verification, then a first non-JVM project family.
+
 Potential targets:
 - Kotlin/JVM.
 - Quarkus.

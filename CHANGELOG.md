@@ -3,6 +3,21 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 68: V3.0 Architecture Review (discovery)
+
+Documentation only — no runtime changes and no tests affected.
+
+- New `specs/V3_DISCOVERY.md`: the V3.0 discovery & architecture review. Inventories every
+  Java-coupled seam (project family semantics, hard-coded `mvn -B verify` build plan, closed
+  project-kind sets, slot adapters, capability semantics), defines the target adapter model
+  (project families as the extension point, catalog-driven build verification, per-ecosystem
+  dependency adapters, capability sharing only where semantics match) and lists the invariants
+  and sprint slices.
+- New **ADR-044** in `specs/DECISIONS.md`: language families and toolchain adapters — project
+  family is the extension point, the engine never learns a language, build verification becomes
+  catalog-driven with Java behavior proven byte-identical by golden-plan tests.
+- `roadmap/ROADMAP.md` V3.0 section now points at the review and ADR.
+
 ## 2.2.0 — 2026-12-22
 
 Ecosystem and marketplace release (V2.2, Sprints 62–67): catalog discovery metadata (license,

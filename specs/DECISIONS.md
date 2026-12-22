@@ -456,6 +456,25 @@ Login attempts are rate-limited per client. Multi-user accounts and roles remain
   (`registry.package.import`). Registry packages grant no trust; the enable/review flow is the
   same as for ZIP uploads.
 
+## ADR-044: Language families and toolchain adapters (V3.0)
+**Status:** Accepted — architecture direction; implementation follows in Sprints 69+ (review
+document: `specs/V3_DISCOVERY.md`)  
+- **Project family is the extension point.** Non-Java generation arrives as new `projectKind`
+  families (template/provider packages in the existing schemas) — the engine never learns a
+  language; language knowledge lives in packages and the compatibility catalog.
+- **Build verification becomes catalog-driven.** Per-family `buildVerification` blocks
+  (tool, args, environment requirements) replace the hard-coded `mvn -B verify`; Java families
+  emit the identical command from the catalog so the refactor is behavior-neutral. Package-manager
+  installs stay outside verification until a sandboxed worker exists (ADR-016 constraints carry
+  over per tool).
+- **Dependency logic stays per-ecosystem.** The resolver consumes only the generic contract
+  (artifact key → pinned version → license); Maven BOM/`versionRef` machinery is an adapter.
+  Capabilities keep one id; providers declare the project families they support and the resolver
+  blocks mismatches with diagnostics instead of forking capability semantics.
+- **Every V3.0 sprint is gated on the invariants** in the review document, foremost: existing
+  Java plans stay byte-identical (golden-plan tests), determinism and declarative-package safety
+  are unchanged.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |
