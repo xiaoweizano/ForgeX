@@ -231,6 +231,40 @@
             }
           }
         },
+        "scaffoldingTypes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["language", "types", "sqlTypes"],
+          "description": "Language-specific scaffolding type mapping for the family (V3.2, ADR-046): logical type to language type and SQL column type template ({length} substituted with the column length, default 255).",
+          "properties": {
+            "language": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z0-9+.-]{0,31}$"
+            },
+            "types": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 40,
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "sqlTypes": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 40,
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            }
+          }
+        },
         "javaVersion": { "type": "string", "enum": ["21"] },
         "springBootVersion": { "$ref": "#/$defs/exactVersion" },
         "providers": {

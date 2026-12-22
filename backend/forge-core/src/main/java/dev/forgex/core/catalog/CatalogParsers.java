@@ -52,6 +52,24 @@ public final class CatalogParsers {
         Map<String, CompatibilityCatalog.ProjectFamily> families = new LinkedHashMap<>();
         for (JsonNode node : root.path("projectFamilies")) {
             JsonNode buildVerification = node.path("buildVerification");
+            CompatibilityCatalog.ScaffoldingTypes scaffoldingTypes = null;
+            JsonNode scaffolding = node.path("scaffoldingTypes");
+            if (scaffolding.isObject()) {
+                Map<String, String> types = new LinkedHashMap<>();
+                scaffolding
+                        .path("types")
+                        .fields()
+                        .forEachRemaining(entry ->
+                                types.put(entry.getKey(), entry.getValue().asText()));
+                Map<String, String> sqlTypes = new LinkedHashMap<>();
+                scaffolding
+                        .path("sqlTypes")
+                        .fields()
+                        .forEachRemaining(entry ->
+                                sqlTypes.put(entry.getKey(), entry.getValue().asText()));
+                scaffoldingTypes = new CompatibilityCatalog.ScaffoldingTypes(
+                        scaffolding.path("language").asText("java"), types, sqlTypes);
+            }
             var family = new CompatibilityCatalog.ProjectFamily(
                     node.path("id").asText(),
                     node.path("template").path("id").asText(),
@@ -64,7 +82,8 @@ public final class CatalogParsers {
                     buildVerification.hasNonNull("tool")
                             ? buildVerification.path("tool").asText()
                             : null,
-                    stringList(buildVerification.path("args")));
+                    stringList(buildVerification.path("args")),
+                    scaffoldingTypes);
             families.put(family.id(), family);
         }
         return new CompatibilityCatalog(

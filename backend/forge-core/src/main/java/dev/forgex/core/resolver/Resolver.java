@@ -467,34 +467,51 @@ public class Resolver {
         return pascal.isEmpty() ? pascal : Character.toLowerCase(pascal.charAt(0)) + pascal.substring(1);
     }
 
-    /** Logical scaffolding type → Java type used by the rendered entity fields. */
-    private static String javaTypeFor(String type) {
-        return switch (type) {
-            case "string" -> "String";
-            case "int" -> "Integer";
-            case "long" -> "Long";
-            case "decimal" -> "java.math.BigDecimal";
-            case "boolean" -> "Boolean";
-            case "date" -> "java.time.LocalDate";
-            case "timestamp" -> "java.time.LocalDateTime";
-            case "uuid" -> "java.util.UUID";
-            default -> "String";
-        };
+    /**
+     * Legacy default scaffolding type mapping (V1.2 behaviour): used when the project family
+     * declares no {@code scaffoldingTypes} block (V3.2, ADR-046). The official Java families
+     * declare exactly this table in the catalog, keeping Java plans byte-identical.
+     */
+    private static final CompatibilityCatalog.ScaffoldingTypes DEFAULT_SCAFFOLDING_TYPES =
+            new CompatibilityCatalog.ScaffoldingTypes(
+                    "java",
+                    Map.ofEntries(
+                            Map.entry("string", "String"),
+                            Map.entry("int", "Integer"),
+                            Map.entry("long", "Long"),
+                            Map.entry("decimal", "java.math.BigDecimal"),
+                            Map.entry("boolean", "Boolean"),
+                            Map.entry("date", "java.time.LocalDate"),
+                            Map.entry("timestamp", "java.time.LocalDateTime"),
+                            Map.entry("uuid", "java.util.UUID")),
+                    Map.ofEntries(
+                            Map.entry("string", "VARCHAR({length})"),
+                            Map.entry("int", "INTEGER"),
+                            Map.entry("long", "BIGINT"),
+                            Map.entry("decimal", "DECIMAL(19,4)"),
+                            Map.entry("boolean", "BOOLEAN"),
+                            Map.entry("date", "DATE"),
+                            Map.entry("timestamp", "TIMESTAMP"),
+                            Map.entry("uuid", "VARCHAR(36)")));
+
+    /** The family's declared scaffolding mapping, falling back to the legacy Java default. */
+    private static CompatibilityCatalog.ScaffoldingTypes scaffoldingTypesFor(
+            CompatibilityCatalog catalog, String projectKind) {
+        return catalog.projectFamily(projectKind)
+                .map(CompatibilityCatalog.ProjectFamily::scaffoldingTypes)
+                .filter(types -> types != null && !types.types().isEmpty())
+                .orElse(DEFAULT_SCAFFOLDING_TYPES);
+    }
+
+    /** Logical scaffolding type → language type used by the rendered entity fields. */
+    private static String languageTypeFor(String type, CompatibilityCatalog.ScaffoldingTypes types) {
+        return types.types().getOrDefault(type, types.types().getOrDefault("string", "String"));
     }
 
     /** Logical scaffolding type → SQL column type used by generated migrations. */
-    private static String sqlTypeFor(ProjectSpec.ScaffoldColumn column) {
-        return switch (column.type()) {
-            case "string" -> "VARCHAR(" + (column.length() != null ? column.length() : 255) + ")";
-            case "int" -> "INTEGER";
-            case "long" -> "BIGINT";
-            case "decimal" -> "DECIMAL(19,4)";
-            case "boolean" -> "BOOLEAN";
-            case "date" -> "DATE";
-            case "timestamp" -> "TIMESTAMP";
-            case "uuid" -> "VARCHAR(36)";
-            default -> "VARCHAR(255)";
-        };
+    private static String sqlTypeFor(ProjectSpec.ScaffoldColumn column, CompatibilityCatalog.ScaffoldingTypes types) {
+        String template = types.sqlTypes().getOrDefault(column.type(), "VARCHAR({length})");
+        return template.replace("{length}", String.valueOf(column.length() != null ? column.length() : 255));
     }
 
     // ------------------------------------------------------------------ template resolution
@@ -1661,6 +1678,8 @@ public class Resolver {
         }
 
         ArrayNode scaffoldingNodes = root.putArray("scaffolding");
+        CompatibilityCatalog.ScaffoldingTypes scaffoldingTypes =
+                scaffoldingTypesFor(catalog, templateRecord.projectKind());
         for (ProjectSpec.ScaffoldTable table : spec.scaffolding()) {
             ObjectNode tableNode = scaffoldingNodes.addObject();
             tableNode.put("tableName", table.name());
@@ -1671,8 +1690,8 @@ public class Resolver {
                 ObjectNode columnNode = columnNodes.addObject();
                 columnNode.put("name", column.name());
                 columnNode.put("camelName", camelCase(column.name()));
-                columnNode.put("javaType", javaTypeFor(column.type()));
-                columnNode.put("sqlType", sqlTypeFor(column));
+                columnNode.put("javaType", languageTypeFor(column.type(), scaffoldingTypes));
+                columnNode.put("sqlType", sqlTypeFor(column, scaffoldingTypes));
                 columnNode.put("nullable", column.nullable());
                 columnNode.put("primaryKey", column.primaryKey());
                 if (column.length() != null) {

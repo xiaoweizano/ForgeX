@@ -23,6 +23,23 @@ class CatalogParsersCompatibilityTest {
     }
 
     @Test
+    void javaFamiliesDeclareTheScaffoldingTypeMapping() {
+        CompatibilityCatalog catalog = parseResource();
+
+        var javaTypes =
+                catalog.projectFamily("spring-boot-web-jpa").orElseThrow().scaffoldingTypes();
+        assertThat(javaTypes).isNotNull();
+        assertThat(javaTypes.language()).isEqualTo("java");
+        assertThat(javaTypes.types())
+                .containsEntry("string", "String")
+                .containsEntry("decimal", "java.math.BigDecimal");
+        assertThat(javaTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
+        // Non-Java families declare no scaffolding mapping yet (CRUD providers are Java-only).
+        assertThat(catalog.projectFamily("kotlin-gradle-service").orElseThrow().scaffoldingTypes())
+                .isNull();
+    }
+
+    @Test
     void familiesWithoutBuildVerificationKeepTheLegacyDefault() {
         JsonNode root = Json.parseYaml("""
                 catalogVersion: "t"

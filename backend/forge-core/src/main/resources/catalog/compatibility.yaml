@@ -499,6 +499,26 @@ projectFamilies:
     buildVerification:
       tool: mvn
       args: ["-B", "verify"]
+    scaffoldingTypes:
+      language: java
+      types:
+        string: String
+        int: Integer
+        long: Long
+        decimal: java.math.BigDecimal
+        boolean: Boolean
+        date: java.time.LocalDate
+        timestamp: java.time.LocalDateTime
+        uuid: java.util.UUID
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     status: declared
     notes: Planned official template; no Spring dependency may be forced into this family.
@@ -511,6 +531,26 @@ projectFamilies:
     buildVerification:
       tool: mvn
       args: ["-B", "verify"]
+    scaffoldingTypes:
+      language: java
+      types:
+        string: String
+        int: Integer
+        long: Long
+        decimal: java.math.BigDecimal
+        boolean: Boolean
+        date: java.time.LocalDate
+        timestamp: java.time.LocalDateTime
+        uuid: java.util.UUID
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     status: declared
 
@@ -522,6 +562,26 @@ projectFamilies:
     buildVerification:
       tool: mvn
       args: ["-B", "verify"]
+    scaffoldingTypes:
+      language: java
+      types:
+        string: String
+        int: Integer
+        long: Long
+        decimal: java.math.BigDecimal
+        boolean: Boolean
+        date: java.time.LocalDate
+        timestamp: java.time.LocalDateTime
+        uuid: java.util.UUID
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     springBootVersion: 3.5.16
     status: declared
@@ -535,6 +595,26 @@ projectFamilies:
     buildVerification:
       tool: mvn
       args: ["-B", "verify"]
+    scaffoldingTypes:
+      language: java
+      types:
+        string: String
+        int: Integer
+        long: Long
+        decimal: java.math.BigDecimal
+        boolean: Boolean
+        date: java.time.LocalDate
+        timestamp: java.time.LocalDateTime
+        uuid: java.util.UUID
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     springBootVersion: 3.5.16
     status: declared
@@ -547,6 +627,26 @@ projectFamilies:
     buildVerification:
       tool: gradle
       args: ["build"]
+    scaffoldingTypes:
+      language: java
+      types:
+        string: String
+        int: Integer
+        long: Long
+        decimal: java.math.BigDecimal
+        boolean: Boolean
+        date: java.time.LocalDate
+        timestamp: java.time.LocalDateTime
+        uuid: java.util.UUID
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     springBootVersion: 3.5.16
     status: verified
@@ -560,6 +660,26 @@ projectFamilies:
     buildVerification:
       tool: mvn
       args: ["-B", "verify"]
+    scaffoldingTypes:
+      language: java
+      types:
+        string: String
+        int: Integer
+        long: Long
+        decimal: java.math.BigDecimal
+        boolean: Boolean
+        date: java.time.LocalDate
+        timestamp: java.time.LocalDateTime
+        uuid: java.util.UUID
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     springBootVersion: 3.5.16
     providers:
@@ -577,6 +697,26 @@ projectFamilies:
     buildVerification:
       tool: mvn
       args: ["-B", "verify"]
+    scaffoldingTypes:
+      language: java
+      types:
+        string: String
+        int: Integer
+        long: Long
+        decimal: java.math.BigDecimal
+        boolean: Boolean
+        date: java.time.LocalDate
+        timestamp: java.time.LocalDateTime
+        uuid: java.util.UUID
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     springBootVersion: 3.5.16
     providers:
@@ -594,6 +734,26 @@ projectFamilies:
     buildVerification:
       tool: mvn
       args: ["-B", "verify"]
+    scaffoldingTypes:
+      language: java
+      types:
+        string: String
+        int: Integer
+        long: Long
+        decimal: java.math.BigDecimal
+        boolean: Boolean
+        date: java.time.LocalDate
+        timestamp: java.time.LocalDateTime
+        uuid: java.util.UUID
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     springBootVersion: 3.5.16
     providers:

@@ -3,6 +3,37 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 83: Family-Scoped Scaffolding Types (V3.2)
+
+First ADR-046 implementation sprint: the logical-type → language-type mapping leaves resolver
+code and becomes per-family catalog data, with the Java output proven unchanged.
+
+### Backend — scaffoldingTypes on project families
+
+- `CompatibilityCatalog.ProjectFamily` gains an optional `scaffoldingTypes` block (`language`,
+  `types` logical→language type, `sqlTypes` logical→SQL template with `{length}`); parsed by
+  `CatalogParsers` and validated by the catalog schema (`compatibility-catalog.schema.json`).
+- Both compatibility catalogs declare the Java mapping on all eight Java families — exactly the
+  table that used to be hard-coded (so Java plans stay byte-identical); non-Java families
+  declare none yet (CRUD providers are Java-only).
+- The resolver resolves the mapping from the template's project family and falls back to the
+  embedded legacy default when a family declares none (old catalog compatibility); CRUD
+  providers still consume the unchanged `javaType`/`sqlType` plan fields.
+
+### Tests
+
+- `ScaffoldingTypeMappingTest`: golden proof — every logical type (plus length rules and the
+  unknown-type fallback) renders exactly the legacy `javaType|sqlType` values from the family
+  data, and a family without the block falls back to the identical default output.
+- `CatalogParsersCompatibilityTest`: bundled catalog declares the Java mapping on Java families
+  and none on the Kotlin family.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 423 tests, 0 failures,
+  0 errors, 2 skipped** — includes the harness generating the JPA CRUD fixture end to end.
+- Frontend untouched (last green run: vitest 185, build and ESLint clean).
+
 ## Unreleased — Sprint 82: V3.2 Advanced Generation Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.

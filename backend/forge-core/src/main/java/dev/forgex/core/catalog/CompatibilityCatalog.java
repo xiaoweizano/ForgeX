@@ -66,7 +66,8 @@ public record CompatibilityCatalog(
             String springBootVersion,
             String status,
             String buildTool,
-            List<String> buildArgs) {
+            List<String> buildArgs,
+            ScaffoldingTypes scaffoldingTypes) {
 
         public ProjectFamily {
             Objects.requireNonNull(id, "id");
@@ -98,6 +99,20 @@ public record CompatibilityCatalog(
             command.add(buildTool);
             command.addAll(buildArgs);
             return Optional.of(List.copyOf(command));
+        }
+    }
+
+    /**
+     * Language-specific scaffolding type mapping declared per project family (V3.2, ADR-046):
+     * logical scaffolding type → language type and SQL column type template ({@code {length}}
+     * is substituted with the column length, defaulting to 255).
+     */
+    public record ScaffoldingTypes(String language, Map<String, String> types, Map<String, String> sqlTypes) {
+
+        public ScaffoldingTypes {
+            Objects.requireNonNull(language, "language");
+            types = Map.copyOf(types == null ? Map.of() : types);
+            sqlTypes = Map.copyOf(sqlTypes == null ? Map.of() : sqlTypes);
         }
     }
 }
