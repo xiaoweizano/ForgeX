@@ -208,7 +208,7 @@ public class ForgeXProperties {
         private String manifestSchemaVersion = "1";
 
         @NotBlank
-        private String catalogVersion = "2026.12.2";
+        private String catalogVersion = "2026.12.3";
 
         @NotBlank
         private String generatorVersion = "2.5.0";

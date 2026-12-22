@@ -1,12 +1,12 @@
 schemaVersion: "1"
-catalogVersion: "2026.12.2"
-updatedAt: "2026-12-18"
+catalogVersion: "2026.12.3"
+updatedAt: "2026-12-22"
 
 # Single source of truth for pinned versions.
 # Catalog versions are immutable after publication. A change means a new catalogVersion
 # plus a full test-matrix run and a CHANGELOG entry.
 platform:
-  forgeXVersion: "1.2.0"
+  forgeXVersion: "2.5.0"
   manifestSchemaVersion: "1"
   java:
     required: "21"
@@ -17,7 +17,7 @@ platform:
       tested: ["3.9.16"]
   node:
     supported: ["22.x"]
-    tested: ["22.14.0"]
+    tested: ["22.14.0", "22.16.0"]
   kotlin:
     supported: ["2.1.x"]
     tested: ["2.1.21"]

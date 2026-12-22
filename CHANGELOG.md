@@ -3,6 +3,25 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 76: Catalog 2026.12.3 (V3.0)
+
+Catalog refresh following the multi-language releases, per the catalog immutability rule (ADR-024):
+a content change means a new catalogVersion.
+
+- **Catalog 2026.12.3** (both capabilities and compatibility catalogs, classpath and published
+  copies): `platform.forgeXVersion` calibrated to 2.5.0 (was stale at 1.2.0), `platform.node`
+  tested list calibrated with the actually-verified Node 22.16.0 (alongside 22.14.0),
+  `catalogVersion` bumped to 2026.12.3 with `updatedAt` 2026-12-22.
+- Platform defaults (`forgex.platform.catalog-version`) and the affected API assertions updated.
+  The V3.0 family/toolchain additions from Sprints 70–75 were previously shipped inside
+  2026.12.2 during development; 2026.12.3 is the first published snapshot of the multi-language
+  state.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 404 tests, 0 failures,
+  0 errors, 2 skipped.** Frontend untouched (last green run: vitest 178, build and ESLint clean).
+
 ## 2.5.0 — 2026-12-22
 
 Multi-language release (V3.0, Sprints 74–75): two more project families beyond Java —

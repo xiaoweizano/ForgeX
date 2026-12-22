@@ -1,6 +1,6 @@
 schemaVersion: "1"
-catalogVersion: "2026.12.2"
-updatedAt: "2026-12-18"
+catalogVersion: "2026.12.3"
+updatedAt: "2026-12-22"
 
 # Official capability taxonomy.
 # A capability states an outcome. A provider or, where allowed, a template satisfies it.

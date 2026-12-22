@@ -89,7 +89,7 @@ class SystemApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.runtimeMode").value("local"))
                 .andExpect(jsonPath("$.data.manifestSchemaVersion").value("1"))
-                .andExpect(jsonPath("$.data.catalogVersion").value("2026.12.2"))
+                .andExpect(jsonPath("$.data.catalogVersion").value("2026.12.3"))
                 .andExpect(jsonPath("$.data.database.dialect").value("sqlite"))
                 .andExpect(jsonPath("$.data.database.schemaVersion").value("011"))
                 .andExpect(jsonPath("$.data.database.status").value("UP"))
