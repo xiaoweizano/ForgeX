@@ -3,11 +3,13 @@ package dev.forgex.api.catalog;
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.forgex.api.web.ApiEnvelope;
 import dev.forgex.api.web.TraceContext;
+import dev.forgex.core.catalog.CatalogParsers;
 import dev.forgex.core.catalog.ports.CompatibilityCatalogRepository;
 import dev.forgex.core.packages.Json;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,5 +34,34 @@ public class CompatibilityController {
                 .map(stored -> Json.parseJson(stored.contentJson()))
                 .orElseGet(() -> Json.mapper().createObjectNode());
         return ApiEnvelope.ok(content, TraceContext.from(request));
+    }
+
+    /**
+     * Project families derived from the active compatibility catalog (V3.0, ADR-044): the
+     * authoritative kind list for wizards and catalog filters — UI-side lists are hints only.
+     */
+    @GetMapping("/project-families")
+    @Operation(
+            summary = "Project families of the active compatibility catalog",
+            description = "One entry per project family with its build system, verification status and"
+                    + " catalog-driven build command. The backend catalog is authoritative; frontend"
+                    + " kind lists are non-binding hints.")
+    public ApiEnvelope<List<dev.forgex.api.packages.PackageDtos.ProjectFamilyDto>> projectFamilies(
+            HttpServletRequest request) {
+        List<dev.forgex.api.packages.PackageDtos.ProjectFamilyDto> families =
+                compatibilityRepository.findActive().stream()
+                        .map(stored -> CatalogParsers.parseCompatibility(Json.parseJson(stored.contentJson())))
+                        .flatMap(catalog -> catalog.projectFamilies().values().stream())
+                        .map(family -> new dev.forgex.api.packages.PackageDtos.ProjectFamilyDto(
+                                family.id(),
+                                family.buildSystem(),
+                                family.status(),
+                                family.templateId(),
+                                family.templateVersion(),
+                                family.buildCommand().orElse(List.of())))
+                        .sorted(java.util.Comparator.comparing(
+                                dev.forgex.api.packages.PackageDtos.ProjectFamilyDto::id))
+                        .toList();
+        return ApiEnvelope.ok(families, TraceContext.from(request));
     }
 }

@@ -9,10 +9,11 @@ import PackageVersionsPanel from '@/components/PackageVersionsPanel.vue'
 import PackageReviewsPanel from '@/components/PackageReviewsPanel.vue'
 import RegistryImportPanel from '@/components/RegistryImportPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { listTemplates, type TemplateFilters } from '@/api/catalog'
+import { listProjectFamilies, listTemplates, type TemplateFilters } from '@/api/catalog'
 import type { Page, TemplateSummary } from '@/api/catalog-types'
 
-const PROJECT_KINDS = [
+/** Non-binding hint list; the authoritative families come from the compatibility catalog (ADR-044). */
+const FALLBACK_PROJECT_KINDS = [
   'java-basic',
   'java-multi-module',
   'spring-boot-web',
@@ -38,6 +39,7 @@ const curatedOnly = ref<'' | 'true' | 'false'>('')
 const versionsTarget = ref<{ id: string; name: string } | null>(null)
 const reviewsTarget = ref<{ id: string; name: string } | null>(null)
 const catalogRefresh = ref(0)
+const kindOptions = ref<string[]>(FALLBACK_PROJECT_KINDS)
 
 function onImported(): void {
   catalogRefresh.value += 1
@@ -87,7 +89,22 @@ function onReviewsChanged(): void {
   void load()
 }
 
-onMounted(load)
+/** The backend catalog is authoritative for project kinds; failures keep the hint list. */
+async function loadKindOptions(): Promise<void> {
+  try {
+    const families = await listProjectFamilies()
+    if (families && families.length) {
+      kindOptions.value = families.map((family) => family.id)
+    }
+  } catch {
+    // Hint list stays; the backend still validates the filter value.
+  }
+}
+
+onMounted(() => {
+  void loadKindOptions()
+  void load()
+})
 watch([page, projectKind, buildSystem, publisher, license, tag, curatedOnly], load)
 
 const totalPages = computed(() => data.value?.page.totalPages ?? 0)
@@ -152,7 +169,7 @@ const totalItems = computed(() => data.value?.page.totalItems ?? 0)
         />
         <select v-model="projectKind" class="filter-select" aria-label="Project kind">
           <option value="">All project kinds</option>
-          <option v-for="kind in PROJECT_KINDS" :key="kind" :value="kind">{{ kind }}</option>
+          <option v-for="kind in kindOptions" :key="kind" :value="kind">{{ kind }}</option>
         </select>
         <select v-model="buildSystem" class="filter-select" aria-label="Build system">
           <option value="">All build systems</option>

@@ -14,6 +14,8 @@ vi.mock('@/api/catalog', () => ({
   listTemplateVersions: vi.fn(),
   listProviderVersions: vi.fn(),
   listCapabilities: vi.fn(),
+  listProjectFamilies: vi.fn(),
+  getCompatibility: vi.fn(),
 }))
 
 const api = vi.mocked(catalogApi)
@@ -226,5 +228,45 @@ describe('catalog discovery filters', () => {
     await flushPromises()
 
     expect(api.listProviders).toHaveBeenLastCalledWith(expect.objectContaining({ tag: 'auth' }))
+  })
+
+  it('loads project kinds from the compatibility catalog and keeps the hint list on failure', async () => {
+    api.listTemplates.mockResolvedValue(templatePage)
+    api.listProjectFamilies.mockResolvedValue([
+      {
+        id: 'java-basic',
+        buildSystem: 'maven',
+        status: 'declared',
+        templateId: 'org.forgex.template.java-basic',
+        templateVersion: '1.0.0',
+        buildCommand: ['mvn', '-B', 'verify'],
+      },
+      {
+        id: 'kotlin-gradle-service',
+        buildSystem: 'gradle',
+        status: 'verified',
+        templateId: 'org.forgex.template.kotlin-gradle-service',
+        templateVersion: '1.0.0',
+        buildCommand: ['gradle', 'build'],
+      },
+    ])
+    const wrapper = mountPage(TemplatesView)
+    await flushPromises()
+
+    const kinds = wrapper
+      .findAll('select[aria-label="Project kind"] option')
+      .map((option) => option.text())
+    expect(kinds).toContain('java-basic')
+    expect(kinds).toContain('kotlin-gradle-service')
+
+    api.listProjectFamilies.mockRejectedValue({ code: 'NETWORK_ERROR', message: 'down' })
+    const fallback = mountPage(TemplatesView)
+    await flushPromises()
+
+    expect(
+      fallback
+        .findAll('select[aria-label="Project kind"] option')
+        .map((option) => option.text()),
+    ).toContain('spring-boot-web')
   })
 })

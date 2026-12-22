@@ -29,7 +29,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Catalog")
 public class PackageCatalogController {
 
-    private static final Set<String> PROJECT_KINDS = Set.of(
+    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle");
+    /**
+     * Fallback kinds when no compatibility catalog is active; the authoritative list comes from
+     * the catalog's project families (V3.0, ADR-044).
+     */
+    private static final Set<String> DEFAULT_PROJECT_KINDS = Set.of(
             "java-basic",
             "java-multi-module",
             "spring-boot-web",
@@ -38,7 +43,7 @@ public class PackageCatalogController {
             "spring-boot-jpa",
             "spring-boot-enterprise",
             "kotlin-gradle-service");
-    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle");
+    /** Families accepted before the active catalog loads; keeps validation available offline. */
     private static final Set<String> CATEGORIES = Set.of(
             "identity",
             "authorization",
@@ -50,6 +55,7 @@ public class PackageCatalogController {
             "integration",
             "developer-productivity",
             "deployment");
+
     private static final Pattern CAPABILITY_PATTERN = Pattern.compile("^[a-z][a-z0-9-]{0,63}$");
     private static final Pattern PACKAGE_ID_PATTERN = Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$");
     private static final Pattern PUBLISHER_PATTERN = Pattern.compile("^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$");
@@ -59,17 +65,35 @@ public class PackageCatalogController {
     private final PackageCatalogService catalogService;
     private final PackageSubmissionService submissionService;
     private final CommunityReviewService reviewService;
+    private final dev.forgex.core.catalog.ports.CompatibilityCatalogRepository compatibilityRepository;
     private final PackageDtoMapper mapper;
 
     public PackageCatalogController(
             PackageCatalogService catalogService,
             PackageSubmissionService submissionService,
             CommunityReviewService reviewService,
+            dev.forgex.core.catalog.ports.CompatibilityCatalogRepository compatibilityRepository,
             PackageDtoMapper mapper) {
         this.catalogService = catalogService;
         this.submissionService = submissionService;
         this.reviewService = reviewService;
+        this.compatibilityRepository = compatibilityRepository;
         this.mapper = mapper;
+    }
+
+    /**
+     * Project kinds accepted for {@code projectKind} filters: the active compatibility catalog's
+     * project families (V3.0, ADR-044); the built-in Java + Kotlin families apply as fallback.
+     */
+    private Set<String> projectKinds() {
+        Set<String> fromCatalog = compatibilityRepository
+                .findActive()
+                .map(stored -> dev.forgex.core.catalog.CatalogParsers.parseCompatibility(
+                                dev.forgex.core.packages.Json.parseJson(stored.contentJson()))
+                        .projectFamilies()
+                        .keySet())
+                .orElse(Set.of());
+        return fromCatalog.isEmpty() ? DEFAULT_PROJECT_KINDS : fromCatalog;
     }
 
     @GetMapping("/templates")
@@ -85,7 +109,7 @@ public class PackageCatalogController {
             @RequestParam(required = false) Boolean curated,
             @RequestParam(required = false) String tag,
             HttpServletRequest request) {
-        validateChoice("projectKind", projectKind, PROJECT_KINDS);
+        validateChoice("projectKind", projectKind, projectKinds());
         validateChoice("buildSystem", buildSystem, BUILD_SYSTEMS);
         validateMetadataFilter(publisher, license, tag);
         PageRequest pageRequest = pageRequest(page, size);

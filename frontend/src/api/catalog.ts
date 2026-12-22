@@ -106,6 +106,21 @@ export function getCompatibility(): Promise<CompatibilityCatalog> {
   return apiRequest<CompatibilityCatalog>('/api/v1/compatibility')
 }
 
+/** One project family of the active compatibility catalog (V3.0, ADR-044). */
+export interface ProjectFamilySummary {
+  id: string
+  buildSystem: string
+  status: string
+  templateId: string
+  templateVersion: string
+  /** Catalog-driven build verification command (e.g. ["mvn", "-B", "verify"]). */
+  buildCommand: string[]
+}
+
+export function listProjectFamilies(): Promise<ProjectFamilySummary[]> {
+  return apiRequest<ProjectFamilySummary[]>('/api/v1/compatibility/project-families')
+}
+
 export function withQuery(
   path: string,
   params: Record<string, string | number | boolean | undefined>,

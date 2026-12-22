@@ -3,6 +3,40 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 71: Catalog-Derived Project Families (V3.0)
+
+Second V3.0 follow-up (ADR-044): project kind lists are no longer hard-coded — the active
+compatibility catalog is the single authoritative source.
+
+### Backend — families served from the catalog
+
+- New `GET /api/v1/compatibility/project-families`: one entry per catalog family (id, build
+  system, verification status, template reference and the catalog-driven build command), sorted
+  by id.
+- `GET /api/v1/templates` `projectKind` validation now derives its accepted set from the active
+  catalog's project families (empty/no catalog falls back to the built-in Java + Kotlin kinds);
+  new families become filterable without an API change.
+
+### Frontend — kind lists are hints only
+
+- The Templates page project-kind select loads its options from
+  `/api/v1/compatibility/project-families`; failures keep the built-in hint list. The typed
+  client gains `listProjectFamilies` / `ProjectFamilySummary`.
+
+### Tests
+
+- `ProjectFamilyCatalogApiIntegrationTest` (local mode): the directory lists all nine families
+  (Kotlin family `gradle`/`verified`, Maven family `mvn` command); the catalog filter accepts
+  catalog families and rejects unknown kinds with 400.
+- `catalog.spec.ts`: the kind select renders catalog families and falls back to the hint list
+  when the endpoint fails.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 397 tests, 0 failures,
+  0 errors, 2 skipped.**
+- **Frontend: vitest 178 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 70: Kotlin/JVM Pilot Family (V3.0)
 
 The first non-Java project family (ADR-044): `kotlin-gradle-service` — a plain Kotlin/JVM service

@@ -56,6 +56,9 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 - `GET /api/v1/registries/{registryId}/packages` (server-side proxied listing of a configured registry)
 - `POST /api/v1/registries/{registryId}/import` (pull one version through the normal import pipeline, optional checksum pin, audited `registry.package.import`)
 
+### Project families (V3.0)
+- `GET /api/v1/compatibility/project-families` (authoritative family list from the active catalog: id, build system, status, catalog-driven build command; UI kind lists are non-binding hints)
+
 ### Package administration
 - `POST /api/v1/packages/providers/import` (members submit into their private catalog; V2.0)
 - `POST /api/v1/packages/templates/import`

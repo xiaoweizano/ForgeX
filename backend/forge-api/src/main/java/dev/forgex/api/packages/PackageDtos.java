@@ -77,6 +77,15 @@ public final class PackageDtos {
     /** Pull-one-package request for a private registry (V2.2, ADR-043). */
     public record RegistryImportRequest(String type, String packageId, String version, String archiveSha256) {}
 
+    /** One project family from the compatibility catalog (V3.0, ADR-044). */
+    public record ProjectFamilyDto(
+            String id,
+            String buildSystem,
+            String status,
+            String templateId,
+            String templateVersion,
+            List<String> buildCommand) {}
+
     public record PackageVersionDto(
             String instanceId,
             String version,
