@@ -749,7 +749,8 @@ public class Resolver {
                 if (selection.providerId() == null) {
                     continue;
                 }
-                resolveProviderForSelection(spec, definition.get(), selection, resolution, diagnostics);
+                resolveProviderForSelection(
+                        spec, definition.get(), selection, templateRecord.projectKind(), resolution, diagnostics);
             }
         }
 
@@ -762,6 +763,7 @@ public class Resolver {
             ProjectSpec spec,
             CapabilityDefinition definition,
             CapabilitySelection selection,
+            String templateProjectKind,
             CapabilityResolution resolution,
             List<PlanDiagnostic> diagnostics) {
         String capabilityId = selection.capability();
@@ -843,7 +845,7 @@ public class Resolver {
                     related));
             return;
         }
-        if (!checkProviderCompatibility(manifest, spec, record, capabilityId, diagnostics)) {
+        if (!checkProviderCompatibility(manifest, spec, record, templateProjectKind, capabilityId, diagnostics)) {
             return;
         }
         resolution.selected.put(capabilityId + "#" + selection.selection(), selectedProvider);
@@ -904,6 +906,7 @@ public class Resolver {
             JsonNode manifest,
             ProjectSpec spec,
             ProviderPackageRecord record,
+            String templateProjectKind,
             String capabilityId,
             List<PlanDiagnostic> diagnostics) {
         var related = List.of(PlanDiagnostic.RelatedSelection.provider(capabilityId, record.packageId()));
@@ -938,6 +941,29 @@ public class Resolver {
                                 + spec.templateId() + "'.",
                         null,
                         null,
+                        related));
+                return false;
+            }
+        }
+        // Project-family scoping (V3.0, ADR-044): providers may declare the families they support;
+        // a mismatch blocks with a clear diagnostic instead of silently generating wrong code.
+        JsonNode families = manifest.path("compatibility").path("projectFamilies");
+        if (families.isArray() && families.size() > 0) {
+            boolean familyMatches = false;
+            for (JsonNode family : families) {
+                if (templateProjectKind != null && templateProjectKind.equals(family.asText())) {
+                    familyMatches = true;
+                }
+            }
+            if (!familyMatches) {
+                List<String> declared = new ArrayList<>();
+                families.forEach(family -> declared.add(family.asText()));
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "PROVIDER_FAMILY_MISMATCH",
+                        "Provider '" + record.packageId() + "' does not support the '" + templateProjectKind
+                                + "' project family; it declares support for " + declared + ".",
+                        "The provider's implementation semantics do not match this language/framework.",
+                        "Choose a provider that supports this project family, or drop the selection.",
                         related));
                 return false;
             }

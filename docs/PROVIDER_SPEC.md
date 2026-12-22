@@ -56,6 +56,8 @@ A manifest should contain:
 - `license`
 - `tags` (optional discovery tags, ≤20 unique lowercase kebab tokens, used for catalog filtering)
 - `capabilities`
+- `compatibility.projectFamilies` (optional; the project families this provider supports — the
+  resolver blocks selections against any other family instead of silently generating wrong code)
 - `requires`
 - `dependencies`
 - `compatibility`

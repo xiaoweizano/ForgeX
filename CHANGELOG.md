@@ -3,6 +3,33 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 72: Provider Family Scoping (V3.0)
+
+Completes the ADR-044 architecture: providers can declare the project families they support, and
+the resolver blocks mismatches with a clear diagnostic instead of silently generating wrong code.
+
+### Backend — compatibility.projectFamilies
+
+- Provider manifests accept an optional `compatibility.projectFamilies` array (≤20 unique
+  lowercase kebab family ids); the manifest schemas (both copies) and
+  `docs/PROVIDER_SPEC.md` document it. Omitting it keeps the provider universal — existing
+  packages are unaffected.
+- `Resolver.checkProviderCompatibility` receives the template's project family and blocks with
+  `PROVIDER_FAMILY_MISMATCH` (naming the family and the declared list) when the provider
+  declares families that exclude the template's family.
+
+### Tests
+
+- `ResolverScenarioTest.providerProjectFamilyMismatchIsBlocked`: a provider scoped to
+  `spring-boot-web` resolves against the same-family template and blocks against a
+  Kotlin-family template with the diagnostic naming both sides.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 398 tests, 0 failures,
+  0 errors, 2 skipped.** Frontend unchanged by this sprint (last green run: vitest 178, build and
+  ESLint clean).
+
 ## 2.3.0 — 2026-12-22
 
 First V3.0 release (Sprints 68–71): the platform generates non-Java projects without weakening

@@ -161,6 +161,39 @@ class ResolverScenarioTest {
         assertThat(buildCommand(gradle)).containsExactly("gradle", "build");
     }
 
+    @Test
+    void providerProjectFamilyMismatchIsBlocked() {
+        // A provider scoped to the spring-boot-web family matches the same-family template.
+        installTemplate(exampleTemplateManifest());
+        installProvider(exampleProviderManifest("1.0.0")
+                .replace(
+                        "\"compatibility\": {",
+                        "\"compatibility\": {\n                \"projectFamilies\": [\"spring-boot-web\"],"));
+
+        ResolutionOutcome matching = resolver.resolve(spec("1.0.0"), false);
+        assertThat(matching.isBlocked()).isFalse();
+        assertThat(codes(matching)).doesNotContain("PROVIDER_FAMILY_MISMATCH");
+
+        // The same provider against a Kotlin-family template blocks with a clear diagnostic
+        // instead of silently generating JVM-web code into a different language (ADR-044).
+        providers.clear();
+        templates.clear();
+        installTemplate(exampleTemplateManifest()
+                .replace("\"projectKind\": \"spring-boot-web\"", "\"projectKind\": \"kotlin-gradle-service\""));
+        installProvider(exampleProviderManifest("1.0.0")
+                .replace(
+                        "\"compatibility\": {",
+                        "\"compatibility\": {\n                \"projectFamilies\": [\"spring-boot-web\"],"));
+
+        ResolutionOutcome mismatch = resolver.resolve(spec("1.0.0"), false);
+
+        assertThat(mismatch.isBlocked()).isTrue();
+        assertThat(codes(mismatch)).contains("PROVIDER_FAMILY_MISMATCH");
+        assertThat(mismatch.diagnostics().toString())
+                .contains("kotlin-gradle-service")
+                .contains("[spring-boot-web]");
+    }
+
     private static List<String> buildCommand(ResolutionOutcome outcome) {
         List<String> command = new ArrayList<>();
         outcome.plan().path("build").path("command").forEach(node -> command.add(node.asText()));

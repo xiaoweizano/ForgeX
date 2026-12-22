@@ -409,6 +409,18 @@
               }
             }
           }
+        },
+        "projectFamilies": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "description": "Project families this provider supports (V3.0, ADR-044). When declared, the resolver blocks selections whose template family is not in this list instead of silently generating wrong code. Omit for providers whose semantics match every family.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          }
         }
       }
     },
