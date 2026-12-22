@@ -3,7 +3,22 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 67: Private Package Registries (V2.2)
+## 2.2.0 — 2026-12-22
+
+Ecosystem and marketplace release (V2.2, Sprints 62–67): catalog discovery metadata (license,
+publisher, deprecation) with metadata filters and `PACKAGE_DEPRECATED` resolution warnings;
+publisher profiles and a publisher directory; discovery tags with a `tag` filter; curated
+official packages with curated-first ordering; community package reviews with administrator
+moderation and rating aggregates on catalog cards; and optional private package registries —
+ForgeX servers list and pull each other's enabled shared catalogs through the normal import
+pipeline. Completes the V2.2 roadmap. Details in Sprints 62–67 below.
+
+### Release verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: 391 tests green** (migrations V011 in both dialects);
+  frontend vitest 177 tests, build and lint clean.
+
+## Sprint 67: Private Package Registries (V2.2)
 
 ### Backend — registries as another ForgeX server
 
@@ -61,7 +76,7 @@ packages have independent versions.
   agent 9, contract 12, common 4).
 - **Frontend: vitest 177 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 66: Community Package Reviews (V2.2)
+## Sprint 66: Community Package Reviews (V2.2)
 
 ### Backend — reviews, moderation and rating aggregates
 
@@ -111,7 +126,7 @@ packages have independent versions.
   to V010 (`ClasspathMigrationSourceTest`, `DatabaseMigratorTest`, `SystemApiIntegrationTest`).
 - **Frontend: vitest 170 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 65: Discovery Tags (V2.2)
+## Sprint 65: Discovery Tags (V2.2)
 
 ### Backend — manifest discovery tags
 
@@ -149,7 +164,7 @@ packages have independent versions.
   was misread at the time). Palantir-format normalization of those files ships with Sprint 66.
 - **Frontend: vitest 163 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 64: Curated Official Packages (V2.2)
+## Sprint 64: Curated Official Packages (V2.2)
 
 ### Backend — curated (featured) packages
 
@@ -184,7 +199,7 @@ packages have independent versions.
   (forge-core 157, repository 26, storage 7, api 22, app 116, cli 19, agent 9, contract 12).
 - **Frontend: vitest 160 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 63: Publisher Profiles (V2.2)
+## Sprint 63: Publisher Profiles (V2.2)
 
 ### Backend — publisher directory
 
@@ -223,7 +238,7 @@ packages have independent versions.
   (forge-core 154, repository 26, storage 7, api 22, app 115, cli 19, agent 9, contract 12).
 - **Frontend: vitest 155 tests green; `vue-tsc` build and ESLint clean.**
 
-## Unreleased — Sprint 62: Catalog Discovery Metadata (V2.2)
+## Sprint 62: Catalog Discovery Metadata (V2.2)
 
 ### Backend — license, publisher and deprecation metadata on catalog surfaces
 

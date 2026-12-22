@@ -86,7 +86,10 @@ Spring Initializr。
 | Sprint 62 — 目录发现元数据（V2.2） | **已实现。** 包摘要与版本视图返回 manifest `metadata`（license、publisher、deprecation）；`GET /api/v1/templates|providers` 支持 `publisher` 与 `license` 过滤；已弃用包解析时给出 `PACKAGE_DEPRECATED` 警告；包卡片展示 publisher · license 与弃用徽标（含替代包），目录页新增发布者/许可证过滤框。 |
 | Sprint 63 — 发布者档案（V2.2） | **已实现。** `GET/PUT/DELETE /api/v1/publishers` 维护发布者档案（显示名、主页、联系方式；审计、写入仅管理员），目录合并档案、已注册签名密钥与 manifest 发布者并统计包数量；新增 `/publishers` 页面与档案编辑器。 |
 | Sprint 64 — 精选官方包（V2.2） | **已实现。** `GET/PUT /api/v1/settings/curated-packages` 标记已安装包为精选（审计、写入仅管理员）；摘要返回 `curated`，精选包置顶，`GET /api/v1/templates|providers` 支持 `curated` 过滤；卡片显示 Curated 徽标，目录页新增精选过滤，设置页新增精选包面板。 |
-| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0 与 v1.9.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
+| Sprint 65 — 目录发现标签（V2.2） | **已实现。** manifest 支持可选 `tags` 数组（≤20 个小写 kebab 令牌）；`GET /api/v1/templates|providers` 支持大小写不敏感的 `tag` 过滤；摘要与版本视图返回 `metadata.tags`；卡片渲染 `#tag` 芯片，目录页新增标签过滤框。 |
+| Sprint 66 — 社区包评审（V2.2） | **已实现。** 成员可对已安装包打 1–5 分（可选 ≤1000 字评论，每账号每包一条）、删除自己的评审，管理员可移除任意评审——全部审计；`GET/PUT/DELETE /api/v1/providers|templates/{id}/reviews` 与 `DELETE /api/v1/packages/reviews/{reviewId}`；目录摘要返回 `reviewCount`/`averageRating`，卡片显示评分，评审面板支持提交与审核。 |
+| Sprint 67 — 私有包注册表（V2.2） | **已实现。** 管理员配置远端 ForgeX 注册表（`GET/PUT/DELETE /api/v1/settings/registries`，审计，密钥永不回显）；本服务器可将启用的共享目录作为注册表对外提供（`GET /api/v1/registry/...`，附校验和）；成员经代理浏览并走标准导入管线拉取（`POST /api/v1/registries/{id}/import`，审计，到达即禁用且不信任）；设置页注册表面板与目录页拉取面板。 |
+| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0 与 v2.2.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态，catalog 2026.12.2）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：
 
