@@ -1,0 +1,61 @@
+schemaVersion: "1"
+id: org.forgex.template.python-pytest-service
+name: Python Pytest Service
+version: 1.0.0
+description: >-
+  Plain Python service tested with pytest — no framework dependencies. The third non-Java
+  project family (V3.0, ADR-044); providers can contribute Python sources, tests and
+  documentation through the standard slots. Note: javaVersion stays pinned to 21 in the spec for
+  platform consistency; Python toolchain versions come from the catalog's platform.python pin.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/python-pytest-service
+projectKind: python-pytest-service
+buildSystems:
+  - pip
+providesCapabilities: []
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+files:
+  - source: files/pyproject.toml.ftl
+    target: pyproject.toml
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/src/main.py.ftl
+    target: src/main.py
+    strategy: create
+  - source: files/tests/test_main.py.ftl
+    target: tests/test_main.py
+    strategy: create
+slots:
+  - id: source
+    kind: files
+    targetRoot: src
+    merge: create
+    description: Python sources contributed by providers.
+  - id: tests
+    kind: files
+    targetRoot: tests
+    merge: create
+    description: pytest suites contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the README.
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: pip
+      versions:
+        - "3.12.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=0.1.0 <1.0.0"

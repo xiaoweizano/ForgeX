@@ -3,6 +3,47 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 75: Python Family (V3.0)
+
+The third non-Java project family (ADR-044): `python-pytest-service` — a plain Python service
+tested with pytest, no framework dependencies.
+
+### Backend — pip as a build system
+
+- `pip` joins the build-system gates exactly like `npm`: catalog/template/plan/spec/provider
+  schemas (both copies), the resolver's family gate (`PIP_UNSUPPORTED` without a recorded,
+  non-blocked pip family), the organization matrix validation and the catalog API closed set.
+- Compatibility catalog (both copies): new `python-pytest-service` family (build verification
+  `python -m pytest`, status verified after a real run) and a `platform.python` toolchain section
+  (`3.12.x` supported, `3.12.13` tested). The catalog schema gains the optional `platform.python`
+  block mirroring `kotlin`/`node`.
+- New built-in template `org.forgex.template.python-pytest-service` (PEP 621 `pyproject.toml`
+  pinning pytest 8.3.4 as a dev extra with `pythonpath = ["src"]`, `greet` module + pytest suite,
+  source/tests/documentation slots; examples copy + fixture so the harness covers it end to end).
+
+### Frontend
+
+- The Templates page fallback kind list gains `python-pytest-service` (authoritative list stays
+  catalog-derived).
+
+### Tests
+
+- `PythonPytestTemplateIntegrationTest`: catalog-driven plan build block (`pip` /
+  `python -m pytest`), complete file set with rendered Python, byte-identical regeneration;
+  seeded-package, policy-report and family-listing counts updated.
+
+### Real pytest verification (2026-12-22)
+
+- The generated project was verified with **Python 3.12.13 / pytest 8.3.4** (real venv install +
+  `python -m pytest`, exit 0): both tests pass. See `D:/forgex-smoke/python-smoke/pytest-run.log`
+  on the build host.
+
+### Verification (2026-12-22)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 404 tests, 0 failures,
+  0 errors, 2 skipped** — includes the compatibility harness running the new fixture.
+- **Frontend: vitest 178 tests green; `vue-tsc` build and ESLint clean.**
+
 ## Unreleased — Sprint 74: Node.js/TypeScript Family (V3.0)
 
 The second non-Java project family (ADR-044): `node-ts-service` — a plain Node.js/TypeScript

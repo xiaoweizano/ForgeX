@@ -1,0 +1,6 @@
+schemaVersion: "1"
+files:
+  - path: README.md
+  - path: pyproject.toml
+  - path: src/main.py
+  - path: tests/test_main.py

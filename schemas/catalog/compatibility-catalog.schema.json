@@ -106,6 +106,24 @@
               "items": { "$ref": "#/$defs/exactVersion" }
             }
           }
+        },
+        "python": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["supported", "tested"],
+          "description": "Python toolchain pin for python-* project families (V3.0, ADR-044).",
+          "properties": {
+            "supported": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/versionRange" }
+            },
+            "tested": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/exactVersion" }
+            }
+          }
         }
       }
     },
@@ -175,7 +193,7 @@
             "version": { "$ref": "#/$defs/semver" }
           }
         },
-        "buildSystem": { "type": "string", "enum": ["maven", "gradle", "npm"] },
+        "buildSystem": { "type": "string", "enum": ["maven", "gradle", "npm", "pip"] },
         "buildVerification": {
           "type": "object",
           "additionalProperties": false,

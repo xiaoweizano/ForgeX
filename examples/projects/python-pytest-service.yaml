@@ -1,0 +1,19 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: python-service
+  name: Python Service
+  description: Plain Python service tested with pytest.
+  packageName: com.acme.python
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.python-pytest-service
+  versionRange: 1.0.0
+build:
+  system: pip
+  toolVersion: "3.12.x"
+capabilities: []
+output:
+  fileName: python-service
+  includeGenerationReport: true

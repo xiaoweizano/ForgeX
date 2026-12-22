@@ -621,13 +621,22 @@ public class Resolver {
                         templateRef));
             }
         } else if ("npm".equals(spec.buildSystem())) {
-            // V3.0 (ADR-044): npm likewise requires a recorded, non-blocked npm family.
+            // V3.0 (ADR-044): non-Maven ecosystems require a recorded, non-blocked family.
             if (!catalogHasBuildSystemFamily(catalog, "npm")) {
                 diagnostics.add(PlanDiagnostic.blocked(
                         "NPM_UNSUPPORTED",
                         "npm is declared but no npm combination is recorded in the compatibility catalog.",
                         null,
                         "Use a recorded npm template family, or select Maven/Gradle.",
+                        templateRef));
+            }
+        } else if ("pip".equals(spec.buildSystem())) {
+            if (!catalogHasBuildSystemFamily(catalog, "pip")) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "PIP_UNSUPPORTED",
+                        "pip is declared but no pip combination is recorded in the compatibility catalog.",
+                        null,
+                        "Use a recorded Python template family, or select Maven/Gradle/npm.",
                         templateRef));
             }
         } else if (!"maven".equals(spec.buildSystem())) {

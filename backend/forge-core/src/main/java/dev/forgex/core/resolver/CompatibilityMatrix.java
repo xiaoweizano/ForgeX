@@ -33,7 +33,7 @@ public record CompatibilityMatrix(
     /** V3.0 (ADR-044): the organization may block whole project families for the resolver. */
     public static final String ORG_PROJECT_FAMILY_NOT_ALLOWED = "ORG_PROJECT_FAMILY_NOT_ALLOWED";
 
-    private static final Set<String> KNOWN_BUILD_SYSTEMS = Set.of("maven", "gradle", "npm");
+    private static final Set<String> KNOWN_BUILD_SYSTEMS = Set.of("maven", "gradle", "npm", "pip");
 
     public CompatibilityMatrix {
         allowedJava = List.copyOf(allowedJava == null ? List.of() : allowedJava);

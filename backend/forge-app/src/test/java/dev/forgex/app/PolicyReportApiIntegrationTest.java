@@ -92,8 +92,8 @@ class PolicyReportApiIntegrationTest {
         assertThat(allowlisted.path("policyEnabled").asBoolean()).isTrue();
         assertThat(allowlisted.path("providers").path("blocked").asInt()).isZero();
         assertThat(allowlisted.path("templates").path("approved").asInt()).isEqualTo(1);
-        // The seeded Kotlin and Node templates are not on the allowlist and join the blocked bucket.
-        assertThat(allowlisted.path("templates").path("blocked").asInt()).isEqualTo(3);
+        // The seeded Kotlin, Node and Python templates are not on the allowlist and join the blocked bucket.
+        assertThat(allowlisted.path("templates").path("blocked").asInt()).isEqualTo(4);
         assertThat(allowlisted.path("dependencies").path("approved").asInt()).isEqualTo(1);
         assertThat(allowlisted.path("dependencies").path("blocked").asInt())
                 .isEqualTo(allowlisted.path("dependencies").path("total").asInt() - 1);

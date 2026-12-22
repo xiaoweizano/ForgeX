@@ -44,7 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CompatibilityMatrixController {
 
     private static final Pattern JAVA_PATTERN = Pattern.compile("^[0-9][0-9.]{0,15}$");
-    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle", "npm");
+    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle", "npm", "pip");
 
     private final PlatformSettingRepository settingRepository;
     private final CompatibilityCatalogRepository catalogRepository;
