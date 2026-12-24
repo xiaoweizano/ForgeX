@@ -1,0 +1,4 @@
+# Author fixture: selecting the tracing provider contributes the tracing module and test.
+files:
+  - src/tracing/tracing.ts
+  - src/tracing/tracing.test.ts

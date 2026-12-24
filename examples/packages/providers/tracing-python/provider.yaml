@@ -1,0 +1,57 @@
+schemaVersion: "1"
+id: org.forgex.tracing.python
+name: Python Distributed Tracing
+version: 1.0.0
+description: >-
+  Opt-in distributed tracing for the Python project family: contributes a tracing package (W3C
+  traceparent parsing/formatting, span creation with parent links and an OTLP/HTTP JSON exporter)
+  and a pytest suite through the template source/tests slots.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/tracing-python
+license: Apache-2.0
+capabilities:
+  - id: distributed-tracing
+    level: implementation
+    selection: primary
+    features:
+      - otel-export
+      - trace-propagation
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: pip
+      versions:
+        - "3.12.x"
+  templates:
+    - id: org.forgex.template.python-pytest-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - python-pytest-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - tests
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/__init__.py.ftl
+      target: tracing/__init__.py
+      strategy: create
+    - slot: source
+      source: templates/source/tracing.py.ftl
+      target: tracing/tracing.py
+      strategy: create
+    - slot: tests
+      source: templates/tests/test_tracing.py.ftl
+      target: tracing/test_tracing.py
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.9.0 <3.0.0"

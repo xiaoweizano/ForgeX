@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: go-traced
+  name: Go Traced Service
+  description: Go HTTP service with an opt-in distributed tracing package.
+  packageName: com.acme.gotrace
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.go-http-service
+  versionRange: 1.0.0
+build:
+  system: go
+  toolVersion: "1.22.x"
+capabilities:
+  - capability: distributed-tracing
+    selection: primary
+    provider:
+      id: org.forgex.tracing.go
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: go-traced
+  includeGenerationReport: true

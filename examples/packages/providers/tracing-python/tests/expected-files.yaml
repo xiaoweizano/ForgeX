@@ -1,0 +1,5 @@
+# Author fixture: selecting the tracing provider contributes the tracing package and pytest suite.
+files:
+  - src/tracing/__init__.py
+  - src/tracing/tracing.py
+  - tests/tracing/test_tracing.py

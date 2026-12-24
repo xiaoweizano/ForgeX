@@ -1,0 +1,4 @@
+# Author fixture: selecting the tracing provider contributes the Go tracing package and test.
+files:
+  - cmd/service/tracing/tracing.go
+  - cmd/service/tracing/tracing_test.go

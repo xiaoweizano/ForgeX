@@ -3,6 +3,49 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 100: Distributed Tracing Providers (V3.4, ADR-048)
+
+The adoption-driven observability item from the V3.4 review: `distributed-tracing` is active and
+three opt-in providers contribute trace-context propagation plus an OTLP/HTTP JSON exporter.
+
+### Catalog
+
+- `distributed-tracing` moves from `planned` to `active` in both capability catalogs (baseline
+  `otel-export` + `trace-propagation`).
+
+### Provider packages
+
+- `org.forgex.tracing.node@1.0.0` (Node service + event blueprint), `org.forgex.tracing.python@1.0.0`
+  (Python) and `org.forgex.tracing.go@1.0.0` (Go) implement `distributed-tracing` through the
+  existing source/tests slots (opt-in only):
+  - W3C `traceparent` parsing and formatting (`parseTraceparent`/`formatTraceparent` and
+    language equivalents) with all-zero-id and malformed-header rejection;
+  - a `Tracer` creating spans with parent links (inherited trace id, random 16/8-byte ids,
+    decimal Unix-nanosecond timestamps, attributes);
+  - an OTLP/HTTP JSON exporter posting `resourceSpans`/`scopeSpans`/`spans` (resource
+    `service.name`, scope `forgex.tracing`) to `<endpoint>/v1/traces`;
+  - generated test suites exercising header round-trips, parent linking and export payloads with
+    stub transports (Node/Python) or `httptest` (Go).
+- Harness fixtures `node-ts-service-tracing.yaml`, `python-pytest-service-tracing.yaml` and
+  `go-http-service-tracing.yaml`; README sections appended to generated projects.
+
+### Tests
+
+- `TracingProviderIntegrationTest`: opt-in absence for plain Node projects, Node service and
+  event-blueprint workspace slot placement, Python package/test generation, Go package/test
+  generation with content and determinism assertions.
+- Compatibility harness: three new tracing fixtures generated end to end.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 486 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real toolchain smokes**: generated Node tracing project `npm test` — 5 tests passed;
+  generated Python tracing project `python -m pytest` — 5 tests passed. Generated Go tracing
+  files are `gofmt -l` clean and `gofmt -e` parse clean; `go test` remains blocked by the local
+  Go distribution issue.
+- Frontend untouched.
+
 ## 2.9.0 — 2026-12-24
 
 Polyglot depth and browser-side generation release (V3.4, Sprints 96–99, ADR-048): Go CRUD

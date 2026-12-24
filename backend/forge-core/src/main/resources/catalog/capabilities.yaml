@@ -470,7 +470,7 @@ capabilities:
     name: Distributed Tracing
     description: OpenTelemetry trace propagation.
     domain: observability
-    status: planned
+    status: active
     satisfaction: provider-only
     selection:
       singlePrimary: true

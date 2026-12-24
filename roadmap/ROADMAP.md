@@ -267,9 +267,9 @@ family in this phase.
 
 **Status:** discovery & architecture review accepted (`specs/V3_4_DISCOVERY.md`, ADR-048);
 implemented: Go `scaffoldingTypes` and the `crud-go` provider (Sprint 97), the Python/Go SDK
-clients beside TypeScript (Sprint 98) and the `web-typescript-app` browser application family
-(Sprint 99); shipped in release 2.9.0. Further items (distributed-tracing provider, more
-blueprints) arrive as adoption requires.
+clients beside TypeScript (Sprint 98), the `web-typescript-app` browser application family
+(Sprint 99) — shipped in release 2.9.0 — and the opt-in distributed-tracing providers (Sprint
+100). Further items (more blueprints, additional toolchains) arrive as adoption requires.
 
 Goals: complete the CRUD matrix for the Go family; extend generated client SDKs to Python and Go
 from the same resolved scaffolding model; add a static TypeScript browser application project

@@ -1,0 +1,57 @@
+schemaVersion: "1"
+id: org.forgex.tracing.node
+name: Node TypeScript Distributed Tracing
+version: 1.0.0
+description: >-
+  Opt-in distributed tracing for the Node/TypeScript project families: contributes a tracing
+  module (W3C traceparent parsing/formatting, span creation with parent links and an OTLP/HTTP
+  JSON exporter) plus a node:test suite through the template source slots. Works with both the
+  node-ts-service and node-ts-event-service templates.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/tracing-node
+license: Apache-2.0
+capabilities:
+  - id: distributed-tracing
+    level: implementation
+    selection: primary
+    features:
+      - otel-export
+      - trace-propagation
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: npm
+      versions:
+        - "22.x"
+  templates:
+    - id: org.forgex.template.node-ts-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.node-ts-event-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - node-ts-service
+    - node-ts-event-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/tracing.ts.ftl
+      target: tracing/tracing.ts
+      strategy: create
+    - slot: source
+      source: templates/source/tracing.test.ts.ftl
+      target: tracing/tracing.test.ts
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.9.0 <3.0.0"

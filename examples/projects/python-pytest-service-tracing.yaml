@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: python-traced
+  name: Python Traced Service
+  description: Python service with an opt-in distributed tracing package.
+  packageName: com.acme.pytrace
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.python-pytest-service
+  versionRange: 1.0.0
+build:
+  system: pip
+  toolVersion: "3.12.x"
+capabilities:
+  - capability: distributed-tracing
+    selection: primary
+    provider:
+      id: org.forgex.tracing.python
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: python-traced
+  includeGenerationReport: true

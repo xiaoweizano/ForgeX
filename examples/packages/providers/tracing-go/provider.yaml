@@ -1,0 +1,52 @@
+schemaVersion: "1"
+id: org.forgex.tracing.go
+name: Go Distributed Tracing
+version: 1.0.0
+description: >-
+  Opt-in distributed tracing for the Go project family: contributes a tracing package (W3C
+  traceparent parsing/formatting, span creation with parent links and an OTLP/HTTP JSON exporter)
+  and a go test suite through the template source slot.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/tracing-go
+license: Apache-2.0
+capabilities:
+  - id: distributed-tracing
+    level: implementation
+    selection: primary
+    features:
+      - otel-export
+      - trace-propagation
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: go
+      versions:
+        - "1.22.x"
+  templates:
+    - id: org.forgex.template.go-http-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - go-http-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/tracing.go.ftl
+      target: tracing/tracing.go
+      strategy: create
+    - slot: source
+      source: templates/source/tracing_test.go.ftl
+      target: tracing/tracing_test.go
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.9.0 <3.0.0"

@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: node-traced
+  name: Node Traced Service
+  description: TypeScript service with an opt-in distributed tracing module.
+  packageName: com.acme.nodetrace
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.node-ts-service
+  versionRange: 1.0.0
+build:
+  system: npm
+  toolVersion: "22.x"
+capabilities:
+  - capability: distributed-tracing
+    selection: primary
+    provider:
+      id: org.forgex.tracing.node
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: node-traced
+  includeGenerationReport: true
