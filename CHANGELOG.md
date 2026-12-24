@@ -3,7 +3,27 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 99: Web TypeScript App Family (V3.4, ADR-048)
+## 2.9.0 — 2026-12-24
+
+Polyglot depth and browser-side generation release (V3.4, Sprints 96–99, ADR-048): Go CRUD
+scaffolding from family catalog data; typed Python and Go client SDKs rendered from the same plan
+model as the OpenAPI contract and the TypeScript client; and the `web-typescript-app` browser
+application family — a zero-dependency static TypeScript app with a DOM-free tested module and a
+real npm smoke. The Go family stays `declared` because the local Go toolchain cannot compile its
+own standard library; its generated output is verified with `gofmt -l`/`gofmt -e` and content
+assertions. Catalog stays 2026.12.3 (additive family, type-mapping and project-kind declarations).
+Details in Sprints 96–99 below.
+
+### Release verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: 479 tests green** (0 failures, 0 errors, 2 skipped; spotless
+  applied and checked).
+- **Frontend**: vitest 187 tests, `vue-tsc --noEmit`, ESLint and `vite build` clean.
+- **Toolchain smokes**: generated web app `npm test` 2 passed; Python SDK `pytest` 2 passed;
+  TypeScript SDK strict `tsc` build exit 0; generated Go CRUD/SDK files `gofmt -l` clean and
+  `gofmt -e` parse clean (`go test` remains blocked by the local Go distribution issue).
+
+## Sprint 99: Web TypeScript App Family (V3.4, ADR-048)
 
 The first browser application project family: `web-typescript-app` ships a built-in static
 TypeScript application template with zero runtime dependencies and a real npm build/test smoke.
@@ -44,7 +64,7 @@ TypeScript application template with zero runtime dependencies and a real npm bu
 - **Frontend**: vitest 187 passed, `vue-tsc --noEmit`, ESLint and `vite build` clean (fallback
   project-kind list updated).
 
-## Unreleased — Sprint 98: Cross-Language SDK Clients (V3.4, ADR-048)
+## Sprint 98: Cross-Language SDK Clients (V3.4, ADR-048)
 
 The `api-sdk` provider now renders typed Python and Go clients alongside the TypeScript client
 from the same resolved scaffolding model as the OpenAPI contract — one capability selection, three
@@ -83,7 +103,7 @@ language clients, no second source of truth.
   compile its own standard library).
 - Frontend untouched.
 
-## Unreleased — Sprint 97: Go CRUD Provider (V3.4, ADR-048)
+## Sprint 97: Go CRUD Provider (V3.4, ADR-048)
 
 The fourth scaffolding provider: the Go family declares its own scaffolding type mapping and
 `crud-go` renders the same plan `scaffolding` block as a struct, in-memory repository, validating
@@ -127,7 +147,7 @@ service and go test suite per table.
   pre-existing issue as Sprint 77/93) — the Go family stays `declared`.
 - Frontend untouched.
 
-## Unreleased — Sprint 96: V3.4 Architecture Review (discovery)
+## Sprint 96: V3.4 Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.
 
