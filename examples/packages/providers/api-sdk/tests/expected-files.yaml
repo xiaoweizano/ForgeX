@@ -5,3 +5,11 @@ files:
   - sdk/typescript/tsconfig.json
   - sdk/typescript/src/client.ts
   - sdk/typescript/README.md
+  - sdk/python/pyproject.toml
+  - sdk/python/src/forgex_client.py
+  - sdk/python/tests/test_forgex_client.py
+  - sdk/python/README.md
+  - sdk/go/go.mod
+  - sdk/go/client.go
+  - sdk/go/client_test.go
+  - sdk/go/README.md

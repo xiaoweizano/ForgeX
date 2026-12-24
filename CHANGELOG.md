@@ -3,6 +3,45 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 98: Cross-Language SDK Clients (V3.4, ADR-048)
+
+The `api-sdk` provider now renders typed Python and Go clients alongside the TypeScript client
+from the same resolved scaffolding model as the OpenAPI contract — one capability selection, three
+language clients, no second source of truth.
+
+### Provider package — `examples/packages/providers/api-sdk`
+
+- Eight new `sdk`-slot contributions (same provider, version 1.0.0 kept for the example package):
+  - `sdk/python/`: `pyproject.toml` (pinned `pytest==8.3.4`, `pythonpath = ["src"]`),
+    `src/forgex_client.py` (dataclasses per table + `ForgeXClient` with `list/get/create/update/delete`
+    table methods, injectable `transport`, standard-library `urllib` default transport,
+    `ApiError`), `tests/test_forgex_client.py` (stub-transport CRUD requests + 404 error test)
+    and `README.md`.
+  - `sdk/go/`: `go.mod` (`module example.com/<artifactId>-sdk`), `client.go` (`Client` with
+    `BaseURL`, `HTTPClient`, `Headers`, `NewClient`, `APIError`, per-table structs and
+    `List/Get/Create/Update/Delete` methods on `net/http`, gofmt-aligned fields),
+    `client_test.go` (`httptest` server CRUD requests + 404 `APIError`) and `README.md`.
+- Column types are derived from the plan's normalized `sqlType` values in every client
+  (integer/number/boolean/string, nullable fields optional/pointer).
+- Documentation block renamed to "API contract and client SDKs" and lists all three clients.
+
+### Tests
+
+- `CrossLanguageSdkIntegrationTest`: asserts every client covers the same endpoints
+  (`/api/products`, `/api/categorys`) and fields, the Python/Go client and test contents, the
+  updated README, determinism, and writes the smoke ZIP.
+- `ApiSdkProviderIntegrationTest`: README assertion updated to the new heading.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 476 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Cross-language smokes** on the generated project: `sdk/python` — `python -m pytest` 2 tests
+  passed; `sdk/typescript` — strict `tsc` build exit 0; `sdk/go` — `gofmt -l` clean and
+  `gofmt -e` parse clean (`go test` remains unrunnable because the local Go toolchain cannot
+  compile its own standard library).
+- Frontend untouched.
+
 ## Unreleased — Sprint 97: Go CRUD Provider (V3.4, ADR-048)
 
 The fourth scaffolding provider: the Go family declares its own scaffolding type mapping and

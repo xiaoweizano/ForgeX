@@ -1,9 +1,11 @@
 # OpenAPI Contract and TypeScript SDK provider
 
 Implements the `api-sdk` capability for the Spring Boot web templates: from the resolved plan's
-`scaffolding` block it contributes an OpenAPI 3 contract (`sdk/openapi.yaml`) and a self-contained
-typed TypeScript client package (`sdk/typescript/`: `package.json`, `tsconfig.json`,
-`src/client.ts`, `README.md`), plus a README section. Column types are derived from the plan's
+`scaffolding` block it contributes an OpenAPI 3 contract (`sdk/openapi.yaml`) and self-contained
+typed client packages for TypeScript (`sdk/typescript/`: `package.json`, `tsconfig.json`,
+`src/client.ts`, `README.md`), Python (`sdk/python/`: `pyproject.toml`, `src/forgex_client.py`,
+`tests/test_forgex_client.py`, `README.md`) and Go (`sdk/go/`: `go.mod`, `client.go`,
+`client_test.go`, `README.md`), plus a README section. Column types are derived from the plan's
 normalized `sqlType` values, so the contract and SDK always match the scaffolded endpoints
 (`/api/<table>s`).
 

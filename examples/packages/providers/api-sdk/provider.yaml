@@ -3,10 +3,10 @@ id: org.forgex.sdk.api-client
 name: OpenAPI Contract and TypeScript SDK
 version: 1.0.0
 description: >-
-  Generates an OpenAPI 3 contract and a typed TypeScript client SDK from the resolved scaffolding
-  model for the scaffolded CRUD endpoints (/api/<table>s). Output lives under sdk/: openapi.yaml
-  plus a self-contained sdk/typescript package (package.json, tsconfig.json, src/client.ts). The
-  contract and SDK derive from the plan's normalized scaffolding block — no second source of truth.
+  Generates an OpenAPI 3 contract and typed client SDKs (TypeScript, Python and Go) from the
+  resolved scaffolding model for the scaffolded CRUD endpoints (/api/<table>s). Output lives under
+  sdk/: openapi.yaml plus self-contained sdk/typescript, sdk/python and sdk/go packages. The
+  contract and SDKs derive from the plan's normalized scaffolding block — no second source of truth.
 category: developer-productivity
 maintainers:
   - name: ForgeX Team
@@ -83,6 +83,38 @@ generation:
     - slot: sdk
       source: templates/sdk/typescript/README.md.ftl
       target: typescript/README.md
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/python/pyproject.toml.ftl
+      target: python/pyproject.toml
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/python/client.py.ftl
+      target: python/src/forgex_client.py
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/python/test_client.py.ftl
+      target: python/tests/test_forgex_client.py
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/python/README.md.ftl
+      target: python/README.md
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/go/go.mod.ftl
+      target: go/go.mod
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/go/client.go.ftl
+      target: go/client.go
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/go/client_test.go.ftl
+      target: go/client_test.go
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/go/README.md.ftl
+      target: go/README.md
       strategy: create
     - slot: documentation
       source: templates/documentation/README.snippet.md.ftl

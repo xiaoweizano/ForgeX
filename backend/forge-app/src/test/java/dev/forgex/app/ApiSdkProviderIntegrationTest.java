@@ -180,7 +180,7 @@ class ApiSdkProviderIntegrationTest {
                 .contains("TypeScript SDK")
                 .contains("listProduct()");
         assertThat(text(files.get("README.md")))
-                .contains("## API contract and TypeScript SDK")
+                .contains("## API contract and client SDKs")
                 .contains("sdk/openapi.yaml");
 
         // Deterministic: the same plan renders a byte-identical archive.
@@ -207,7 +207,7 @@ class ApiSdkProviderIntegrationTest {
 
         Map<String, byte[]> files = generator.generate(outcome.plan()).files();
         assertThat(files.keySet()).noneMatch(path -> path.startsWith("sdk/"));
-        assertThat(text(files.get("README.md"))).doesNotContain("API contract and TypeScript SDK");
+        assertThat(text(files.get("README.md"))).doesNotContain("API contract and client SDKs");
     }
 
     private JsonNode loadSpec(String fixture) throws IOException {
