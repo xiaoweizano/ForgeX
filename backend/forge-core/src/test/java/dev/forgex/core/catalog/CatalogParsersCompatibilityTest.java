@@ -34,7 +34,17 @@ class CatalogParsersCompatibilityTest {
                 .containsEntry("string", "String")
                 .containsEntry("decimal", "java.math.BigDecimal");
         assertThat(javaTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
-        // Non-Java families declare no scaffolding mapping yet (CRUD providers are Java-only).
+        // V3.2: the Node/TypeScript family declares its own language mapping for non-Java scaffolders.
+        var tsTypes = catalog.projectFamily("node-ts-service").orElseThrow().scaffoldingTypes();
+        assertThat(tsTypes).isNotNull();
+        assertThat(tsTypes.language()).isEqualTo("typescript");
+        assertThat(tsTypes.types())
+                .containsEntry("string", "string")
+                .containsEntry("long", "number")
+                .containsEntry("boolean", "boolean")
+                .containsEntry("timestamp", "string");
+        assertThat(tsTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
+        // Families without a scaffolder still declare no mapping.
         assertThat(catalog.projectFamily("kotlin-gradle-service").orElseThrow().scaffoldingTypes())
                 .isNull();
     }

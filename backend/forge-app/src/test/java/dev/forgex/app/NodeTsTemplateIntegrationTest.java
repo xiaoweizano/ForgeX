@@ -105,7 +105,7 @@ class NodeTsTemplateIntegrationTest {
                 .contains("\"name\": \"node-service\"")
                 .contains("\"@types/node\": \"22.15.3\"")
                 .contains("\"typescript\": \"5.8.3\"")
-                .contains("\"test\": \"npm run build && node --test dist/main.test.js\"");
+                .contains("\"test\": \"npm run build && node --test \\\"dist/**/*.test.js\\\"\"");
         assertThat(text(files.get("src/main.ts")))
                 .contains("export function greet(name: string | null | undefined): string");
         assertThat(text(files.get("src/main.test.ts")))

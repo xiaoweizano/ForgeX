@@ -3,6 +3,56 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 86: Node TypeScript CRUD Provider (V3.2, ADR-046)
+
+First non-Java CRUD provider: the same plan `scaffolding` block that `crud-jpa` renders now drives
+a TypeScript scaffolder, with column types supplied by the Node family's catalog mapping.
+
+### Catalog and template
+
+- `catalog/compatibility.yaml` (and the bundled copy): the `node-ts-service` family declares
+  `scaffoldingTypes` (`language: typescript`; string/date/timestamp/uuid → `string`, int/long/decimal
+  → `number`, boolean → `boolean`; SQL types mirror the Java defaults) — no more legacy fallback for
+  Node scaffolding plans. Java families unchanged (plan output still byte-identical).
+- `node-ts-service` template (`builtin-packages` and `examples` copies): `npm test` now runs
+  `node --test "dist/**/*.test.js"`, so provider-generated compiled test files execute alongside the
+  template's own suite; `NodeTsTemplateIntegrationTest` updated accordingly.
+
+### Provider package — `examples/packages/providers/crud-node`
+
+- `org.forgex.scaffold.crud-node@1.0.0`: implements `crud-scaffolding` (primary, features
+  `entity-generation`/`crud-api`), scoped via `compatibility.projectFamilies: [node-ts-service]` and
+  template `org.forgex.template.node-ts-service >=1.0.0 <2.0.0`; needs the `source` and
+  `documentation` slots only — scaffolding entries write directly per table.
+- Per table, four templates under `src/crud/`: the model interface + input type
+  (`${className}.ts`), an in-memory store keyed by the primary key (`${className}Store.ts`, numeric
+  or string id branches), a validating CRUD service (`${className}Service.ts`, required-column
+  checks) and a `node:test` suite (`${className}.test.ts`); plus a barrel `src/crud/index.ts`
+  contribution and a README documentation block.
+- `examples/projects/node-ts-service-crud.yaml` fixture added to the compatibility harness
+  (`product` with long PK + required/non-required columns, `category` with uuid PK + nullable
+  column).
+
+### Tests
+
+- `CatalogParsersCompatibilityTest`: the bundled catalog declares the TypeScript mapping on the
+  Node family.
+- `NodeCrudScaffoldingIntegrationTest`: resolves the fixture to `valid`, asserts the planned
+  `javaType`/`sqlType` columns come from the Node mapping, asserts the generated TypeScript model,
+  store, service, tests, barrel and README, determinism, and blocks the provider on a Java
+  template (`PROVIDER_COMPATIBILITY_MISMATCH`).
+- Compatibility harness: `node-ts-service-crud.yaml` generated end to end alongside every other
+  fixture.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 439 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real Node toolchain smoke**: generated `node-ts-service-crud.zip` compiled with the pinned
+  TypeScript 5.8.3 and executed with Node 22.16.0 — `npm test` exit 0, 6 tests passed (2 template +
+  4 generated CRUD tests for `product` and `category`).
+- Frontend untouched.
+
 ## Unreleased — Sprint 85: Drift Analysis and Upgrade UI (V3.2, ADR-046)
 
 Read-only project drift analysis plus the history-page UI for drift and the Sprint 84 upgrade

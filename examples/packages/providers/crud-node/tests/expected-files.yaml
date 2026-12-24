@@ -1,0 +1,11 @@
+# Author fixture: a project with product and category tables receives these CRUD modules.
+files:
+  - src/crud/Product.ts
+  - src/crud/ProductStore.ts
+  - src/crud/ProductService.ts
+  - src/crud/Product.test.ts
+  - src/crud/Category.ts
+  - src/crud/CategoryStore.ts
+  - src/crud/CategoryService.ts
+  - src/crud/Category.test.ts
+  - src/crud/index.ts

@@ -1,0 +1,57 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: node-crud-service
+  name: Node CRUD Service
+  description: TypeScript service with scaffolded CRUD modules generated from table metadata.
+  packageName: com.acme.nodecrud
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.node-ts-service
+  versionRange: 1.0.0
+build:
+  system: npm
+  toolVersion: "22.x"
+capabilities:
+  - capability: crud-scaffolding
+    selection: primary
+    provider:
+      id: org.forgex.scaffold.crud-node
+      versionRange: "1.0.0"
+parameters: {}
+scaffolding:
+  tables:
+    - name: product
+      columns:
+        - name: id
+          type: long
+          primaryKey: true
+        - name: name
+          type: string
+          nullable: false
+          length: 120
+        - name: price
+          type: decimal
+          nullable: false
+        - name: active
+          type: boolean
+          nullable: false
+        - name: created_at
+          type: timestamp
+          nullable: true
+    - name: category
+      columns:
+        - name: id
+          type: uuid
+          primaryKey: true
+        - name: title
+          type: string
+          nullable: false
+          length: 80
+        - name: description
+          type: string
+          nullable: true
+output:
+  fileName: node-crud-service
+  includeGenerationReport: true

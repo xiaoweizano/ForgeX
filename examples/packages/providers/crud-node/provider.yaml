@@ -1,0 +1,59 @@
+schemaVersion: "1"
+id: org.forgex.scaffold.crud-node
+name: Node TypeScript CRUD Scaffolding
+version: 1.0.0
+description: >-
+  Generates a TypeScript CRUD module per table from the project specification's scaffolding
+  metadata: model types, an in-memory store, a service with required-column validation and a
+  node:test suite under src/crud/, re-exported from src/crud/index.ts. Tables are declared in the
+  spec under scaffolding.tables; the Node/TypeScript family's scaffoldingTypes mapping supplies
+  the column types.
+category: developer-productivity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/crud-node
+license: Apache-2.0
+capabilities:
+  - id: crud-scaffolding
+    level: implementation
+    selection: primary
+    features:
+      - entity-generation
+      - crud-api
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: npm
+      versions:
+        - "22.x"
+  templates:
+    - id: org.forgex.template.node-ts-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - node-ts-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/index.ts.ftl
+      target: crud/index.ts
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+  scaffolding:
+    - source: templates/scaffold/Entity.ts.ftl
+      target: src/crud/${className}.ts
+    - source: templates/scaffold/EntityStore.ts.ftl
+      target: src/crud/${className}Store.ts
+    - source: templates/scaffold/EntityService.ts.ftl
+      target: src/crud/${className}Service.ts
+    - source: templates/scaffold/Entity.test.ts.ftl
+      target: src/crud/${className}.test.ts
+minimumForgeXVersion: ">=2.6.0 <3.0.0"

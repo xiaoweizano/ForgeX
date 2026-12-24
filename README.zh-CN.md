@@ -102,6 +102,9 @@ Spring Initializr。
 | Sprint 79–80 — AI 助手（V3.1） | **已实现。** `ai.endpoint.<id>` 设置 + OpenAI 兼容适配器（RegistryClient 纪律、严格建议 schema）、建议桥（dry-run 解析器校验）、`POST /api/v1/assistant/propose`、向导 AI 面板（出站披露/裁决/逐项采纳）与设置页 AI 端点面板；审计只记 prompt 哈希。 |
 | Sprint 81 — 计划解释（V3.1） | **已实现。** `POST /api/v1/assistant/explain`（spec 服务端重解析、仅派生摘要送模型、散文仅展示、审计只记 planHash）与向导 **Explain plan** 按钮（标注非确定性建议）。 |
 | Sprint 82–83 — V3.2 评审 + 家族脚手架类型映射（V3.2） | **已实现。** `specs/V3_2_DISCOVERY.md` + ADR-046；逻辑类型→语言类型的脚手架映射离开 Resolver 代码，改由目录中按项目家族声明（`scaffoldingTypes`，SQL 模板支持 `{length}`），golden 测试证明 Java 输出字节级不变，旧目录无声明时回退内置默认。 |
+| Sprint 84 — 升级助手后端（V3.2） | **已实现。** `UpgradeDiff` 按旧生成报告校验和与目录实际内容分类每个变更文件（`NEW`/`UNCHANGED_SINCE_GENERATION`/`USER_MODIFIED`/`UP_TO_DATE`/`REMOVED_FROM_PLAN`）；`POST /api/v1/generations/{id}/upgrade` 预览先行，`confirmed=true` 时本地修改文件必须显式 replace/keep/merge-later，新建不可变任务作备份，覆盖前备份到 `.forgex-backup/`，计划移除文件永不删除。 |
+| Sprint 85 — 漂移分析与升级 UI（V3.2） | **已实现。** 只读 `POST /api/v1/generations/{id}/drift` 按报告校验和报告 `MODIFIED`/`DELETED`/`ADDED` 文件（忽略构建/VCS/缓存/备份目录与报告文件，不跟随符号链接）；历史页新增 Upgrade project 面板（预览、逐文件决策、确认）与 Drift analysis 面板。 |
+| Sprint 86 — Node TypeScript CRUD Provider（V3.2） | **已实现。** Node 家族在目录声明 `scaffoldingTypes`（TypeScript/SQL 映射）；`crud-node` provider 包消费同一份计划 `scaffolding` 块，按表在 `src/crud/` 生成 TypeScript 模型、内存仓库、校验服务与 `node:test` 测试，并提供 barrel 模块与 README 段落；限定 `node-ts-service` 家族，模板 `npm test` 改为运行全部编译后测试；已用真实 `npm test` 验证生成项目（6 个测试，退出码 0）。 |
 | 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0、v2.2.0、v2.3.0、v2.4.0、v2.5.0 与 v2.6.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态 + V3.0 多语言地基、家族治理、Java/Kotlin/Node/Python/Go 生成 + V3.1 AI 辅助设计，catalog 2026.12.3）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

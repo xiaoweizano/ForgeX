@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test dist/main.test.js",
+    "test": "npm run build && node --test \"dist/**/*.test.js\"",
     "start": "node dist/main.js"
   },
   "devDependencies": {
