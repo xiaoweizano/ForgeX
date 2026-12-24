@@ -3,6 +3,38 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 101: Wizard Scaffolding Table Editor
+
+Closes the wizard-side gap left since CRUD scaffolding (Sprint 32): table metadata can now be
+declared in the project wizard instead of only through API/CLI specs.
+
+### Frontend
+
+- `wizard-spec.ts`: draft state gains `scaffolding` tables/columns (logical types `string`, `int`,
+  `long`, `decimal`, `boolean`, `date`, `timestamp`, `uuid`); `buildSpec` serializes
+  `spec.scaffolding.tables` only when tables are declared (column length emitted only when set);
+  `scaffoldingHints` mirrors the spec schema as advisory validation (snake_case table names,
+  duplicate tables/columns, exactly one primary key, string length 1–4000); `scaffoldingFromSpec`
+  round-trips saved profiles.
+- `ScaffoldingEditor.vue` (new): table/column editor with add/remove, name/type/nullable/primary
+  key (radio per table)/length (string only, cleared when the type changes), and inline advisory
+  hints; mounted on the Configuration step of the wizard.
+- `ProjectWizardView.vue`: loads scaffold tables from profiles and blocks Continue on the
+  configuration step while scaffolding hints remain (the backend resolver stays authoritative).
+
+### Tests
+
+- `wizard-spec.spec.ts`: spec serialization with and without tables, advisory hints, profile
+  round-trip.
+- `ScaffoldingEditor.spec.ts`: add/edit/remove tables and columns, primary-key switching, string
+  length handling and hint visibility.
+
+### Verification (2026-12-24)
+
+- **Frontend**: vitest 193 tests passed (38 files), `vue-tsc --noEmit`, ESLint and `vite build`
+  clean; changed files Prettier-formatted.
+- Backend unchanged (last green run: `./mvnw clean verify`, 486 tests at 2.10.0).
+
 ## 2.10.0 — 2026-12-24
 
 Observability follow-up release: the `distributed-tracing` capability is active and opt-in

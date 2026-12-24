@@ -5,6 +5,8 @@ import {
   derivePackageName,
   emptyDraft,
   INFRASTRUCTURE_DOMAINS,
+  scaffoldingFromSpec,
+  scaffoldingHints,
   schemaFields,
   validateStep,
   WIZARD_STEPS,
@@ -164,5 +166,85 @@ describe('schemaFields', () => {
 describe('INFRASTRUCTURE_DOMAINS', () => {
   it('covers database, cache and deployment', () => {
     expect([...INFRASTRUCTURE_DOMAINS].sort()).toEqual(['cache', 'database', 'deployment'])
+  })
+})
+
+describe('scaffolding', () => {
+  const table = {
+    name: 'product',
+    columns: [
+      { name: 'id', type: 'long' as const, nullable: false, primaryKey: true, length: null },
+      {
+        name: 'name',
+        type: 'string' as const,
+        nullable: false,
+        primaryKey: false,
+        length: 120,
+      },
+      {
+        name: 'created_at',
+        type: 'timestamp' as const,
+        nullable: true,
+        primaryKey: false,
+        length: null,
+      },
+    ],
+  }
+
+  it('includes scaffolding tables in the built spec only when declared', () => {
+    const plain = buildSpec(validDraft()) as Record<string, unknown>
+    expect(plain.scaffolding).toBeUndefined()
+
+    const draft = validDraft()
+    draft.scaffolding = [table]
+    const spec = buildSpec(draft) as Record<string, unknown>
+    expect(spec.scaffolding).toEqual({
+      tables: [
+        {
+          name: 'product',
+          columns: [
+            { name: 'id', type: 'long', nullable: false, primaryKey: true },
+            { name: 'name', type: 'string', nullable: false, primaryKey: false, length: 120 },
+            {
+              name: 'created_at',
+              type: 'timestamp',
+              nullable: true,
+              primaryKey: false,
+            },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('reports advisory hints for invalid table and column metadata', () => {
+    expect(scaffoldingHints([table])).toEqual([])
+    expect(validateStep('configuration', { ...validDraft(), scaffolding: [table] })).toEqual([])
+
+    const broken = {
+      name: 'Bad Name',
+      columns: [
+        { name: 'id', type: 'long' as const, nullable: false, primaryKey: false, length: null },
+        { name: 'id', type: 'string' as const, nullable: false, primaryKey: false, length: 0 },
+      ],
+    }
+    const hints = scaffoldingHints([broken, { name: 'empty', columns: [] }])
+    expect(hints).toEqual(
+      expect.arrayContaining([
+        'Table "Bad Name": name must be snake_case starting with a lowercase letter.',
+        'Table "Bad Name" must have exactly one primary key column.',
+        'Table "Bad Name": column "id" is declared more than once.',
+        'Table "Bad Name", id: length must be between 1 and 4000.',
+        'Table "empty" needs at least one column.',
+      ]),
+    )
+    expect(
+      validateStep('configuration', { ...validDraft(), scaffolding: [broken] }).length,
+    ).toBeGreaterThan(0)
+  })
+
+  it('round-trips scaffold tables out of a saved spec', () => {
+    expect(scaffoldingFromSpec({})).toEqual([])
+    expect(scaffoldingFromSpec({ scaffolding: { tables: [table] } })).toEqual([table])
   })
 })

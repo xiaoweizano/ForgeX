@@ -8,6 +8,33 @@ import type { JsonSchemaLike, JsonSchemaProperty } from '@/api/catalog-types'
 
 export type CapabilitySelectionKind = 'primary' | 'supporting'
 
+export type ScaffoldColumnType =
+  'string' | 'int' | 'long' | 'decimal' | 'boolean' | 'date' | 'timestamp' | 'uuid'
+
+export const SCAFFOLD_COLUMN_TYPES: ScaffoldColumnType[] = [
+  'string',
+  'int',
+  'long',
+  'decimal',
+  'boolean',
+  'date',
+  'timestamp',
+  'uuid',
+]
+
+export interface ScaffoldColumnDraft {
+  name: string
+  type: ScaffoldColumnType
+  nullable: boolean
+  primaryKey: boolean
+  length: number | null
+}
+
+export interface ScaffoldTableDraft {
+  name: string
+  columns: ScaffoldColumnDraft[]
+}
+
 export interface CapabilityChoice {
   capability: string
   selection: CapabilitySelectionKind
@@ -30,6 +57,8 @@ export interface WizardDraft {
   toolVersion: string
   capabilities: CapabilityChoice[]
   parameters: Record<string, string | number | boolean>
+  /** Optional CRUD scaffolding table metadata (wizard table editor, spec.scaffolding). */
+  scaffolding: ScaffoldTableDraft[]
 }
 
 /** The ten frozen wizard steps grouped into four visible phases (UI_WIREFRAMES.md §3). */
@@ -82,6 +111,7 @@ export function emptyDraft(): WizardDraft {
     toolVersion: '3.9.x',
     capabilities: [],
     parameters: {},
+    scaffolding: [],
   }
 }
 
@@ -122,6 +152,8 @@ export function validateStep(step: WizardStepId, draft: WizardDraft): string[] {
       return metadataHints(draft)
     case 'runtime':
       return draft.toolVersion.trim() ? [] : ['A Maven tool version is required.']
+    case 'configuration':
+      return scaffoldingHints(draft.scaffolding)
     default:
       return []
   }
@@ -201,7 +233,87 @@ export function buildSpec(draft: WizardDraft): Record<string, unknown> | null {
   if (Object.keys(draft.parameters).length > 0) {
     spec.parameters = draft.parameters
   }
+  if (draft.scaffolding.length > 0) {
+    spec.scaffolding = {
+      tables: draft.scaffolding.map((table) => ({
+        name: table.name.trim(),
+        columns: table.columns.map((column) => {
+          const entry: Record<string, unknown> = {
+            name: column.name.trim(),
+            type: column.type,
+            nullable: column.nullable,
+            primaryKey: column.primaryKey,
+          }
+          if (column.length !== null) {
+            entry.length = column.length
+          }
+          return entry
+        }),
+      })),
+    }
+  }
   return spec
+}
+
+/** Advisory scaffolding hints mirroring the spec schema; the backend resolver stays authoritative. */
+export function scaffoldingHints(tables: ScaffoldTableDraft[]): string[] {
+  const hints: string[] = []
+  const seenTables = new Set<string>()
+  tables.forEach((table, tableIndex) => {
+    const tableName = table.name.trim()
+    const tableLabel = tableName || `Table ${tableIndex + 1}`
+    if (!/^[a-z][a-z0-9_]{0,62}$/.test(tableName)) {
+      hints.push(`Table "${tableLabel}": name must be snake_case starting with a lowercase letter.`)
+    }
+    if (tableName && seenTables.has(tableName)) {
+      hints.push(`Table "${tableName}" is declared more than once.`)
+    }
+    seenTables.add(tableName)
+    if (table.columns.length === 0) {
+      hints.push(`Table "${tableLabel}" needs at least one column.`)
+    }
+    const primaryKeys = table.columns.filter((column) => column.primaryKey).length
+    if (table.columns.length > 0 && primaryKeys !== 1) {
+      hints.push(`Table "${tableLabel}" must have exactly one primary key column.`)
+    }
+    const seenColumns = new Set<string>()
+    table.columns.forEach((column, columnIndex) => {
+      const columnName = column.name.trim()
+      const columnLabel = columnName || `column ${columnIndex + 1}`
+      if (!/^[a-z][a-zA-Z0-9_]{0,62}$/.test(columnName)) {
+        hints.push(
+          `Table "${tableLabel}", ${columnLabel}: name must start lowercase and use letters, digits or underscores.`,
+        )
+      }
+      if (columnName && seenColumns.has(columnName)) {
+        hints.push(`Table "${tableLabel}": column "${columnName}" is declared more than once.`)
+      }
+      seenColumns.add(columnName)
+      if (
+        column.length !== null &&
+        (!Number.isInteger(column.length) || column.length < 1 || column.length > 4000)
+      ) {
+        hints.push(`Table "${tableLabel}", ${columnLabel}: length must be between 1 and 4000.`)
+      }
+    })
+  })
+  return hints
+}
+
+/** Reads scaffold tables from a saved ProjectSpec (profile round-trip). */
+export function scaffoldingFromSpec(spec: Record<string, unknown>): ScaffoldTableDraft[] {
+  const scaffolding = spec['scaffolding'] as Record<string, unknown> | undefined
+  const tables = (scaffolding?.['tables'] as Array<Record<string, unknown>>) ?? []
+  return tables.map((table) => ({
+    name: (table['name'] as string) ?? '',
+    columns: ((table['columns'] as Array<Record<string, unknown>>) ?? []).map((column) => ({
+      name: (column['name'] as string) ?? '',
+      type: ((column['type'] as ScaffoldColumnType) ?? 'string') as ScaffoldColumnType,
+      nullable: Boolean(column['nullable']),
+      primaryKey: Boolean(column['primaryKey']),
+      length: typeof column['length'] === 'number' ? column['length'] : null,
+    })),
+  }))
 }
 
 function sortConfiguration(configuration: Record<string, string | number | boolean>) {

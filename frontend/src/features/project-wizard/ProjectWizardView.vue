@@ -9,6 +9,7 @@ import ResolverReport from './ResolverReport.vue'
 import CapabilityPicker from './CapabilityPicker.vue'
 import ProviderPicker from './ProviderPicker.vue'
 import ConfigForm from './ConfigForm.vue'
+import ScaffoldingEditor from './ScaffoldingEditor.vue'
 import {
   WIZARD_STEPS,
   applySchemaDefaults,
@@ -16,6 +17,7 @@ import {
   derivePackageName,
   emptyDraft,
   INFRASTRUCTURE_DOMAINS,
+  scaffoldingFromSpec,
   validateStep,
   type CapabilityChoice,
   type CapabilityOption,
@@ -211,7 +213,10 @@ async function explainPlan(): Promise<void> {
   try {
     const result = await explainAiDesign(spec)
     explanation.value = result.explanation
-    explanationMeta.value = { model: result.metadata.model, promptVersion: result.metadata.promptVersion }
+    explanationMeta.value = {
+      model: result.metadata.model,
+      promptVersion: result.metadata.promptVersion,
+    }
   } catch (cause) {
     const apiError = cause as { code?: string; message?: string }
     explanationError.value = [apiError.code, apiError.message].filter(Boolean).join(': ')
@@ -549,6 +554,7 @@ function applyProfile(summary: ProfileSummary, spec: Record<string, unknown>): v
   nextDraft.buildSystem = 'maven'
   nextDraft.toolVersion = ((build?.['toolVersion'] as string) ?? '3.9.x').trim() || '3.9.x'
   nextDraft.parameters = { ...parameters }
+  nextDraft.scaffolding = scaffoldingFromSpec(spec)
   nextDraft.capabilities = specCapabilities.map((entry) => {
     const provider = entry['provider'] as Record<string, unknown> | undefined
     const configuration =
@@ -1055,6 +1061,7 @@ watch(
               </label>
             </div>
           </section>
+          <ScaffoldingEditor v-model="draft.scaffolding" />
         </div>
 
         <!-- Step 8: review -->
@@ -1084,11 +1091,7 @@ watch(
               <el-button plain size="small" class="recheck" @click="resolveDraft"
                 >Re-check</el-button
               >
-              <el-button
-                plain
-                size="small"
-                :loading="explaining"
-                @click="explainPlan"
+              <el-button plain size="small" :loading="explaining" @click="explainPlan"
                 >Explain plan</el-button
               >
             </div>
@@ -1098,8 +1101,8 @@ watch(
             <p v-if="explanation" class="ai-explanation" role="status">
               {{ explanation }}
               <span class="fx-mono ai-explain-meta">
-                — {{ explanationMeta?.model }} · prompt v{{ explanationMeta?.promptVersion }} · non-deterministic
-                advice, display-only
+                — {{ explanationMeta?.model }} · prompt v{{ explanationMeta?.promptVersion }} ·
+                non-deterministic advice, display-only
               </span>
             </p>
             <ResolverReport
