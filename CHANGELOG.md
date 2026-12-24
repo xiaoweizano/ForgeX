@@ -3,7 +3,26 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 100: Distributed Tracing Providers (V3.4, ADR-048)
+## 2.10.0 — 2026-12-24
+
+Observability follow-up release: the `distributed-tracing` capability is active and opt-in
+`tracing-node` (Node service + event blueprint), `tracing-python` and `tracing-go` providers
+contribute W3C `traceparent` propagation, a parent-linking `Tracer` and an OTLP/HTTP JSON
+exporter (`/v1/traces`) with generated test suites — verified by real `npm test` and `pytest`
+smokes (5 tests each) and `gofmt` checks for Go. Catalog stays 2026.12.3 (capability status
+change only). Details in Sprint 100 below.
+
+### Release verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: 486 tests green** (0 failures, 0 errors, 2 skipped; spotless
+  applied and checked).
+- **Frontend**: vitest 187 tests, `vue-tsc --noEmit`, ESLint and `vite build` clean (unchanged
+  since Sprint 99).
+- **Toolchain smokes**: generated Node tracing project `npm test` 5 passed; generated Python
+  tracing project `pytest` 5 passed; generated Go tracing files `gofmt -l` clean and `gofmt -e`
+  parse clean (`go test` remains blocked by the local Go distribution issue).
+
+## Sprint 100: Distributed Tracing Providers (V3.4, ADR-048)
 
 The adoption-driven observability item from the V3.4 review: `distributed-tracing` is active and
 three opt-in providers contribute trace-context propagation plus an OTLP/HTTP JSON exporter.
