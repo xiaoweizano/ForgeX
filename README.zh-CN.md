@@ -115,6 +115,7 @@ Spring Initializr。
 | Sprint 94 — 模板迁移配方（V3.3） | **已实现。** 模板清单支持声明式建议性 `migrations` 配方（版本范围→范围、说明、重命名/移除文件、新增参数），导入时校验范围（`MIGRATION_RANGE_INVALID`）；regenerate 与 upgrade 预览返回适用的配方，历史页升级面板将其展示为建议性提示——永不自动执行。 |
 | Sprint 95 — 发布演练（V3.3） | **已实现。** 自动化的 SQLite 回滚演练测试（V010 → 备份 → V011 → 恢复 → 重新迁移，数据保留）、`scripts/ops-drills.sh` 运行手册（SQLite 备份/恢复、面向 compose 服务的 PostgreSQL pg_dump/pg_restore、Docker 干净安装并等待健康检查）、`DEPLOYMENT_OPERATIONS.md` §5.1 与 `RELEASE_PLAN.md` 状态刷新——Docker/PostgreSQL 演练需在主机执行前保持未勾选。 |
 | Sprint 96 — V3.4 架构评审（V3.4） | **已实现（文档）。** `specs/V3_4_DISCOVERY.md` + ADR-048：Go 家族 `scaffoldingTypes` 与 `crud-go` provider、从同一计划模型派生的 Python/Go SDK 客户端、静态 TypeScript 浏览器应用家族（`web-typescript-app`），以及工具链诚实门槛（Go 家族保持 `declared`，经 `gofmt` 校验）；提出 Sprint 97–99 切片。 |
+| Sprint 97 — Go CRUD Provider（V3.4） | **已实现。** Go 家族在目录声明 `scaffoldingTypes`；`crud-go` provider 消费同一份计划 `scaffolding` 块，按表在 `cmd/service/crud/` 生成类型化 struct、确定性内存仓库、校验服务与 `go test` 套件并追加 README 段落；生成 Go 代码通过 `gofmt -l` 与 `gofmt -e` 校验；本地 `go test` 仍不可运行（Go 家族保持 `declared`）。 |
 | 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0、v2.2.0、v2.3.0、v2.4.0、v2.5.0、v2.6.0、v2.7.0 与 v2.8.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态 + V3.0 多语言地基、家族治理、Java/Kotlin/Node/Python/Go 生成 + V3.1 AI 辅助设计 + V3.2 升级助手、漂移分析、Node/Python CRUD、CI 与 SDK provider、事件驱动蓝图 + V3.3 root-files 插槽、Docker 部署与可观测 provider、模板迁移配方、发布演练，catalog 2026.12.3）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：

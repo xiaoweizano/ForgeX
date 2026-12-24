@@ -1,0 +1,6 @@
+# Author fixture: a project with product and category tables receives these CRUD modules.
+files:
+  - cmd/service/crud/product.go
+  - cmd/service/crud/product_test.go
+  - cmd/service/crud/category.go
+  - cmd/service/crud/category_test.go

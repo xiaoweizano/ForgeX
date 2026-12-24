@@ -3,6 +3,50 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 97: Go CRUD Provider (V3.4, ADR-048)
+
+The fourth scaffolding provider: the Go family declares its own scaffolding type mapping and
+`crud-go` renders the same plan `scaffolding` block as a struct, in-memory repository, validating
+service and go test suite per table.
+
+### Catalog
+
+- `catalog/compatibility.yaml` (and the bundled copy): `go-http-service` family declares
+  `scaffoldingTypes` (`language: go`; string/date/timestamp/uuid → `string`, int/long → `int`,
+  decimal → `float64`, boolean → `bool`; generic SQL types). The Go family remains `declared`.
+- Java, Node and Python plans are unchanged.
+
+### Provider package — `examples/packages/providers/crud-go`
+
+- `org.forgex.scaffold.crud-go@1.0.0`: implements `crud-scaffolding` (primary, features
+  `entity-generation`/`crud-api`), scoped via `compatibility.projectFamilies: [go-http-service]`
+  and template `org.forgex.template.go-http-service`; needs only the `documentation` slot.
+- Per table: `cmd/service/crud/${tableName}.go` holding the typed struct (gofmt-aligned fields
+  and JSON tags), `${className}Repository` (in-memory map with deterministic sorted `List` and
+  numeric/string primary-key branches) and `${className}Service` (required-string validation,
+  errors on missing records); `cmd/service/crud/${tableName}_test.go` with a CRUD test and a
+  required-field rejection test; plus a README documentation block.
+- `examples/projects/go-http-service-crud.yaml` fixture added to the compatibility harness.
+
+### Tests
+
+- `CatalogParsersCompatibilityTest`: the bundled catalog declares the Go mapping on the Go family.
+- `GoCrudProviderIntegrationTest`: resolves the fixture, asserts the planned `javaType`/`sqlType`
+  columns come from the Go mapping, asserts the generated struct/repository/service/tests/README
+  (whitespace-normalized), determinism, and blocks the provider on a Java template
+  (`PROVIDER_COMPATIBILITY_MISMATCH`).
+- Compatibility harness: `go-http-service-crud.yaml` generated end to end.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 475 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Go output verification**: generated `cmd/service/crud/*.go` files parse cleanly with
+  `gofmt -e` and are `gofmt -l` clean (no formatting diff); `go test` still cannot run in this
+  environment because the local Go toolchain cannot compile its own standard library (same
+  pre-existing issue as Sprint 77/93) — the Go family stays `declared`.
+- Frontend untouched.
+
 ## Unreleased — Sprint 96: V3.4 Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.

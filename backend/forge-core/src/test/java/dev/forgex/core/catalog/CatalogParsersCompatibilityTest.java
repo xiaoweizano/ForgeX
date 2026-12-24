@@ -55,6 +55,16 @@ class CatalogParsersCompatibilityTest {
                 .containsEntry("decimal", "float")
                 .containsEntry("boolean", "bool");
         assertThat(pyTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
+        // V3.4: the Go family declares its own mapping for the Go CRUD scaffolder.
+        var goTypes = catalog.projectFamily("go-http-service").orElseThrow().scaffoldingTypes();
+        assertThat(goTypes).isNotNull();
+        assertThat(goTypes.language()).isEqualTo("go");
+        assertThat(goTypes.types())
+                .containsEntry("string", "string")
+                .containsEntry("long", "int")
+                .containsEntry("decimal", "float64")
+                .containsEntry("boolean", "bool");
+        assertThat(goTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
         // Families without a scaffolder still declare no mapping.
         assertThat(catalog.projectFamily("kotlin-gradle-service").orElseThrow().scaffoldingTypes())
                 .isNull();

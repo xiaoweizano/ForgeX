@@ -1,0 +1,57 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: go-crud-service
+  name: Go CRUD Service
+  description: Go HTTP service with scaffolded CRUD modules generated from table metadata.
+  packageName: com.acme.gocrud
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.go-http-service
+  versionRange: 1.0.0
+build:
+  system: go
+  toolVersion: "1.22.x"
+capabilities:
+  - capability: crud-scaffolding
+    selection: primary
+    provider:
+      id: org.forgex.scaffold.crud-go
+      versionRange: "1.0.0"
+parameters: {}
+scaffolding:
+  tables:
+    - name: product
+      columns:
+        - name: id
+          type: long
+          primaryKey: true
+        - name: name
+          type: string
+          nullable: false
+          length: 120
+        - name: price
+          type: decimal
+          nullable: false
+        - name: active
+          type: boolean
+          nullable: false
+        - name: created_at
+          type: timestamp
+          nullable: true
+    - name: category
+      columns:
+        - name: id
+          type: uuid
+          primaryKey: true
+        - name: title
+          type: string
+          nullable: false
+          length: 80
+        - name: description
+          type: string
+          nullable: true
+output:
+  fileName: go-crud-service
+  includeGenerationReport: true

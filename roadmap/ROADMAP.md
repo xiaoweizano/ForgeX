@@ -265,8 +265,9 @@ family in this phase.
 
 ## V3.4 — Polyglot depth and browser-side generation
 
-**Status:** discovery & architecture review accepted (`specs/V3_4_DISCOVERY.md`, ADR-048); first
-implementation sprint adds Go scaffolding (`scaffoldingTypes` + `crud-go`).
+**Status:** discovery & architecture review accepted (`specs/V3_4_DISCOVERY.md`, ADR-048);
+implemented: Go `scaffoldingTypes` and the `crud-go` provider (Sprint 97); next: Python and Go SDK
+clients (Sprint 98) and the `web-typescript-app` family (Sprint 99).
 
 Goals: complete the CRUD matrix for the Go family; extend generated client SDKs to Python and Go
 from the same resolved scaffolding model; add a static TypeScript browser application project

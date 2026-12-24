@@ -889,6 +889,26 @@ projectFamilies:
     buildVerification:
       tool: go
       args: ["test", "./..."]
+    scaffoldingTypes:
+      language: go
+      types:
+        string: string
+        int: int
+        long: int
+        decimal: float64
+        boolean: bool
+        date: string
+        timestamp: string
+        uuid: string
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     status: declared
     notes: Go pilot family (V3.0, ADR-044). Go standard-library HTTP service, zero external modules; go downloads stay outside build verification until a sandboxed worker exists.
