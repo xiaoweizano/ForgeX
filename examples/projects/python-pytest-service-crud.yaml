@@ -1,0 +1,57 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: python-crud-service
+  name: Python CRUD Service
+  description: Python service with scaffolded CRUD modules generated from table metadata.
+  packageName: com.acme.pythoncrud
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.python-pytest-service
+  versionRange: 1.0.0
+build:
+  system: pip
+  toolVersion: "3.12.x"
+capabilities:
+  - capability: crud-scaffolding
+    selection: primary
+    provider:
+      id: org.forgex.scaffold.crud-python
+      versionRange: "1.0.0"
+parameters: {}
+scaffolding:
+  tables:
+    - name: product
+      columns:
+        - name: id
+          type: long
+          primaryKey: true
+        - name: name
+          type: string
+          nullable: false
+          length: 120
+        - name: price
+          type: decimal
+          nullable: false
+        - name: active
+          type: boolean
+          nullable: false
+        - name: created_at
+          type: timestamp
+          nullable: true
+    - name: category
+      columns:
+        - name: id
+          type: uuid
+          primaryKey: true
+        - name: title
+          type: string
+          nullable: false
+          length: 80
+        - name: description
+          type: string
+          nullable: true
+output:
+  fileName: python-crud-service
+  includeGenerationReport: true

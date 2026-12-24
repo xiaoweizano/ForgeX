@@ -44,6 +44,17 @@ class CatalogParsersCompatibilityTest {
                 .containsEntry("boolean", "boolean")
                 .containsEntry("timestamp", "string");
         assertThat(tsTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
+        // V3.2: the Python family declares its own mapping for the Python CRUD scaffolder.
+        var pyTypes =
+                catalog.projectFamily("python-pytest-service").orElseThrow().scaffoldingTypes();
+        assertThat(pyTypes).isNotNull();
+        assertThat(pyTypes.language()).isEqualTo("python");
+        assertThat(pyTypes.types())
+                .containsEntry("string", "str")
+                .containsEntry("long", "int")
+                .containsEntry("decimal", "float")
+                .containsEntry("boolean", "bool");
+        assertThat(pyTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
         // Families without a scaffolder still declare no mapping.
         assertThat(catalog.projectFamily("kotlin-gradle-service").orElseThrow().scaffoldingTypes())
                 .isNull();

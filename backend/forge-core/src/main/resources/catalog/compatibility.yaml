@@ -856,6 +856,26 @@ projectFamilies:
     buildVerification:
       tool: python
       args: ["-m", "pytest"]
+    scaffoldingTypes:
+      language: python
+      types:
+        string: str
+        int: int
+        long: int
+        decimal: float
+        boolean: bool
+        date: str
+        timestamp: str
+        uuid: str
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     status: verified
     verifiedAt: 2026-12-22T00:00:00Z

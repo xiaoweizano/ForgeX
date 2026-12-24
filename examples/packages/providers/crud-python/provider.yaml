@@ -1,0 +1,54 @@
+schemaVersion: "1"
+id: org.forgex.scaffold.crud-python
+name: Python CRUD Scaffolding
+version: 1.0.0
+description: >-
+  Generates a Python CRUD module per table from the project specification's scaffolding metadata:
+  a dataclass model, an in-memory repository, a validating service and a pytest suite under
+  src/crud/ and tests/crud/, re-exported from src/crud/__init__.py. Tables are declared in the spec
+  under scaffolding.tables; the Python family's scaffoldingTypes mapping supplies the column types.
+category: developer-productivity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/crud-python
+license: Apache-2.0
+capabilities:
+  - id: crud-scaffolding
+    level: implementation
+    selection: primary
+    features:
+      - entity-generation
+      - crud-api
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: pip
+      versions:
+        - "3.12.x"
+  templates:
+    - id: org.forgex.template.python-pytest-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - python-pytest-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/__init__.py.ftl
+      target: crud/__init__.py
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+  scaffolding:
+    - source: templates/scaffold/Entity.py.ftl
+      target: src/crud/${tableName}.py
+    - source: templates/scaffold/Entity.test.py.ftl
+      target: tests/crud/test_${tableName}.py
+minimumForgeXVersion: ">=2.6.0 <3.0.0"

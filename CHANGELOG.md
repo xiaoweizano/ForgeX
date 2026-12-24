@@ -3,6 +3,52 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 90: Python CRUD Provider (V3.2, ADR-046)
+
+The second non-Java CRUD provider: the Python family declares its own scaffolding type mapping and
+`crud-python` renders the same plan `scaffolding` block as a dataclass model, in-memory repository,
+validating service and pytest suite.
+
+### Catalog
+
+- `catalog/compatibility.yaml` (and the bundled copy): the `python-pytest-service` family declares
+  `scaffoldingTypes` (`language: python`; string/date/timestamp/uuid → `str`, int/long → `int`,
+  decimal → `float`, boolean → `bool`; SQL types mirror the Java defaults). Java and Node plans are
+  unchanged.
+
+### Provider package — `examples/packages/providers/crud-python`
+
+- `org.forgex.scaffold.crud-python@1.0.0`: implements `crud-scaffolding` (primary, features
+  `entity-generation`/`crud-api`), scoped via `compatibility.projectFamilies:
+  [python-pytest-service]` and template `org.forgex.template.python-pytest-service >=1.0.0 <2.0.0`;
+  needs the `source` and `documentation` slots only.
+- Per table: `src/crud/${tableName}.py` holding the dataclass `${className}` (non-nullable fields
+  first, nullable fields defaulting to `None`), `${className}Repository` (in-memory map keyed by the
+  primary key with numeric or string id branches) and `${className}Service` (required-column
+  validation, KeyError on missing records); `tests/crud/test_${tableName}.py` with a CRUD pytest and
+  a required-column rejection test; a barrel `src/crud/__init__.py` contribution and a README
+  documentation block.
+- `examples/projects/python-pytest-service-crud.yaml` fixture added to the compatibility harness.
+
+### Tests
+
+- `CatalogParsersCompatibilityTest`: the bundled catalog declares the Python mapping on the Python
+  family.
+- `PythonCrudProviderIntegrationTest`: resolves the fixture to `valid`, asserts the planned
+  `javaType`/`sqlType` columns come from the Python mapping, asserts the generated model, repository,
+  service, pytest suites, barrel and README, determinism, and blocks the provider on a Java template
+  (`PROVIDER_COMPATIBILITY_MISMATCH`).
+- Compatibility harness: `python-pytest-service-crud.yaml` generated end to end.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 454 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real Python toolchain smoke**: generated `python-pytest-service-crud.zip` executed with Python
+  3.12.13 + pytest 8.3.4 — `python -m pytest` exit 0, 6 tests passed (2 template + 4 generated CRUD
+  tests for `product` and `category`).
+- Frontend untouched.
+
 ## Unreleased — Sprint 89: Event-Driven Blueprint Family (V3.2, ADR-046)
 
 The final V3.2 slice: an event-driven/microservice blueprint arrives as a new project family — a

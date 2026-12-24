@@ -1,0 +1,7 @@
+# Author fixture: a project with product and category tables receives these CRUD modules.
+files:
+  - src/crud/product.py
+  - src/crud/category.py
+  - src/crud/__init__.py
+  - tests/crud/test_product.py
+  - tests/crud/test_category.py
