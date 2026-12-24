@@ -239,6 +239,26 @@ Potential features:
 - Project architecture drift analysis.
 - Optional CI pipeline integration.
 
+## V3.3 — Operations bundles, template migrations and release drills
+
+**Status:** discovery & architecture review accepted (`specs/V3_3_DISCOVERY.md`, ADR-047); first
+implementation sprint adds the project-root file slot kind and the opt-in Docker deployment
+provider.
+
+Goals: make generated projects deployable and observable through opt-in, family-scoped providers;
+make template evolution previewable through declarative migration recipes; close the remaining
+release-plan drills with automated evidence or honest host runbooks.
+
+Potential features:
+- Deployment bundle provider (`Dockerfile`, `.dockerignore`, compose healthcheck) for non-Java
+  families.
+- Observability bundle (health/metrics surface) with the `metrics` capability activated.
+- Declarative template migration recipes surfaced in upgrade previews.
+- Automated SQLite migration rollback drill; PostgreSQL and Docker clean-install runbooks.
+
+Non-goals: no bundle runtime concept (curation only), no package code execution, no new language
+family in this phase.
+
 ## Long-term product direction
 
 ForgeX can evolve from a Java project builder into a governed project engineering platform. The stable foundation remains:

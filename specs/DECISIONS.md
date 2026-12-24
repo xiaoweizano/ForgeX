@@ -510,6 +510,25 @@ document: `specs/V3_2_DISCOVERY.md`)
   curation plus AI suggestions; CI pipeline files are opt-in template output. Drift analysis is
   a read-only checksum comparison — no write path.
 
+## ADR-047: Operations bundles, template migrations and release drills (V3.3)
+**Status:** Accepted — architecture direction; implementation follows in Sprints 92+ (review
+document: `specs/V3_3_DISCOVERY.md`)  
+- **Deployment and observability output are ordinary opt-in providers.** A single additive slot
+  kind (`root-files`, project-relative targets validated by the existing path guard) lets providers
+  contribute root-level deployment files such as `Dockerfile` and `docker-compose.yml`; products
+  and observability surfaces are rendered from the plan's resolved `build` block, are family- and
+  template-scoped, and never contact Docker daemons or the network.
+- **Bundles are curation, not a runtime concept.** A bundle is a saved golden path/stack over
+  ordinary capability/provider selections (plus curated packages and AI suggestions); the resolver
+  stays authoritative and no plan or API type becomes a bundle.
+- **Template migrations are declarative and advisory.** Template manifests may carry versioned
+  migration recipes (rename/remove hints, new parameters, notes); they are never executed, and the
+  upgrade assistant surfaces the applicable recipe alongside its real plan/file diff, leaving every
+  write to the existing preview → decision → backup flow.
+- **Release drills produce real evidence or stay open.** The SQLite migration rollback drill is
+  automated as a test; PostgreSQL and Docker clean-install drills remain documented runbooks whose
+  checkboxes stay open until executed on a capable host.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

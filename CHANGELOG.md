@@ -3,6 +3,19 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 91: V3.3 Architecture Review (discovery)
+
+Documentation only — no runtime changes and no tests affected.
+
+- `specs/V3_3_DISCOVERY.md`: inventory (deployment/observability capability status, the missing
+  project-root file slot, absent template migration recipes, open release drills), target
+  architecture (additive `root-files` slot kind; opt-in family-scoped deployment/observability
+  providers; bundles as curation; declarative advisory migration recipes surfaced by the upgrade
+  assistant; SQLite rollback drill automated while PostgreSQL/Docker stay host runbooks),
+  invariants, risks and the Sprint 92–95 slices.
+- `specs/DECISIONS.md`: ADR-047 records the V3.3 direction.
+- `roadmap/ROADMAP.md`: new V3.3 section pointing at the review.
+
 ## 2.7.0 — 2026-12-24
 
 Advanced generation and lifecycle automation release (V3.2, Sprints 82–90, ADR-046): family-scoped
