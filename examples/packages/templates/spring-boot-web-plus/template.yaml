@@ -38,6 +38,11 @@ slots:
     target: OPERATIONS.md
     merge: append-block
     description: Documentation blocks appended to the runbook.
+  - id: ci
+    kind: files
+    targetRoot: .github/workflows
+    merge: create
+    description: CI workflow files contributed by providers (opt-in).
 compatibility:
   java:
     - "21"

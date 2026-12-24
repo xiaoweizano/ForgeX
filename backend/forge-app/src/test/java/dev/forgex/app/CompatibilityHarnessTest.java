@@ -61,7 +61,8 @@ class CompatibilityHarnessTest {
             Map.entry("org.forgex.documentation.springdoc@1.0.0", "springdoc"),
             Map.entry("org.forgex.migration.flyway@1.0.0", "flyway"),
             Map.entry("org.forgex.scaffold.crud-jpa@1.0.0", "crud-jpa"),
-            Map.entry("org.forgex.scaffold.crud-node@1.0.0", "crud-node"));
+            Map.entry("org.forgex.scaffold.crud-node@1.0.0", "crud-node"),
+            Map.entry("org.forgex.ci.github-actions@1.0.0", "ci-github-actions"));
 
     @Autowired
     PackageImportService importService;

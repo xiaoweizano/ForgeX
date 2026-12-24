@@ -223,10 +223,10 @@ Guardrails:
 
 **Status:** discovery & architecture review accepted (`specs/V3_2_DISCOVERY.md`, ADR-046);
 implemented: family-scoped scaffolding type mapping (Sprint 83), the upgrade assistant backend
-(Sprint 84), read-only drift analysis with the history-page upgrade/drift UI (Sprint 85) and the
-first non-Java CRUD provider with the Node family's TypeScript scaffolding mapping (Sprint 86);
-next: SDK generation templates, event-driven blueprint families and an opt-in CI pipeline
-provider as adoption requires.
+(Sprint 84), read-only drift analysis with the history-page upgrade/drift UI (Sprint 85), the
+first non-Java CRUD provider with the Node family's TypeScript scaffolding mapping (Sprint 86)
+and the opt-in GitHub Actions CI pipeline provider (Sprint 87); next: SDK generation templates
+and event-driven blueprint families as adoption requires.
 
 Potential features:
 - Schema-driven CRUD and domain scaffolding.

@@ -1,0 +1,3 @@
+# Author fixture: selecting the CI pipeline provider contributes one workflow file.
+files:
+  - .github/workflows/ci.yml

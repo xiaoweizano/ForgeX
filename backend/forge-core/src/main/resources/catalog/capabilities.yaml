@@ -470,7 +470,7 @@ capabilities:
     name: CI Pipeline
     description: Generated CI workflow for build and test.
     domain: deployment
-    status: planned
+    status: active
     satisfaction: provider-or-template
     selection:
       singlePrimary: true

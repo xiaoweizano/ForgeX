@@ -1,0 +1,107 @@
+schemaVersion: "1"
+id: org.forgex.ci.github-actions
+name: GitHub Actions CI Pipeline
+version: 1.0.0
+description: >-
+  Opt-in GitHub Actions workflow for generated projects: the CI pipeline capability contributes
+  .github/workflows/ci.yml running the project family's recorded build and test commands (Maven,
+  Gradle, npm, pip or Go), plus a README section. The workflow is plain repository content and
+  ForgeX never calls CI provider APIs.
+category: deployment
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/ci-github-actions
+license: Apache-2.0
+capabilities:
+  - id: ci-pipeline
+    level: implementation
+    selection: primary
+    features:
+      - build-workflow
+      - test-workflow
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+    - id: gradle
+      versions:
+        - "8.14.x"
+    - id: npm
+      versions:
+        - "22.x"
+    - id: pip
+      versions:
+        - "3.12.x"
+    - id: go
+      versions:
+        - "1.22.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-web-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-web-gradle
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-web-plus
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.java-basic
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.java-multi-module
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.kotlin-gradle-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.node-ts-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.python-pytest-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.go-http-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - java-basic
+    - java-multi-module
+    - spring-boot-web
+    - spring-boot-web-jpa
+    - spring-boot-mybatis
+    - spring-boot-jpa
+    - spring-boot-enterprise
+    - kotlin-gradle-service
+    - node-ts-service
+    - python-pytest-service
+    - go-http-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - ci
+    - documentation
+  contributions:
+    - slot: ci
+      source: templates/ci/ci.yml.ftl
+      target: ci.yml
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.6.0 <3.0.0"

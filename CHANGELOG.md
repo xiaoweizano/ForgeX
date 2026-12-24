@@ -3,6 +3,49 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 87: Opt-in GitHub Actions CI Provider (V3.2, ADR-046)
+
+CI pipeline definitions as plain, opt-in repository content: a provider wired through the normal
+capability selection renders a workflow for the project family's recorded build system, and
+nothing is generated unless the capability is selected.
+
+### Templates and model
+
+- Every built-in and example template now declares a `ci` files slot (`kind: files`, `targetRoot:
+  .github/workflows`, `merge: create`) for provider-contributed CI workflow files; existing
+  generated output is unchanged.
+- The render model gains the resolved `build` block (`system`, `javaVersion`, `command`, …) from
+  the plan so provider templates can branch on the build system without hard-coded rules.
+- The `ci-pipeline` capability is now `active` in both capability catalogs.
+
+### Provider package — `examples/packages/providers/ci-github-actions`
+
+- `org.forgex.ci.github-actions@1.0.0`: implements `ci-pipeline` (primary, features
+  `build-workflow`/`test-workflow`), compatible with all 13 official templates and 11 project
+  families; needs the `ci` and `documentation` slots only.
+- Contributes `.github/workflows/ci.yml` from `templates/ci/ci.yml.ftl`: checkout, then a
+  build-system-specific recipe — Maven (`setup-java@v4`, `mvn -B -ntp verify`), Gradle
+  (`gradle/actions/setup-gradle@v4`, `gradle build`), npm (`setup-node@v4`, `npm install`,
+  `npm test`), pip (`setup-python@v5`, pinned `pytest==8.3.4`, `python -m pytest`) or Go
+  (`setup-go@v5`, `go test ./...`) — plus an explicit failure step for an unknown build system,
+  and a README section.
+- `examples/projects/node-ts-service-ci.yaml` fixture added to the compatibility harness.
+
+### Tests
+
+- `CiPipelineProviderIntegrationTest` (5 parameterized families + opt-in assertion): without the
+  capability selection no workflow is generated; with it, the workflow matches the recorded build
+  system (`java-basic`, `kotlin-gradle-service`, `node-ts-service`, `python-pytest-service`,
+  `go-http-service`), the README carries the CI section, and output is deterministic.
+- Compatibility harness: `node-ts-service-ci.yaml` generated end to end alongside every other
+  fixture.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 445 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- Frontend untouched.
+
 ## Unreleased — Sprint 86: Node TypeScript CRUD Provider (V3.2, ADR-046)
 
 First non-Java CRUD provider: the same plan `scaffolding` block that `crud-jpa` renders now drives

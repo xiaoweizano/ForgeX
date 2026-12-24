@@ -507,6 +507,10 @@ public class Generator {
         List<Object> scaffolding = new ArrayList<>();
         plan.path("scaffolding").forEach(table -> scaffolding.add(SimpleModel.toPlain(table)));
         model.put("scaffolding", scaffolding);
+        // V3.2: the resolved build block (system, javaVersion, command) so provider templates such
+        // as CI workflow generators can branch on the project family's build system without
+        // embedding per-family rules in code.
+        model.put("build", SimpleModel.toPlain(plan.path("build")));
         return model;
     }
 
