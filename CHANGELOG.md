@@ -3,7 +3,27 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 90: Python CRUD Provider (V3.2, ADR-046)
+## 2.7.0 — 2026-12-24
+
+Advanced generation and lifecycle automation release (V3.2, Sprints 82–90, ADR-046): family-scoped
+scaffolding type mapping; the upgrade assistant (file-level preview, explicit per-change decisions,
+backup-preserving execution) and read-only drift analysis with history-page UI; non-Java CRUD
+scaffolding for Node/TypeScript and Python from the same language-neutral plan block; the opt-in
+GitHub Actions CI pipeline provider; the OpenAPI contract + TypeScript SDK provider; and the
+event-driven blueprint family (`node-ts-event-service`, multi-module npm workspaces template with
+its own slots). Catalog stays 2026.12.3 (additive family/type/capability declarations). Details in
+Sprints 82–90 below.
+
+### Release verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: 454 tests green** (0 failures, 0 errors, 2 skipped; spotless
+  applied and checked).
+- **Frontend**: vitest 187 tests, `vue-tsc --noEmit`, ESLint and `vite build` clean.
+- **Real toolchain smokes**: generated Node CRUD project — npm test 6 passed; generated Python CRUD
+  project — pytest 6 passed; generated event-driven blueprint — npm install, npm test (4 passed) and
+  npm start; generated TypeScript SDK — strict tsc compile + stub-fetch runtime smoke.
+
+## Sprint 90: Python CRUD Provider (V3.2, ADR-046)
 
 The second non-Java CRUD provider: the Python family declares its own scaffolding type mapping and
 `crud-python` renders the same plan `scaffolding` block as a dataclass model, in-memory repository,
@@ -49,7 +69,7 @@ validating service and pytest suite.
   tests for `product` and `category`).
 - Frontend untouched.
 
-## Unreleased — Sprint 89: Event-Driven Blueprint Family (V3.2, ADR-046)
+## Sprint 89: Event-Driven Blueprint Family (V3.2, ADR-046)
 
 The final V3.2 slice: an event-driven/microservice blueprint arrives as a new project family — a
 multi-module npm workspaces template with its own slots, no engine changes.
@@ -95,7 +115,7 @@ multi-module npm workspaces template with its own slots, no engine changes.
 - **Frontend**: vitest 187 passed (38 files), `vue-tsc --noEmit`, ESLint and `vite build` clean
   (fallback project-kind list updated).
 
-## Unreleased — Sprint 88: OpenAPI Contract and TypeScript SDK Provider (V3.2, ADR-046)
+## Sprint 88: OpenAPI Contract and TypeScript SDK Provider (V3.2, ADR-046)
 
 SDK generation derived from the resolved model: an OpenAPI 3 contract and a typed TypeScript
 client are rendered from the same plan `scaffolding` block that drives the Java CRUD scaffolder —
@@ -139,7 +159,7 @@ no second source of truth.
   (`listProduct`, `createProduct`, `deleteProduct`, `getCategory`, 404 `ApiError`) — exit 0.
 - Frontend untouched.
 
-## Unreleased — Sprint 87: Opt-in GitHub Actions CI Provider (V3.2, ADR-046)
+## Sprint 87: Opt-in GitHub Actions CI Provider (V3.2, ADR-046)
 
 CI pipeline definitions as plain, opt-in repository content: a provider wired through the normal
 capability selection renders a workflow for the project family's recorded build system, and
@@ -182,7 +202,7 @@ nothing is generated unless the capability is selected.
   0 errors, 2 skipped** (spotless applied and checked).
 - Frontend untouched.
 
-## Unreleased — Sprint 86: Node TypeScript CRUD Provider (V3.2, ADR-046)
+## Sprint 86: Node TypeScript CRUD Provider (V3.2, ADR-046)
 
 First non-Java CRUD provider: the same plan `scaffolding` block that `crud-jpa` renders now drives
 a TypeScript scaffolder, with column types supplied by the Node family's catalog mapping.
@@ -232,7 +252,7 @@ a TypeScript scaffolder, with column types supplied by the Node family's catalog
   4 generated CRUD tests for `product` and `category`).
 - Frontend untouched.
 
-## Unreleased — Sprint 85: Drift Analysis and Upgrade UI (V3.2, ADR-046)
+## Sprint 85: Drift Analysis and Upgrade UI (V3.2, ADR-046)
 
 Read-only project drift analysis plus the history-page UI for drift and the Sprint 84 upgrade
 assistant.
@@ -277,7 +297,7 @@ assistant.
 - **Frontend**: vitest 187 passed (38 files), `vue-tsc --noEmit`, ESLint and `vite build` clean
   (changed files Prettier-formatted).
 
-## Unreleased — Sprint 84: Upgrade Assistant Backend (V3.2, ADR-046)
+## Sprint 84: Upgrade Assistant Backend (V3.2, ADR-046)
 
 File-level upgrade path for projects already written from a generation job: compare the freshly
 re-resolved plan against the real directory using the old generation report's checksums, preview
@@ -319,7 +339,7 @@ first, and never overwrite local user work silently.
   0 errors, 2 skipped** (spotless applied and checked).
 - Frontend untouched.
 
-## Unreleased — Sprint 83: Family-Scoped Scaffolding Types (V3.2)
+## Sprint 83: Family-Scoped Scaffolding Types (V3.2)
 
 First ADR-046 implementation sprint: the logical-type → language-type mapping leaves resolver
 code and becomes per-family catalog data, with the Java output proven unchanged.
@@ -350,7 +370,7 @@ code and becomes per-family catalog data, with the Java output proven unchanged.
   0 errors, 2 skipped** — includes the harness generating the JPA CRUD fixture end to end.
 - Frontend untouched (last green run: vitest 185, build and ESLint clean).
 
-## Unreleased — Sprint 82: V3.2 Advanced Generation Architecture Review (discovery)
+## Sprint 82: V3.2 Advanced Generation Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.
 

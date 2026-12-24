@@ -227,7 +227,7 @@ implemented: family-scoped scaffolding type mapping (Sprint 83), the upgrade ass
 first non-Java CRUD provider with the Node family's TypeScript scaffolding mapping (Sprint 86),
 the opt-in GitHub Actions CI pipeline provider (Sprint 87), the OpenAPI contract + TypeScript SDK
 provider (Sprint 88), the event-driven blueprint family (Sprint 89) and the Python CRUD provider
-(Sprint 90); remaining potential items arrive as adoption requires.
+(Sprint 90); shipped in release 2.7.0. Remaining potential items arrive as adoption requires.
 
 Potential features:
 - Schema-driven CRUD and domain scaffolding.
