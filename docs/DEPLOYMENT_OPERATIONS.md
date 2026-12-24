@@ -86,6 +86,29 @@ Back up:
 
 Test restoration, not merely backup creation.
 
+### 5.1 Rollback and restore drill (V3.3)
+
+Platform migrations are forward-only and checksummed; rollback is a backup/restore procedure.
+`scripts/ops-drills.sh` automates the host-side commands; run these drills on a deployment host and
+record the result before release:
+
+- **SQLite (local mode)** — stop the app, run
+  `scripts/ops-drills.sh sqlite-backup <data>/forgex.db forgex.backup.db`, upgrade and verify; to
+  roll back run `scripts/ops-drills.sh sqlite-restore forgex.backup.db <data>/forgex.db` and start
+  the app so pending migrations re-apply. The same procedure is automated in
+  `MigrationRollbackDrillTest` (V010 → backup → V011 → restore → re-apply, data preserved).
+- **PostgreSQL (server profile)** — take `scripts/ops-drills.sh postgres-backup forgex.dump`
+  before an upgrade; restore into a fresh `postgres` volume with
+  `scripts/ops-drills.sh postgres-restore forgex.dump`, then verify `/api/v1/system/health` and a
+  sample generation before switching traffic. Requires a PostgreSQL/Docker host.
+- **Docker clean install** — `scripts/ops-drills.sh docker-clean-install` builds and starts the
+  default profile, waits for health, then exercise a sample generation and back up the
+  `forgex-data` volume; restore that volume into a clean stack to verify recovery. Requires a
+  Docker host.
+
+Migrations refuse checksum mismatches and out-of-order pending versions, so a restored database
+migrates forward cleanly or fails loudly — never silently diverges.
+
 ## 6. Observability
 
 - health/readiness endpoints

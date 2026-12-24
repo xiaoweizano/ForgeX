@@ -3,6 +3,39 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 95: Release Drills (V3.3, ADR-047)
+
+The last V3.3 slice: the database rollback and Docker clean-install drills become automated
+evidence where possible and explicit host runbooks where they need a host.
+
+### Automated SQLite rollback drill
+
+- `MigrationRollbackDrillTest` (forge-repository): applies migrations up to V010, seeds platform
+  data (`platform_setting` plus a `package_source` row), backs up the SQLite file, upgrades to
+  V011 (the `package_source` table rebuild accepts `REGISTRY`), restores the backup, verifies the
+  schema is back at V010 with post-upgrade rows gone, and re-applies V011 cleanly and idempotently
+  — the documented forward-only rollback procedure as executable evidence.
+
+### Host runbooks
+
+- `scripts/ops-drills.sh`: `sqlite-backup` / `sqlite-restore` (stopped-file copy with
+  journal/WAL cleanup), `postgres-backup` / `postgres-restore` (`pg_dump`/`pg_restore` against the
+  compose `postgres` service) and `docker-clean-install` (build default profile, start, wait for
+  `/api/v1/system/health`). Syntax checked with `bash -n`; the SQLite subcommands were exercised
+  on a temporary database; Docker/PostgreSQL commands require a host and are not claimed as run.
+- `docs/DEPLOYMENT_OPERATIONS.md` §5.1 documents the rollback/restore and clean-install drills.
+- `roadmap/RELEASE_PLAN.md`: checklist status refreshed for the V3.3 state — the SQLite rollback
+  drill is automated, while the PostgreSQL rollback and Docker clean-install checkboxes remain open
+  until executed on a capable host.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 472 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- `scripts/ops-drills.sh`: `bash -n` clean; `sqlite-backup`/`sqlite-restore` exercised end to
+  end on a temporary SQLite database (restored value verified).
+- Frontend untouched (last green run: vitest 187, typecheck/lint/build clean from Sprint 94).
+
 ## Unreleased — Sprint 94: Template Migration Recipes (V3.3, ADR-047)
 
 Advisory, declarative template migration recipes: newer template versions can describe what
