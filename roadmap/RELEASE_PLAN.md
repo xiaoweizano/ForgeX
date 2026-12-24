@@ -94,7 +94,7 @@
 
 ## Release checklist
 
-Status after the V3.3 implementation sprints (2026-12-24):
+Status as of the 2.8.0 release (2026-12-24):
 
 - [x] All tests pass in clean CI. *(Local `./mvnw clean verify`: 472 tests green (migrations V011 in both dialects, including the automated SQLite rollback drill `MigrationRollbackDrillTest`); frontend vitest 187 green; generated Kotlin/Node/Python projects verified with real toolchain smokes (Gradle 8.14.2 / npm 10 / Python 3.12.13, exit 0), plus V3.2/V3.3 smokes: Node CRUD npm test 6 passed, Python CRUD pytest 6 passed, event blueprint npm test 4 passed + npm start, TypeScript SDK strict tsc compile + stub-fetch runtime, Node/Python observability npm test / pytest 3 passed each, Go observability verified with `gofmt -e` only (the local Go toolchain cannot compile its own standard library); Go family declared pending a trustworthy Go toolchain. Hosted CI pending repository setup.)*
 - [x] Generated sample projects build. *(Smoke builds 2026-12-18: java-basic, spring-boot-web-sa-token, spring-boot-enterprise, spring-boot-mybatis-sa-token-rbac, spring-boot-enterprise-flyway, spring-boot-web-jpa-crud — all Maven BUILD SUCCESS; spring-boot-web-gradle — Gradle 8.14.2 BUILD SUCCESSFUL.)*
@@ -104,5 +104,5 @@ Status after the V3.3 implementation sprints (2026-12-24):
 - [ ] Docker clean install and restore tested. *(Runbook and `scripts/ops-drills.sh docker-clean-install` are ready; requires a Docker host.)*
 - [x] README English and Chinese updated.
 - [x] Provider and template author guides complete.
-- [x] Changelog and release notes complete. *(2.7.0 block; V3.3 changes under Unreleased.)*
+- [x] Changelog and release notes complete. *(2.8.0 block.)*
 - [ ] Artifact checksums and version metadata published. *(Git tags `v1.2.0`/`v1.2.1` cut; no distributable binary artifacts published yet.)*

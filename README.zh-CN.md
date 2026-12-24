@@ -114,7 +114,7 @@ Spring Initializr。
 | Sprint 93 — 可观测 Provider 与 metrics 能力（V3.3） | **已实现。** `metrics` 能力激活；`observability-node`（Node 服务 + 事件蓝图）、`observability-python`、`observability-go` 通过既有 source 插槽贡献健康/指标注册表（含 Prometheus 渲染）及其测试套件（仅选中能力时生成），已用真实 `npm test` / `pytest` 冒烟（各 3 个测试通过）及 Go 的 `gofmt` 验证。 |
 | Sprint 94 — 模板迁移配方（V3.3） | **已实现。** 模板清单支持声明式建议性 `migrations` 配方（版本范围→范围、说明、重命名/移除文件、新增参数），导入时校验范围（`MIGRATION_RANGE_INVALID`）；regenerate 与 upgrade 预览返回适用的配方，历史页升级面板将其展示为建议性提示——永不自动执行。 |
 | Sprint 95 — 发布演练（V3.3） | **已实现。** 自动化的 SQLite 回滚演练测试（V010 → 备份 → V011 → 恢复 → 重新迁移，数据保留）、`scripts/ops-drills.sh` 运行手册（SQLite 备份/恢复、面向 compose 服务的 PostgreSQL pg_dump/pg_restore、Docker 干净安装并等待健康检查）、`DEPLOYMENT_OPERATIONS.md` §5.1 与 `RELEASE_PLAN.md` 状态刷新——Docker/PostgreSQL 演练需在主机执行前保持未勾选。 |
-| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0、v2.2.0、v2.3.0、v2.4.0、v2.5.0、v2.6.0 与 v2.7.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态 + V3.0 多语言地基、家族治理、Java/Kotlin/Node/Python/Go 生成 + V3.1 AI 辅助设计 + V3.2 升级助手、漂移分析、Node/Python CRUD、CI 与 SDK provider、事件驱动蓝图，catalog 2026.12.3）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
+| 发布 | **已发布 v1.2.0、v1.2.1、v1.3.0、v1.4.0、v1.5.0、v1.6.0、v1.7.0、v1.8.0、v1.9.0、v2.2.0、v2.3.0、v2.4.0、v2.5.0、v2.6.0、v2.7.0 与 v2.8.0**（V1 核心 + V1.1 作者工具 + V1.2 生命周期 + V1.3 本地写入与 agent + V2.0/V2.1 企业治理 + V2.2 生态 + V3.0 多语言地基、家族治理、Java/Kotlin/Node/Python/Go 生成 + V3.1 AI 辅助设计 + V3.2 升级助手、漂移分析、Node/Python CRUD、CI 与 SDK provider、事件驱动蓝图 + V3.3 root-files 插槽、Docker 部署与可观测 provider、模板迁移配方、发布演练，catalog 2026.12.3）。剩余发布管理项：Docker 干净安装验证（需 Docker 主机）与数据库迁移回滚演练（见 `roadmap/RELEASE_PLAN.md`）。
 
 当前可运行内容：
 

@@ -245,8 +245,9 @@ Potential features:
 implemented: the `root-files` slot kind and the opt-in Docker deployment provider (Sprint 92),
 the observability providers and the activated `metrics` capability (Sprint 93), declarative
 template migration recipes surfaced in regenerate/upgrade previews (Sprint 94) and the release
-drills — automated SQLite rollback drill plus host runbooks (Sprint 95). Docker/PostgreSQL host
-drills remain open in `roadmap/RELEASE_PLAN.md` until executed on a capable host.
+drills — automated SQLite rollback drill plus host runbooks (Sprint 95); shipped in release 2.8.0.
+Docker/PostgreSQL host drills remain open in `roadmap/RELEASE_PLAN.md` until executed on a
+capable host.
 
 Goals: make generated projects deployable and observable through opt-in, family-scoped providers;
 make template evolution previewable through declarative migration recipes; close the remaining

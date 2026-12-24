@@ -3,7 +3,30 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 95: Release Drills (V3.3, ADR-047)
+## 2.8.0 — 2026-12-24
+
+Operations and delivery release (V3.3, Sprints 91–95, ADR-047): an additive `root-files` slot kind
+for project-root output; the opt-in Docker deployment provider (Maven/Gradle Spring Boot and Go);
+activated `metrics` capability with opt-in observability providers for Node, Python and Go; and
+declarative advisory template migration recipes surfaced in regenerate/upgrade previews with a
+history-page display. Release drills are automated where possible (SQLite rollback drill test) and
+documented as host runbooks (`scripts/ops-drills.sh` for SQLite/PostgreSQL/Docker) — the
+PostgreSQL rollback and Docker clean-install drills stay open until executed on a capable host.
+Catalog stays 2026.12.3 (additive slot kind, capability status and provider packages). Details in
+Sprints 91–95 below.
+
+### Release verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: 472 tests green** (0 failures, 0 errors, 2 skipped; spotless
+  applied and checked; includes the automated SQLite migration rollback drill).
+- **Frontend**: vitest 187 tests, `vue-tsc --noEmit`, ESLint and `vite build` clean.
+- **Toolchain smokes**: Node observability `npm test` 3 passed; Python observability `pytest` 3
+  passed; generated Go observability files verified with `gofmt -e` (local Go toolchain cannot
+  compile its own standard library); `scripts/ops-drills.sh` SQLite backup/restore exercised on a
+  temporary database. V3.2 smokes (Node/Python CRUD, event blueprint, TypeScript SDK) remain green
+  from 2.7.0.
+
+## Sprint 95: Release Drills (V3.3, ADR-047)
 
 The last V3.3 slice: the database rollback and Docker clean-install drills become automated
 evidence where possible and explicit host runbooks where they need a host.
@@ -36,7 +59,7 @@ evidence where possible and explicit host runbooks where they need a host.
   end on a temporary SQLite database (restored value verified).
 - Frontend untouched (last green run: vitest 187, typecheck/lint/build clean from Sprint 94).
 
-## Unreleased — Sprint 94: Template Migration Recipes (V3.3, ADR-047)
+## Sprint 94: Template Migration Recipes (V3.3, ADR-047)
 
 Advisory, declarative template migration recipes: newer template versions can describe what
 changed, and the regenerate/upgrade previews surface the matching recipe when a job's template
@@ -78,7 +101,7 @@ version crosses a range — recipes are data only and are never executed.
   0 errors, 2 skipped** (spotless applied and checked).
 - **Frontend**: vitest 187 passed, `vue-tsc --noEmit`, ESLint and `vite build` clean.
 
-## Unreleased — Sprint 93: Observability Providers and Metrics Capability (V3.3, ADR-047)
+## Sprint 93: Observability Providers and Metrics Capability (V3.3, ADR-047)
 
 The `metrics` capability is active: opt-in, family-scoped health/metrics providers for the
 non-Java families, plus the documented Java Actuator path.
@@ -124,7 +147,7 @@ non-Java families, plus the documented Java Actuator path.
   package was verified with `gofmt -e` (parses clean, formatting clean) rather than `go test`.
 - Frontend untouched.
 
-## Unreleased — Sprint 92: Root-Files Slot and Docker Deployment Provider (V3.3, ADR-047)
+## Sprint 92: Root-Files Slot and Docker Deployment Provider (V3.3, ADR-047)
 
 First V3.3 implementation sprint: project-root deployment files become opt-in provider output
 rendered from the plan's build system.
@@ -170,7 +193,7 @@ rendered from the plan's build system.
   documented runbook step.
 - Frontend untouched.
 
-## Unreleased — Sprint 91: V3.3 Architecture Review (discovery)
+## Sprint 91: V3.3 Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.
 
