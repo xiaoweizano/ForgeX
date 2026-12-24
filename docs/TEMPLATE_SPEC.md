@@ -75,6 +75,30 @@ Maven XML (`maven-dependencies`), YAML (`config-yaml`) and Java `.properties` fi
 
 V1 may support simple template inheritance only if precedence is deterministic and tested. Avoid complex multi-parent inheritance. Template upgrades must not silently mutate existing generation records.
 
+## 7.1 Template migrations (V3.3)
+
+Templates may declare advisory migration recipes in their manifest (`migrations`): each recipe has
+`from`/`to` version ranges, `notes`, optional `renamedFiles` (`from` → `to`), `removedFiles`
+and `newParameters` (`name`, `description`). Recipes are never executed: the regenerate and
+upgrade previews surface every recipe whose ranges match the job's old template version and the
+newly resolved version, alongside the real plan/file diff; the user applies changes through the
+ordinary preview → per-file decision → backup flow.
+
+```yaml
+migrations:
+  - from: ">=1.0.0 <2.0.0"
+    to: ">=2.0.0 <3.0.0"
+    notes: "Configuration moved into config/."
+    renamedFiles:
+      - from: src/main/resources/application.yml
+        to: config/application.yml
+    removedFiles:
+      - config/legacy.properties
+    newParameters:
+      - name: serverPort
+        description: "HTTP port; defaults to 8080."
+```
+
 ## 8. Validation
 
 - Manifest schema valid.

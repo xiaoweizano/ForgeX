@@ -448,6 +448,18 @@ describe('GenerationHistoryView', () => {
         },
       },
       planDiff: null,
+      migrations: [
+        {
+          fromRange: '>=1.0.0 <2.0.0',
+          toRange: '>=2.0.0 <3.0.0',
+          notes: 'Configuration moved into config/.',
+          renamedFiles: [
+            { from: 'src/main/resources/application.yml', to: 'config/application.yml' },
+          ],
+          removedFiles: ['config/legacy.properties'],
+          newParameters: [{ name: 'serverPort', description: 'HTTP port.' }],
+        },
+      ],
       job: null,
       write: null,
       diagnostics: [],
@@ -484,6 +496,9 @@ describe('GenerationHistoryView', () => {
     })
     expect(wrapper.text()).toContain('1 locally modified')
     expect(wrapper.text()).toContain('unchanged since generation')
+    expect(wrapper.text()).toContain('Template migration notes')
+    expect(wrapper.text()).toContain('Configuration moved into config/.')
+    expect(wrapper.text()).toContain('config/application.yml')
 
     const confirmButton = wrapper
       .findAll('button')

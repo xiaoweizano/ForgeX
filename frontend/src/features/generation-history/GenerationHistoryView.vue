@@ -877,6 +877,34 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
                 {{ upgradePreview.diff.summary.upToDate }} up to date ·
                 {{ upgradePreview.diff.summary.removedFromPlan }} removed from plan
               </p>
+              <div v-if="upgradePreview.migrations.length" class="regenerate-note">
+                <p>
+                  <strong>Template migration notes</strong> (advisory, never applied automatically):
+                </p>
+                <ul>
+                  <li
+                    v-for="migration in upgradePreview.migrations"
+                    :key="migration.fromRange + '->' + migration.toRange"
+                  >
+                    <span class="fx-mono">{{ migration.fromRange }} → {{ migration.toRange }}</span
+                    >:
+                    {{ migration.notes }}
+                    <span v-if="migration.renamedFiles.length">
+                      · renamed:
+                      {{
+                        migration.renamedFiles.map((item) => item.from + ' → ' + item.to).join(', ')
+                      }}
+                    </span>
+                    <span v-if="migration.removedFiles.length">
+                      · removed: {{ migration.removedFiles.join(', ') }}
+                    </span>
+                    <span v-if="migration.newParameters.length">
+                      · new parameters:
+                      {{ migration.newParameters.map((item) => item.name).join(', ') }}
+                    </span>
+                  </li>
+                </ul>
+              </div>
               <ul v-if="upgradePreview.diff.entries.length" class="write-conflicts">
                 <li
                   v-for="entry in upgradePreview.diff.entries"

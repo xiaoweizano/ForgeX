@@ -81,7 +81,12 @@ public class GenerationJobController {
     public record RegenerateRequestDto(Boolean confirmed, List<String> acknowledgedWarnings, String clientRequestId) {}
 
     public record RegenerateDto(
-            String mode, String status, JsonNode diff, JobDto job, List<DiagnosticDto> diagnostics) {}
+            String mode,
+            String status,
+            JsonNode diff,
+            JsonNode migrations,
+            JobDto job,
+            List<DiagnosticDto> diagnostics) {}
 
     /** Local-directory write requests (V1.3, local runtime mode). */
     public record WritePreviewRequestDto(String directory) {}
@@ -106,6 +111,7 @@ public class GenerationJobController {
             String directory,
             JsonNode diff,
             JsonNode planDiff,
+            JsonNode migrations,
             JobDto job,
             JsonNode write,
             List<DiagnosticDto> diagnostics) {}
@@ -231,11 +237,13 @@ public class GenerationJobController {
         var result = jobService.regenerate(
                 generationId, confirmed, acknowledged, clientRequestId, actor(request), TraceContext.from(request));
         JsonNode diff = result.diff() == null ? null : objectMapper.valueToTree(result.diff());
+        JsonNode migrations = objectMapper.valueToTree(result.migrations());
         JobDto job = result.job() == null ? null : toDto(result.job());
         List<DiagnosticDto> diagnostics =
                 result.diagnostics().stream().map(this::toDiagnostic).toList();
         return ApiEnvelope.ok(
-                new RegenerateDto(result.mode(), result.status(), diff, job, diagnostics), TraceContext.from(request));
+                new RegenerateDto(result.mode(), result.status(), diff, migrations, job, diagnostics),
+                TraceContext.from(request));
     }
 
     @PostMapping("/{generationId}/write/preview")
@@ -303,6 +311,7 @@ public class GenerationJobController {
                 TraceContext.from(request));
         JsonNode diff = objectMapper.valueToTree(result.diff());
         JsonNode planDiff = result.planDiff() == null ? null : objectMapper.valueToTree(result.planDiff());
+        JsonNode migrations = objectMapper.valueToTree(result.migrations());
         JobDto job = result.job() == null ? null : toDto(result.job());
         JsonNode write = result.write() == null ? null : objectMapper.valueToTree(result.write());
         List<DiagnosticDto> diagnostics =
@@ -315,6 +324,7 @@ public class GenerationJobController {
                         result.directory(),
                         diff,
                         planDiff,
+                        migrations,
                         job,
                         write,
                         diagnostics),

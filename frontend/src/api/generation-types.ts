@@ -166,10 +166,21 @@ export interface PlanDiff {
   files: PlanFileChange[]
 }
 
+/** V3.3 declarative template migration recipe (advisory hints surfaced by previews; never executed). */
+export interface TemplateMigration {
+  fromRange: string
+  toRange: string
+  notes: string
+  renamedFiles: Array<{ from: string; to: string }>
+  removedFiles: string[]
+  newParameters: Array<{ name: string; description: string }>
+}
+
 export interface RegenerateResult {
   mode: 'preview' | 'executed'
   status: 'valid' | 'warning' | 'blocked'
   diff: PlanDiff | null
+  migrations: TemplateMigration[]
   job: GenerationJob | null
   diagnostics: GenerationDiagnostic[]
 }
@@ -231,6 +242,7 @@ export interface UpgradeResult {
   directory: string
   diff: UpgradeDiff
   planDiff: PlanDiff | null
+  migrations: TemplateMigration[]
   job: GenerationJob | null
   write: WriteOutcome | null
   diagnostics: GenerationDiagnostic[]

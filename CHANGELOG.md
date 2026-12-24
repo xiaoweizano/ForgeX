@@ -3,6 +3,48 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 94: Template Migration Recipes (V3.3, ADR-047)
+
+Advisory, declarative template migration recipes: newer template versions can describe what
+changed, and the regenerate/upgrade previews surface the matching recipe when a job's template
+version crosses a range — recipes are data only and are never executed.
+
+### Manifest schema and validation
+
+- Template manifest schema (both copies): optional `migrations` array — each recipe has
+  `from`/`to` version ranges, `notes`, optional `renamedFiles` (from → to), `removedFiles` and
+  `newParameters` (name, description); paths validated by the existing output-path rules.
+- `ManifestValidator` rejects unparseable `from`/`to` ranges at import with
+  `MIGRATION_RANGE_INVALID`.
+
+### Preview surfacing
+
+- `TemplateMigration`: core matcher returning the recipes whose `from` range matches the job's
+  previous template version and `to` range matches the newly resolved version (malformed ranges are
+  ignored, equal versions yield nothing).
+- `GenerationJobService.regenerate` and `UpgradeService.upgrade` return the applicable recipes;
+  `POST /generations/{id}/regenerate` and `POST /generations/{id}/upgrade` responses carry
+  `migrations` alongside the plan/file diff (no execution, no extra write path).
+- History page upgrade panel renders the migration notes (ranges, notes, renamed/removed files,
+  new parameters) explicitly labelled as advisory and never applied automatically.
+- `docs/TEMPLATE_SPEC.md` documents the recipe shape with an example; `specs/API_CONTRACT.md`
+  notes the preview fields.
+
+### Tests
+
+- `TemplateMigrationTest`: range crossing, wildcard ranges, same/non-matching versions, malformed
+  ranges and null inputs.
+- `TemplateMigrationIntegrationTest`: job on template 1.0.0 → previews empty; importing and
+  enabling a 2.0.0 template with a recipe makes both regenerate and upgrade previews return the
+  recipe fields; an unparseable range fails import with `MIGRATION_RANGE_INVALID`.
+- `GenerationHistoryView.spec.ts`: upgrade preview renders the migration notes.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 471 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Frontend**: vitest 187 passed, `vue-tsc --noEmit`, ESLint and `vite build` clean.
+
 ## Unreleased — Sprint 93: Observability Providers and Metrics Capability (V3.3, ADR-047)
 
 The `metrics` capability is active: opt-in, family-scoped health/metrics providers for the

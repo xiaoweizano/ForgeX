@@ -243,8 +243,9 @@ Potential features:
 
 **Status:** discovery & architecture review accepted (`specs/V3_3_DISCOVERY.md`, ADR-047);
 implemented: the `root-files` slot kind and the opt-in Docker deployment provider (Sprint 92),
-the observability providers and the activated `metrics` capability (Sprint 93); next: template
-migration recipes (Sprint 94) and release drills (Sprint 95).
+the observability providers and the activated `metrics` capability (Sprint 93) and declarative
+template migration recipes surfaced in regenerate/upgrade previews (Sprint 94); next: release
+drills (Sprint 95).
 
 Goals: make generated projects deployable and observable through opt-in, family-scoped providers;
 make template evolution previewable through declarative migration recipes; close the remaining

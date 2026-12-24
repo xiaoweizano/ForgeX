@@ -8,6 +8,7 @@ import com.networknt.schema.SpecVersion;
 import com.networknt.schema.ValidationMessage;
 import dev.forgex.core.packages.Json;
 import dev.forgex.core.packages.PackageType;
+import dev.forgex.core.resolver.VersionRange;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -368,6 +369,26 @@ public final class ManifestValidator {
                         "/slots",
                         "Slot target '" + slot.get("target").asText() + "' is shared by multiple slots.",
                         "Give every dependency, configuration and documentation slot its own target."));
+            }
+        }
+
+        JsonNode migrations = manifest.path("migrations");
+        for (int i = 0; i < migrations.size(); i++) {
+            JsonNode migration = migrations.get(i);
+            for (String rangeField : List.of("from", "to")) {
+                String range = migration.path(rangeField).asText(null);
+                if (range == null || range.isBlank()) {
+                    continue;
+                }
+                try {
+                    VersionRange.parse(range);
+                } catch (IllegalArgumentException e) {
+                    diagnostics.add(ValidationDiagnostic.error(
+                            "MIGRATION_RANGE_INVALID",
+                            "/migrations/" + i + "/" + rangeField,
+                            "Migration range '" + range + "' is not a valid version range.",
+                            "Use a range such as \">=1.0.0 <2.0.0\"."));
+                }
             }
         }
 

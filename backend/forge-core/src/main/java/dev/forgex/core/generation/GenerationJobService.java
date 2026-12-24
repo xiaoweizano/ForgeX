@@ -211,25 +211,55 @@ public class GenerationJobService {
         PlanDiff diff = oldSnapshot.isPresent() && outcome.plan() != null
                 ? PlanDiff.diff(Json.parseJson(oldSnapshot.get().planJson()), outcome.plan())
                 : null;
+        List<TemplateMigration> migrations = templateMigrations(previous, oldSnapshot, outcome);
         if (!confirmed) {
             audit(jobId, "generation.regenerate.preview", actor, traceId, clock.instant());
-            return new RegenerateResult("preview", outcome.status(), diff, null, outcome.diagnostics());
+            return new RegenerateResult("preview", outcome.status(), diff, migrations, null, outcome.diagnostics());
         }
         // Same deterministic input as the preview resolve; create re-runs it and owns persistence.
         GenerationJobResult jobResult = create(specNode, acknowledgedWarnings, clientRequestId, actor, traceId);
         audit(jobId, "generation.regenerate.executed", actor, traceId, clock.instant());
-        return new RegenerateResult("executed", jobResult.job().status(), diff, jobResult, jobResult.diagnostics());
+        return new RegenerateResult(
+                "executed", jobResult.job().status(), diff, migrations, jobResult, jobResult.diagnostics());
+    }
+
+    /** Applicable template migration recipes (V3.3, ADR-047): advisory hints only, never executed. */
+    private static List<TemplateMigration> templateMigrations(
+            GenerationJobRecord previous, Optional<PlanSnapshotRecord> oldSnapshot, ResolutionOutcome outcome) {
+        if (outcome.template() == null) {
+            return List.of();
+        }
+        String fromVersion = previous.templateVersion();
+        if (fromVersion == null) {
+            fromVersion = oldSnapshot
+                    .map(snapshot -> Json.parseJson(snapshot.planJson())
+                            .path("template")
+                            .path("version")
+                            .asText(null))
+                    .orElse(null);
+        }
+        return TemplateMigration.applicable(
+                Json.parseJson(outcome.template().manifestJson()),
+                fromVersion,
+                outcome.template().version());
     }
 
     /**
      * One regeneration step. {@code diff} is null when the old job has no plan snapshot or the new
-     * resolution is blocked; {@code job} is present only in the executed mode.
+     * resolution is blocked; {@code migrations} lists applicable template migration recipes;
+     * {@code job} is present only in the executed mode.
      */
     public record RegenerateResult(
-            String mode, String status, PlanDiff diff, GenerationJobResult job, List<PlanDiagnostic> diagnostics) {
+            String mode,
+            String status,
+            PlanDiff diff,
+            List<TemplateMigration> migrations,
+            GenerationJobResult job,
+            List<PlanDiagnostic> diagnostics) {
         public RegenerateResult {
             Objects.requireNonNull(mode, "mode");
             Objects.requireNonNull(status, "status");
+            migrations = List.copyOf(migrations);
             diagnostics = List.copyOf(diagnostics);
         }
     }

@@ -97,6 +97,7 @@ public class UpgradeService {
 
         JsonNode specNode = Json.parseJson(previous.specJson());
         ResolutionOutcome outcome = resolver.resolve(ProjectSpec.parse(specNode), allowUncatalogedVersions);
+        List<TemplateMigration> migrations = migrationsFor(jobId, previous, outcome);
         if (outcome.isBlocked()) {
             return blocked(
                     previous,
@@ -108,6 +109,7 @@ public class UpgradeService {
                     clientRequestId,
                     actor,
                     traceId,
+                    migrations,
                     outcome.diagnostics());
         }
 
@@ -126,6 +128,7 @@ public class UpgradeService {
                     clientRequestId,
                     actor,
                     traceId,
+                    migrations,
                     e.diagnostics());
         }
 
@@ -147,6 +150,7 @@ public class UpgradeService {
                     null,
                     null,
                     planDiff,
+                    migrations,
                     outcome.diagnostics());
         }
 
@@ -171,6 +175,7 @@ public class UpgradeService {
                     newJob,
                     null,
                     planDiff,
+                    migrations,
                     newJob.diagnostics());
         }
 
@@ -219,6 +224,7 @@ public class UpgradeService {
                 newJob,
                 writeOutcome,
                 planDiff,
+                migrations,
                 outcome.diagnostics());
     }
 
@@ -234,6 +240,7 @@ public class UpgradeService {
             String clientRequestId,
             String actor,
             String traceId,
+            List<TemplateMigration> migrations,
             List<PlanDiagnostic> diagnostics) {
         if (!confirmed) {
             audit(previous.id(), "generation.upgrade.preview", actor, traceId, Map.of("status", status));
@@ -246,6 +253,7 @@ public class UpgradeService {
                     null,
                     null,
                     null,
+                    migrations,
                     diagnostics);
         }
         GenerationJobResult newJob = jobService.create(specNode, acknowledgedWarnings, clientRequestId, actor, traceId);
@@ -264,7 +272,29 @@ public class UpgradeService {
                 newJob,
                 null,
                 null,
+                migrations,
                 diagnostics);
+    }
+
+    /** Applicable template migration recipes (V3.3, ADR-047): advisory hints only, never executed. */
+    private List<TemplateMigration> migrationsFor(
+            String jobId, GenerationJobRecord previous, ResolutionOutcome outcome) {
+        if (outcome.template() == null) {
+            return List.of();
+        }
+        String fromVersion = previous.templateVersion();
+        if (fromVersion == null) {
+            fromVersion = snapshotRepository
+                    .findByJobId(jobId)
+                    .map(snapshot -> Json.parseJson(snapshot.planJson())
+                            .path("template")
+                            .path("version")
+                            .asText(null))
+                    .orElse(null);
+        }
+        JsonNode manifest = Json.parseJson(outcome.template().manifestJson());
+        return TemplateMigration.applicable(
+                manifest, fromVersion, outcome.template().version());
     }
 
     /**
@@ -380,6 +410,7 @@ public class UpgradeService {
             GenerationJobResult job,
             ArchiveWriter.WriteOutcome write,
             PlanDiff planDiff,
+            List<TemplateMigration> migrations,
             List<PlanDiagnostic> diagnostics) {
 
         public UpgradeResult {
@@ -388,6 +419,7 @@ public class UpgradeService {
             Objects.requireNonNull(oldJobId, "oldJobId");
             Objects.requireNonNull(directory, "directory");
             Objects.requireNonNull(diff, "diff");
+            migrations = List.copyOf(migrations);
             diagnostics = List.copyOf(diagnostics);
         }
     }
