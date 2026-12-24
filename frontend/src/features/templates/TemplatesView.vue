@@ -25,6 +25,7 @@ const FALLBACK_PROJECT_KINDS = [
   'node-ts-service',
   'python-pytest-service',
   'go-http-service',
+  'node-ts-event-service',
 ]
 const BUILD_SYSTEMS = ['maven', 'gradle']
 

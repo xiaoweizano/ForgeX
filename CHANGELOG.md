@@ -3,6 +3,52 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 89: Event-Driven Blueprint Family (V3.2, ADR-046)
+
+The final V3.2 slice: an event-driven/microservice blueprint arrives as a new project family — a
+multi-module npm workspaces template with its own slots, no engine changes.
+
+### Family, catalog and template
+
+- New project family `node-ts-event-service` (13th family, catalog `verified` after a real npm
+  smoke): built-in template `org.forgex.template.node-ts-event-service@1.0.0`, seeded with the
+  other official templates (now seven) and mirrored in `examples/packages/templates/`.
+- Template shape: npm workspaces monorepo — `packages/event-bus` (typed in-process `EventBus`:
+  `subscribe` with unsubscribe handles, `publish` to every subscriber, error isolation with
+  dead letters, `EventEnvelope` with UUID + timestamp; `node:test` suite) and `packages/service`
+  (example `order.created` handlers in `src/handlers/order-handlers.ts`, `main.ts` demo flow and
+  `require.main` guard; `node:test` suite), plus `tsconfig.base.json` and pinned TypeScript 5.8.3 /
+  `@types/node` 22.15.3; no runtime dependencies. `npm test` builds both workspaces in order and
+  runs every compiled `*.test.js`.
+- Template slots: `handlers` (`packages/service/src/handlers`), `source`
+  (`packages/service/src`), `documentation` (README blocks) and `ci` (`.github/workflows`).
+- Catalog and kind wiring: `node-ts-event-service` added to both compatibility catalogs (with
+  TypeScript `scaffoldingTypes` and npm `buildVerification`), both template-manifest schemas'
+  `projectKind` enum, `PackageCatalogController` default kinds, the frontend templates fallback
+  kinds and the manifest validator hint; the CI provider's template/family compatibility now
+  includes the new family.
+- `examples/projects/node-ts-event-service.yaml` fixture added to the compatibility harness.
+
+### Tests
+
+- `NodeEventServiceTemplateIntegrationTest`: resolves to `valid` against the catalog family,
+  asserts the npm plan build block, the exact generated file set, package/workspace names,
+  event-bus and handler source contents, determinism, and writes the ZIP for the smoke.
+- `CiPipelineProviderIntegrationTest` gains the new family (opt-in CI workflow for npm).
+- Seeded-package counts updated (`PackageRegistryIntegrationTest` seven templates,
+  `ProjectFamilyCatalogApiIntegrationTest` 13 families, `PolicyReportApiIntegrationTest` six
+  blocked templates).
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 451 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real Node toolchain smoke**: generated `node-ts-event-service.zip` — `npm install` (exit 0),
+  `npm test` (exit 0, 4 tests passed across both workspaces), `npm start` printed the demo event
+  flow (delivered 2, failed 0, audit log 1).
+- **Frontend**: vitest 187 passed (38 files), `vue-tsc --noEmit`, ESLint and `vite build` clean
+  (fallback project-kind list updated).
+
 ## Unreleased — Sprint 88: OpenAPI Contract and TypeScript SDK Provider (V3.2, ADR-046)
 
 SDK generation derived from the resolved model: an OpenAPI 3 contract and a typed TypeScript

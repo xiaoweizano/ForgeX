@@ -1,0 +1,12 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: event-service
+  name: Event Service
+  packageName: com.acme.events
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+parameters: {}
+build:
+  system: npm
+javaVersion: "21"

@@ -79,6 +79,9 @@ compatibility:
     - id: org.forgex.template.go-http-service
       versions:
         - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.node-ts-event-service
+      versions:
+        - ">=1.0.0 <2.0.0"
   projectFamilies:
     - java-basic
     - java-multi-module
@@ -91,6 +94,7 @@ compatibility:
     - node-ts-service
     - python-pytest-service
     - go-http-service
+    - node-ts-event-service
 generation:
   templateRoot: templates
   requiresSlots:

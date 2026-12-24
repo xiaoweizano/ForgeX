@@ -45,7 +45,8 @@ public class PackageCatalogController {
             "kotlin-gradle-service",
             "node-ts-service",
             "python-pytest-service",
-            "go-http-service");
+            "go-http-service",
+            "node-ts-event-service");
     /** Families accepted before the active catalog loads; keeps validation available offline. */
     private static final Set<String> CATEGORIES = Set.of(
             "identity",

@@ -1,0 +1,15 @@
+schemaVersion: "1"
+files:
+  - path: README.md
+  - path: package.json
+  - path: tsconfig.base.json
+  - path: packages/event-bus/package.json
+  - path: packages/event-bus/tsconfig.json
+  - path: packages/event-bus/src/index.ts
+  - path: packages/event-bus/src/bus.ts
+  - path: packages/event-bus/src/bus.test.ts
+  - path: packages/service/package.json
+  - path: packages/service/tsconfig.json
+  - path: packages/service/src/handlers/order-handlers.ts
+  - path: packages/service/src/main.ts
+  - path: packages/service/src/main.test.ts

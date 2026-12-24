@@ -815,6 +815,39 @@ projectFamilies:
     verifiedAt: 2026-12-22T00:00:00Z
     notes: Node.js/TypeScript pilot family (V3.0, ADR-044). Node 22.x + TypeScript 5.8.3; verified by a real npm install + npm test of the generated project. npm installs stay outside build verification until a sandboxed worker exists.
 
+  - id: node-ts-event-service
+    template:
+      id: org.forgex.template.node-ts-event-service
+      version: 1.0.0
+    buildSystem: npm
+    buildVerification:
+      tool: npm
+      args: ["test"]
+    scaffoldingTypes:
+      language: typescript
+      types:
+        string: string
+        int: number
+        long: number
+        decimal: number
+        boolean: boolean
+        date: string
+        timestamp: string
+        uuid: string
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
+    javaVersion: "21"
+    status: verified
+    verifiedAt: 2026-12-24T00:00:00Z
+    notes: Event-driven blueprint family (V3.2, ADR-046). npm workspaces monorepo (event-bus + service packages, zero runtime dependencies); verified by a real npm install + npm test of the generated project.
+
   - id: python-pytest-service
     template:
       id: org.forgex.template.python-pytest-service

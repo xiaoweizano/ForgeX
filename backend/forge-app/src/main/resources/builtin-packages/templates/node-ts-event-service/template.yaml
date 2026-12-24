@@ -1,0 +1,94 @@
+schemaVersion: "1"
+id: org.forgex.template.node-ts-event-service
+name: Node TypeScript Event Service
+version: 1.0.0
+description: >-
+  Event-driven service blueprint built as an npm workspaces monorepo: an event-bus package
+  (typed in-process publish/subscribe with error isolation and dead letters) and a service
+  package that wires domain event handlers onto the bus and runs a demo flow. The third
+  non-Java project family (V3.2, ADR-046) — a multi-module blueprint with its own handler and
+  source slots. No runtime dependencies; TypeScript 5.8.3 and the node test runner are pinned.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/node-ts-event-service
+projectKind: node-ts-event-service
+buildSystems:
+  - npm
+providesCapabilities: []
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+files:
+  - source: files/package.json.ftl
+    target: package.json
+    strategy: create
+  - source: files/tsconfig.base.json
+    target: tsconfig.base.json
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/packages/event-bus/package.json.ftl
+    target: packages/event-bus/package.json
+    strategy: create
+  - source: files/packages/event-bus/tsconfig.json
+    target: packages/event-bus/tsconfig.json
+    strategy: create
+  - source: files/packages/event-bus/src/index.ts.ftl
+    target: packages/event-bus/src/index.ts
+    strategy: create
+  - source: files/packages/event-bus/src/bus.ts.ftl
+    target: packages/event-bus/src/bus.ts
+    strategy: create
+  - source: files/packages/event-bus/src/bus.test.ts.ftl
+    target: packages/event-bus/src/bus.test.ts
+    strategy: create
+  - source: files/packages/service/package.json.ftl
+    target: packages/service/package.json
+    strategy: create
+  - source: files/packages/service/tsconfig.json
+    target: packages/service/tsconfig.json
+    strategy: create
+  - source: files/packages/service/src/handlers/order-handlers.ts.ftl
+    target: packages/service/src/handlers/order-handlers.ts
+    strategy: create
+  - source: files/packages/service/src/main.ts.ftl
+    target: packages/service/src/main.ts
+    strategy: create
+  - source: files/packages/service/src/main.test.ts.ftl
+    target: packages/service/src/main.test.ts
+    strategy: create
+slots:
+  - id: handlers
+    kind: files
+    targetRoot: packages/service/src/handlers
+    merge: create
+    description: Domain event handlers contributed by providers.
+  - id: source
+    kind: files
+    targetRoot: packages/service/src
+    merge: create
+    description: Additional service sources contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the generated README.
+  - id: ci
+    kind: files
+    targetRoot: .github/workflows
+    merge: create
+    description: CI workflow files contributed by providers (opt-in).
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: npm
+      versions:
+        - "22.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=2.6.0 <3.0.0"

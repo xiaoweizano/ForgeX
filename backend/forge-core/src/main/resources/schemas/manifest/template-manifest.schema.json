@@ -60,7 +60,8 @@
         "kotlin-gradle-service",
         "node-ts-service",
         "python-pytest-service",
-        "go-http-service"
+        "go-http-service",
+        "node-ts-event-service"
       ],
       "description": "Known project families. Adding a kind is an additive schema revision (manifest schema version 1 stays compatible)."
     },

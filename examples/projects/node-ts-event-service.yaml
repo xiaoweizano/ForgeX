@@ -1,0 +1,20 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: event-service
+  name: Event Service
+  description: Event-driven service blueprint built as an npm workspaces monorepo.
+  packageName: com.acme.events
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.node-ts-event-service
+  versionRange: 1.0.0
+build:
+  system: npm
+  toolVersion: "22.x"
+capabilities: []
+parameters: {}
+output:
+  fileName: event-service
+  includeGenerationReport: true
