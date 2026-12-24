@@ -567,6 +567,26 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.generation.UpgradeService upgradeService(
+            dev.forgex.core.generation.GenerationJobService generationJobService,
+            dev.forgex.core.generation.ports.PlanSnapshotRepository planSnapshotRepository,
+            dev.forgex.core.resolver.Resolver resolver,
+            dev.forgex.core.generator.Generator generator,
+            dev.forgex.core.audit.AuditEventRepository auditEventRepository,
+            dev.forgex.common.id.IdGenerator idGenerator,
+            java.time.Clock clock) {
+        return new dev.forgex.core.generation.UpgradeService(
+                generationJobService,
+                planSnapshotRepository,
+                resolver,
+                generator,
+                auditEventRepository,
+                idGenerator,
+                clock,
+                false);
+    }
+
+    @Bean
     public dev.forgex.storage.FileSystemGeneratedArtifactStore generatedArtifactStore(
             dev.forgex.storage.StorageLayout storageLayout, dev.forgex.common.id.IdGenerator idGenerator) {
         return new dev.forgex.storage.FileSystemGeneratedArtifactStore(storageLayout, idGenerator);

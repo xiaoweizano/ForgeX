@@ -48,6 +48,7 @@ public class GenerationJobController {
     private final GeneratedArtifactRepository artifactRepository;
     private final ObjectMapper objectMapper;
     private final dev.forgex.core.generation.DirectoryWriteService directoryWriteService;
+    private final dev.forgex.core.generation.UpgradeService upgradeService;
     private final String runtimeMode;
 
     public GenerationJobController(
@@ -58,6 +59,7 @@ public class GenerationJobController {
             GeneratedArtifactRepository artifactRepository,
             ObjectMapper objectMapper,
             dev.forgex.core.generation.DirectoryWriteService directoryWriteService,
+            dev.forgex.core.generation.UpgradeService upgradeService,
             @org.springframework.beans.factory.annotation.Value("${forgex.runtime.mode:local}") String runtimeMode) {
         this.jobService = jobService;
         this.specValidator = specValidator;
@@ -66,6 +68,7 @@ public class GenerationJobController {
         this.artifactRepository = artifactRepository;
         this.objectMapper = objectMapper;
         this.directoryWriteService = directoryWriteService;
+        this.upgradeService = upgradeService;
         this.runtimeMode = runtimeMode;
     }
 
@@ -81,6 +84,25 @@ public class GenerationJobController {
     public record WritePreviewRequestDto(String directory) {}
 
     public record WriteRequestDto(String directory, Map<String, String> decisions) {}
+
+    /** Upgrade assistant request (V3.2): preview by default; confirmed=true executes. */
+    public record UpgradeRequestDto(
+            String directory,
+            Boolean confirmed,
+            Map<String, String> decisions,
+            List<String> acknowledgedWarnings,
+            String clientRequestId) {}
+
+    public record UpgradeDto(
+            String mode,
+            String status,
+            String oldJobId,
+            String directory,
+            JsonNode diff,
+            JsonNode planDiff,
+            JobDto job,
+            JsonNode write,
+            List<DiagnosticDto> diagnostics) {}
 
     public record JobDto(
             String id,
@@ -245,6 +267,52 @@ public class GenerationJobController {
         var outcome = directoryWriteService.write(
                 generationId, body.directory(), body.decisions(), actor(request), TraceContext.from(request));
         return ApiEnvelope.ok(objectMapper.valueToTree(outcome), TraceContext.from(request));
+    }
+
+    @PostMapping("/{generationId}/upgrade")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(
+            summary = "Upgrade a locally written project to the job's freshly resolved plan (local runtime mode)",
+            description = "Preview by default: classifies every file the new plan would add or change against the"
+                    + " directory and the old generation report checksums (NEW, UNCHANGED_SINCE_GENERATION,"
+                    + " USER_MODIFIED, UP_TO_DATE, REMOVED_FROM_PLAN) without writing anything. confirmed=true"
+                    + " requires an explicit replace/keep/merge-later decision for every locally modified file,"
+                    + " creates the new generation as an immutable job (the old artifact stays as backup), backs up"
+                    + " every overwritten file under .forgex-backup/ and never deletes files dropped by the plan"
+                    + " (V3.2).")
+    public ApiEnvelope<UpgradeDto> upgrade(
+            @PathVariable String generationId,
+            @RequestBody(required = false) UpgradeRequestDto body,
+            HttpServletRequest request) {
+        requireLocalMode();
+        requireValidJobId(generationId);
+        var result = upgradeService.upgrade(
+                generationId,
+                body == null ? null : body.directory(),
+                body != null && Boolean.TRUE.equals(body.confirmed()),
+                body == null ? null : body.decisions(),
+                body == null || body.acknowledgedWarnings() == null ? List.of() : body.acknowledgedWarnings(),
+                body == null ? null : body.clientRequestId(),
+                actor(request),
+                TraceContext.from(request));
+        JsonNode diff = objectMapper.valueToTree(result.diff());
+        JsonNode planDiff = result.planDiff() == null ? null : objectMapper.valueToTree(result.planDiff());
+        JobDto job = result.job() == null ? null : toDto(result.job());
+        JsonNode write = result.write() == null ? null : objectMapper.valueToTree(result.write());
+        List<DiagnosticDto> diagnostics =
+                result.diagnostics().stream().map(this::toDiagnostic).toList();
+        return ApiEnvelope.ok(
+                new UpgradeDto(
+                        result.mode(),
+                        result.status(),
+                        result.oldJobId(),
+                        result.directory(),
+                        diff,
+                        planDiff,
+                        job,
+                        write,
+                        diagnostics),
+                TraceContext.from(request));
     }
 
     /** The acting account username from server-mode auth; local mode keeps the legacy operator. */

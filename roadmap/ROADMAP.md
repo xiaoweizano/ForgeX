@@ -221,8 +221,9 @@ Guardrails:
 
 ## V3.2 — Advanced generation and lifecycle automation
 
-**Status:** discovery & architecture review accepted (`specs/V3_2_DISCOVERY.md`, ADR-046); first
-implementation sprint moves scaffolding type mapping to family data, then the upgrade assistant.
+**Status:** discovery & architecture review accepted (`specs/V3_2_DISCOVERY.md`, ADR-046);
+implemented: family-scoped scaffolding type mapping (Sprint 83) and the upgrade assistant backend
+(Sprint 84); next: drift analysis and upgrade UI (Sprint 85).
 
 Potential features:
 - Schema-driven CRUD and domain scaffolding.

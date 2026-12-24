@@ -3,6 +3,48 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 84: Upgrade Assistant Backend (V3.2, ADR-046)
+
+File-level upgrade path for projects already written from a generation job: compare the freshly
+re-resolved plan against the real directory using the old generation report's checksums, preview
+first, and never overwrite local user work silently.
+
+### Backend — file-level upgrade diff and execution
+
+- `UpgradeDiff` (core, pure): classifies every file the new plan adds or changes as `NEW`,
+  `UNCHANGED_SINCE_GENERATION` (local content still matches the old report checksum),
+  `USER_MODIFIED` (checksum mismatch or file unknown to the old generation — requires a decision),
+  `UP_TO_DATE`, or `REMOVED_FROM_PLAN` (reported for awareness, never deleted). Files the new plan
+  does not change are omitted; entries carry old/new/local SHA-256 plus a per-state summary.
+- `UpgradeService` (core): preview re-resolves the job's persisted spec and renders the new plan
+  without writing anything; `confirmed=true` requires an explicit `replace` / `keep` /
+  `merge-later` decision for every `USER_MODIFIED` file (unknown targets, stale decisions and
+  invalid values fail validation before a job is created), creates the new generation as an
+  ordinary immutable job (the old artifact stays as backup), re-classifies against the directory
+  right before writing, writes only the diff's files, and backs up every overwritten file under
+  `.forgex-backup/<newJobId>-<timestamp>/`. Files dropped by the new plan are never deleted.
+  Preview and execution are audited (`generation.upgrade.preview` / `.executed`).
+- `POST /api/v1/generations/{id}/upgrade` (local runtime mode): request `{directory, confirmed,
+  decisions, acknowledgedWarnings, clientRequestId}`; response carries the diff, structural plan
+  diff, the new job and the write outcome (written/unchanged/skipped/backedUp).
+- `ArchiveWriter.resolveEntry` is package-visible so the upgrade diff reuses the same path-escape
+  guard as directory writes.
+
+### Tests
+
+- `UpgradeDiffTest`: all five states, old/new/local checksum fields, the `NEW`/added-file cases,
+  empty diff, and decision attachment only to entries that require one.
+- `UpgradeAssistantIntegrationTest`: preview with nothing written, automatic replacement of an
+  untouched file with backup and old artifact still downloadable, `USER_MODIFIED` conflict before
+  any job is created, `keep` / `merge-later` leaving local content untouched, `replace` with the
+  user's version backed up, invalid targets and decisions rejected.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 431 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- Frontend untouched.
+
 ## Unreleased — Sprint 83: Family-Scoped Scaffolding Types (V3.2)
 
 First ADR-046 implementation sprint: the logical-type → language-type mapping leaves resolver

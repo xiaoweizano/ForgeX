@@ -165,7 +165,7 @@ public class ArchiveWriter {
     }
 
     /** Resolves one archive-relative path under the root and rejects anything escaping it. */
-    private static Path resolveEntry(Path root, String relative) {
+    static Path resolveEntry(Path root, String relative) {
         String normalized = relative.replace('\\', '/');
         if (normalized.startsWith("/")
                 || normalized.contains("..")
