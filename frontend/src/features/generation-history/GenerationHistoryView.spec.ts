@@ -4,7 +4,7 @@ import ElementPlus from 'element-plus'
 import { createPinia } from 'pinia'
 import * as generationApi from '@/api/generation'
 import * as agentApi from '@/api/agent'
-import type { GenerationJob, GenerationPreview } from '@/api/generation-types'
+import type { GenerationJob, GenerationPreview, UpgradeResult } from '@/api/generation-types'
 import GenerationHistoryView from '@/features/generation-history/GenerationHistoryView.vue'
 
 vi.mock('@/api/agent', () => ({
@@ -27,6 +27,8 @@ vi.mock('@/api/generation', () => ({
   downloadGeneration: vi.fn((id: string) => `/api/v1/generations/${id}/download`),
   previewDirectoryWrite: vi.fn(),
   writeGenerationToDirectory: vi.fn(),
+  upgradeGeneration: vi.fn(),
+  analyzeDrift: vi.fn(),
 }))
 
 const api = vi.mocked(generationApi)
@@ -211,9 +213,11 @@ describe('GenerationHistoryView', () => {
     await wrapper.find('tbody tr').trigger('click')
     await flushPromises()
 
-    const button = wrapper.find('.verification button')
-    expect(button.exists()).toBe(true)
-    await button.trigger('click')
+    const button = wrapper
+      .findAll('button')
+      .find((candidate) => candidate.text() === 'Verify build')
+    expect(button).toBeDefined()
+    await button!.trigger('click')
     await flushPromises()
 
     expect(api.verifyBuild).toHaveBeenCalledWith(completedJob.id)
@@ -401,5 +405,149 @@ describe('GenerationHistoryView', () => {
       'D:/workspace/project',
     )
     expect(wrapper.text()).toContain('Opened D:/workspace/project (code)')
+  })
+
+  it('previews an upgrade, requires decisions for modified files and executes it', async () => {
+    api.listGenerations.mockResolvedValue({
+      items: [completedJob],
+      page: { number: 1, size: 20, totalItems: 1, totalPages: 1 },
+    })
+    api.getGenerationPreview.mockResolvedValue(preview)
+    const upgradePreview: UpgradeResult = {
+      mode: 'preview',
+      status: 'valid',
+      oldJobId: completedJob.id,
+      directory: 'D:/projects/demo',
+      diff: {
+        entries: [
+          {
+            path: 'src/main/resources/application.yml',
+            state: 'UNCHANGED_SINCE_GENERATION',
+            oldSha256: 'a',
+            newSha256: 'b',
+            localSha256: 'a',
+            requiresDecision: false,
+            decision: null,
+          },
+          {
+            path: 'README.md',
+            state: 'USER_MODIFIED',
+            oldSha256: 'a',
+            newSha256: 'b',
+            localSha256: 'c',
+            requiresDecision: true,
+            decision: null,
+          },
+        ],
+        summary: {
+          newFiles: 0,
+          unchangedSinceGeneration: 1,
+          userModified: 1,
+          upToDate: 0,
+          removedFromPlan: 0,
+        },
+      },
+      planDiff: null,
+      job: null,
+      write: null,
+      diagnostics: [],
+    }
+    api.upgradeGeneration.mockResolvedValueOnce(upgradePreview).mockResolvedValueOnce({
+      ...upgradePreview,
+      mode: 'executed',
+      job: { ...completedJob, id: '01JOBJOBJOBJOBJOBJOBJOBJOB3' },
+      write: {
+        directory: 'D:/projects/demo',
+        written: ['src/main/resources/application.yml'],
+        unchanged: [],
+        skipped: ['README.md'],
+        backedUp: ['src/main/resources/application.yml'],
+      },
+    })
+
+    const wrapper = mountHistory()
+    await flushPromises()
+    await wrapper.find('tbody tr').trigger('click')
+    await flushPromises()
+
+    await wrapper
+      .find('input[aria-label="Target directory for the upgrade"]')
+      .setValue('D:/projects/demo')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Preview upgrade')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(api.upgradeGeneration).toHaveBeenCalledWith(completedJob.id, {
+      directory: 'D:/projects/demo',
+    })
+    expect(wrapper.text()).toContain('1 locally modified')
+    expect(wrapper.text()).toContain('unchanged since generation')
+
+    const confirmButton = wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Confirm upgrade')!
+    expect(confirmButton.attributes('disabled')).toBeDefined()
+
+    await wrapper.find('select[aria-label="Upgrade decision for README.md"]').setValue('keep')
+    expect(confirmButton.attributes('disabled')).toBeUndefined()
+    await confirmButton.trigger('click')
+    await flushPromises()
+
+    expect(api.upgradeGeneration).toHaveBeenLastCalledWith(completedJob.id, {
+      directory: 'D:/projects/demo',
+      confirmed: true,
+      decisions: { 'README.md': 'keep' },
+      clientRequestId: expect.any(String),
+    })
+    expect(wrapper.text()).toContain('Upgraded to job 01JOBJOBJOBJOBJOBJOBJOBJOB3')
+    expect(wrapper.text()).toContain('skipped 1')
+  })
+
+  it('runs a read-only drift analysis and lists the differing files', async () => {
+    api.listGenerations.mockResolvedValue({
+      items: [completedJob],
+      page: { number: 1, size: 20, totalItems: 1, totalPages: 1 },
+    })
+    api.getGenerationPreview.mockResolvedValue(preview)
+    api.analyzeDrift.mockResolvedValue({
+      jobId: completedJob.id,
+      planHash: completedJob.planHash,
+      directory: 'D:/projects/demo',
+      inSync: false,
+      summary: { unchanged: 10, modified: 1, deleted: 1, added: 1 },
+      files: [
+        { path: 'README.md', state: 'DELETED', expectedSha256: 'a', localSha256: null },
+        { path: 'notes.txt', state: 'ADDED', expectedSha256: null, localSha256: 'b' },
+        {
+          path: 'src/main/resources/application.yml',
+          state: 'MODIFIED',
+          expectedSha256: 'a',
+          localSha256: 'c',
+        },
+      ],
+    })
+
+    const wrapper = mountHistory()
+    await flushPromises()
+    await wrapper.find('tbody tr').trigger('click')
+    await flushPromises()
+
+    await wrapper
+      .find('input[aria-label="Target directory for drift analysis"]')
+      .setValue('D:/projects/demo')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Analyze drift')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(api.analyzeDrift).toHaveBeenCalledWith(completedJob.id, 'D:/projects/demo')
+    expect(wrapper.text()).toContain('1 modified')
+    expect(wrapper.text()).toContain('1 deleted')
+    expect(wrapper.text()).toContain('1 added')
+    expect(wrapper.text()).toContain('notes.txt')
+    expect(wrapper.text()).toContain('DELETED')
   })
 })

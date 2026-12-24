@@ -2,11 +2,14 @@ import { apiRequest } from './http'
 import type { Page } from '@/api/catalog-types'
 import type {
   BuildVerification,
+  DriftReport,
   GenerationJob,
   GenerationPreview,
   GenerationJobStatus,
   RegenerateResult,
   ResolutionResult,
+  UpgradeDecision,
+  UpgradeResult,
   WriteOutcome,
   WritePreview,
 } from './generation-types'
@@ -135,5 +138,35 @@ export function writeGenerationToDirectory(
   return apiRequest<WriteOutcome>(`/api/v1/generations/${encodeURIComponent(id)}/write`, {
     method: 'POST',
     body: JSON.stringify({ directory, decisions }),
+  })
+}
+
+export interface UpgradeGenerationRequest {
+  directory: string
+  confirmed?: boolean
+  decisions?: Record<string, UpgradeDecision>
+  clientRequestId?: string
+}
+
+/**
+ * Upgrade assistant (V3.2): preview by default, classifying every changed file against the old
+ * generation report checksums; confirmed=true creates a new immutable job and writes with
+ * explicit per-file decisions.
+ */
+export function upgradeGeneration(
+  id: string,
+  request: UpgradeGenerationRequest,
+): Promise<UpgradeResult> {
+  return apiRequest<UpgradeResult>(`/api/v1/generations/${encodeURIComponent(id)}/upgrade`, {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+}
+
+/** Read-only drift analysis (V3.2): directory checksums against the generation report. */
+export function analyzeDrift(id: string, directory: string): Promise<DriftReport> {
+  return apiRequest<DriftReport>(`/api/v1/generations/${encodeURIComponent(id)}/drift`, {
+    method: 'POST',
+    body: JSON.stringify({ directory }),
   })
 }

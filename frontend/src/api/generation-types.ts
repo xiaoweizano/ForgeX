@@ -194,3 +194,70 @@ export interface WriteOutcome {
   skipped: string[]
   backedUp: string[]
 }
+
+/** V3.2 upgrade assistant: per-file classification against the old report and the directory. */
+export type UpgradeState =
+  'NEW' | 'UNCHANGED_SINCE_GENERATION' | 'USER_MODIFIED' | 'UP_TO_DATE' | 'REMOVED_FROM_PLAN'
+
+export type UpgradeDecision = 'replace' | 'keep' | 'merge-later'
+
+export interface UpgradeEntry {
+  path: string
+  state: UpgradeState
+  oldSha256: string | null
+  newSha256: string | null
+  localSha256: string | null
+  requiresDecision: boolean
+  decision: UpgradeDecision | null
+}
+
+export interface UpgradeSummary {
+  newFiles: number
+  unchangedSinceGeneration: number
+  userModified: number
+  upToDate: number
+  removedFromPlan: number
+}
+
+export interface UpgradeDiff {
+  entries: UpgradeEntry[]
+  summary: UpgradeSummary
+}
+
+export interface UpgradeResult {
+  mode: 'preview' | 'executed'
+  status: string
+  oldJobId: string
+  directory: string
+  diff: UpgradeDiff
+  planDiff: PlanDiff | null
+  job: GenerationJob | null
+  write: WriteOutcome | null
+  diagnostics: GenerationDiagnostic[]
+}
+
+/** V3.2 read-only drift analysis: directory checksums vs the generation report. */
+export type DriftState = 'MODIFIED' | 'DELETED' | 'ADDED'
+
+export interface DriftEntry {
+  path: string
+  state: DriftState
+  expectedSha256: string | null
+  localSha256: string | null
+}
+
+export interface DriftSummary {
+  unchanged: number
+  modified: number
+  deleted: number
+  added: number
+}
+
+export interface DriftReport {
+  jobId: string
+  planHash: string | null
+  directory: string
+  inSync: boolean
+  summary: DriftSummary
+  files: DriftEntry[]
+}

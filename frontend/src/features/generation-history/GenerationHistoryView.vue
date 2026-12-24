@@ -12,21 +12,27 @@ import {
   type AgentInfo,
 } from '@/api/agent'
 import {
+  analyzeDrift,
   downloadGeneration,
   getBuildVerification,
   getGenerationPreview,
   listGenerations,
   previewDirectoryWrite,
   regenerateGeneration,
+  upgradeGeneration,
   verifyBuild,
   writeGenerationToDirectory,
 } from '@/api/generation'
 import type {
   BuildVerification,
+  DriftReport,
   GenerationJob,
   GenerationJobStatus,
   GenerationPreview,
   RegenerateResult,
+  UpgradeDecision,
+  UpgradeEntry,
+  UpgradeResult,
   WriteOutcome,
   WritePreview,
 } from '@/api/generation-types'
@@ -76,6 +82,19 @@ const connectingAgent = ref(false)
 const openingInIde = ref(false)
 const openMessage = ref<string | null>(null)
 
+const upgradeDirectory = ref('')
+const upgradePreview = ref<UpgradeResult | null>(null)
+const upgradeResult = ref<UpgradeResult | null>(null)
+const upgradeDecisions = ref<Record<string, string>>({})
+const upgradeError = ref<string | null>(null)
+const previewingUpgrade = ref(false)
+const executingUpgrade = ref(false)
+
+const driftDirectory = ref('')
+const driftReport = ref<DriftReport | null>(null)
+const driftError = ref<string | null>(null)
+const analyzingDrift = ref(false)
+
 async function load(): Promise<void> {
   loading.value = true
   error.value = null
@@ -111,6 +130,14 @@ async function openPreview(job: GenerationJob): Promise<void> {
   writeDecisions.value = {}
   writeOutcome.value = null
   writeError.value = null
+  upgradeDirectory.value = ''
+  upgradePreview.value = null
+  upgradeResult.value = null
+  upgradeDecisions.value = {}
+  upgradeError.value = null
+  driftDirectory.value = ''
+  driftReport.value = null
+  driftError.value = null
   if (!job.previewAvailable) {
     return
   }
@@ -297,6 +324,97 @@ async function openInIde(): Promise<void> {
     writeError.value = apiError.message ?? 'Opening the folder failed.'
   } finally {
     openingInIde.value = false
+  }
+}
+
+/* ---------- upgrade assistant and drift analysis (V3.2) ---------- */
+
+const upgradeModified = computed(
+  () => upgradePreview.value?.diff.entries.filter((entry) => entry.requiresDecision) ?? [],
+)
+const upgradeReady = computed(
+  () =>
+    upgradePreview.value !== null &&
+    upgradeModified.value.every((entry) => Boolean(upgradeDecisions.value[entry.path])),
+)
+
+function upgradeStateLabel(state: UpgradeEntry['state']): string {
+  switch (state) {
+    case 'NEW':
+      return 'new'
+    case 'UNCHANGED_SINCE_GENERATION':
+      return 'unchanged since generation'
+    case 'USER_MODIFIED':
+      return 'locally modified'
+    case 'UP_TO_DATE':
+      return 'up to date'
+    case 'REMOVED_FROM_PLAN':
+      return 'removed from plan'
+  }
+}
+
+async function preflightUpgrade(): Promise<void> {
+  if (!selected.value || !upgradeDirectory.value.trim()) {
+    return
+  }
+  previewingUpgrade.value = true
+  upgradeError.value = null
+  upgradePreview.value = null
+  upgradeResult.value = null
+  upgradeDecisions.value = {}
+  try {
+    upgradePreview.value = await upgradeGeneration(selected.value.id, {
+      directory: upgradeDirectory.value.trim(),
+    })
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    upgradeError.value = apiError.message ?? 'The upgrade preview failed.'
+  } finally {
+    previewingUpgrade.value = false
+  }
+}
+
+async function executeUpgrade(): Promise<void> {
+  if (!selected.value || !upgradeDirectory.value.trim()) {
+    return
+  }
+  executingUpgrade.value = true
+  upgradeError.value = null
+  const decisions: Record<string, UpgradeDecision> = {}
+  for (const entry of upgradeModified.value) {
+    decisions[entry.path] = upgradeDecisions.value[entry.path] as UpgradeDecision
+  }
+  try {
+    upgradeResult.value = await upgradeGeneration(selected.value.id, {
+      directory: upgradeDirectory.value.trim(),
+      confirmed: true,
+      decisions,
+      clientRequestId: `upgrade-${selected.value.id}-${Date.now()}`,
+    })
+    upgradePreview.value = null
+    await load()
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    upgradeError.value = apiError.message ?? 'The upgrade failed.'
+  } finally {
+    executingUpgrade.value = false
+  }
+}
+
+async function runDriftAnalysis(): Promise<void> {
+  if (!selected.value || !driftDirectory.value.trim()) {
+    return
+  }
+  analyzingDrift.value = true
+  driftError.value = null
+  driftReport.value = null
+  try {
+    driftReport.value = await analyzeDrift(selected.value.id, driftDirectory.value.trim())
+  } catch (cause) {
+    const apiError = cause as { code?: string; message?: string }
+    driftError.value = apiError.message ?? 'The drift analysis failed.'
+  } finally {
+    analyzingDrift.value = false
   }
 }
 
@@ -717,6 +835,134 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
                 {{ openMessage }}
               </p>
             </div>
+          </section>
+
+          <section v-if="selected.status === 'COMPLETED'" class="write-directory">
+            <div class="verification-heading">
+              <h4>Upgrade project</h4>
+            </div>
+            <p class="verification-note">
+              Local runtime mode only. Compares the job's freshly resolved plan with the directory
+              using the generation report checksums. Untouched files are updated automatically;
+              locally modified files need an explicit replace / keep / merge-later decision; every
+              overwrite is backed up under <span class="fx-mono">.forgex-backup/</span>, files
+              removed from the plan are never deleted, and the previous artifact stays available as
+              the backup.
+            </p>
+            <div class="write-row">
+              <input
+                v-model="upgradeDirectory"
+                class="write-input"
+                type="text"
+                placeholder="Existing absolute directory, e.g. D:\projects\my-app"
+                aria-label="Target directory for the upgrade"
+                @keydown.enter="preflightUpgrade"
+              />
+              <el-button
+                plain
+                :loading="previewingUpgrade"
+                :disabled="!upgradeDirectory.trim()"
+                @click="preflightUpgrade"
+              >
+                Preview upgrade
+              </el-button>
+            </div>
+            <p v-if="upgradeError" class="regenerate-error" role="alert">{{ upgradeError }}</p>
+            <template v-if="upgradePreview">
+              <p class="regenerate-note">
+                {{ upgradePreview.diff.entries.length }} changed files ·
+                {{ upgradePreview.diff.summary.newFiles }} new ·
+                {{ upgradePreview.diff.summary.unchangedSinceGeneration }} safe to update ·
+                <strong>{{ upgradePreview.diff.summary.userModified }} locally modified</strong> ·
+                {{ upgradePreview.diff.summary.upToDate }} up to date ·
+                {{ upgradePreview.diff.summary.removedFromPlan }} removed from plan
+              </p>
+              <ul v-if="upgradePreview.diff.entries.length" class="write-conflicts">
+                <li
+                  v-for="entry in upgradePreview.diff.entries"
+                  :key="entry.path"
+                  class="write-conflict"
+                >
+                  <span class="fx-mono write-path">{{ entry.path }}</span>
+                  <span class="fx-mono">{{ upgradeStateLabel(entry.state) }}</span>
+                  <select
+                    v-if="entry.requiresDecision"
+                    v-model="upgradeDecisions[entry.path]"
+                    class="filter-select"
+                    :aria-label="`Upgrade decision for ${entry.path}`"
+                  >
+                    <option value="">Choose…</option>
+                    <option value="replace">replace (backup first)</option>
+                    <option value="keep">keep local version</option>
+                    <option value="merge-later">merge later</option>
+                  </select>
+                </li>
+              </ul>
+              <p v-else class="regenerate-note">No files changed by the new plan.</p>
+              <el-button
+                type="primary"
+                plain
+                :loading="executingUpgrade"
+                :disabled="!upgradeReady"
+                @click="executeUpgrade"
+              >
+                Confirm upgrade
+              </el-button>
+            </template>
+            <p v-if="upgradeResult" class="regenerate-note ok-note" role="status">
+              Upgraded{{ upgradeResult.job ? ` to job ${upgradeResult.job.id}` : '' }}: written
+              {{ upgradeResult.write?.written.length ?? 0 }} · skipped
+              {{ upgradeResult.write?.skipped.length ?? 0 }} · backed up
+              {{ upgradeResult.write?.backedUp.length ?? 0 }} in {{ upgradeResult.directory }}
+            </p>
+          </section>
+
+          <section v-if="selected.status === 'COMPLETED'" class="verification">
+            <div class="verification-heading">
+              <h4>Drift analysis</h4>
+            </div>
+            <p class="verification-note">
+              Read-only comparison of the directory with this generation's report checksums. Build,
+              VCS, cache and backup directories are ignored; nothing is written or executed.
+            </p>
+            <div class="write-row">
+              <input
+                v-model="driftDirectory"
+                class="write-input"
+                type="text"
+                placeholder="Existing absolute directory, e.g. D:\projects\my-app"
+                aria-label="Target directory for drift analysis"
+                @keydown.enter="runDriftAnalysis"
+              />
+              <el-button
+                plain
+                :loading="analyzingDrift"
+                :disabled="!driftDirectory.trim()"
+                @click="runDriftAnalysis"
+              >
+                Analyze drift
+              </el-button>
+            </div>
+            <p v-if="driftError" class="preview-error" role="alert">{{ driftError }}</p>
+            <template v-if="driftReport">
+              <p v-if="driftReport.inSync" class="regenerate-note ok-note" role="status">
+                In sync — {{ driftReport.summary.unchanged }} files match the generation report.
+              </p>
+              <template v-else>
+                <p class="regenerate-note">
+                  {{ driftReport.summary.unchanged }} unchanged ·
+                  <strong>{{ driftReport.summary.modified }} modified</strong> ·
+                  {{ driftReport.summary.deleted }} deleted · {{ driftReport.summary.added }} added
+                  in {{ driftReport.directory }}
+                </p>
+                <ul class="write-conflicts">
+                  <li v-for="entry in driftReport.files" :key="entry.path" class="write-conflict">
+                    <span class="fx-mono write-path">{{ entry.path }}</span>
+                    <span class="fx-mono">{{ entry.state }}</span>
+                  </li>
+                </ul>
+              </template>
+            </template>
           </section>
 
           <section v-if="selected.status === 'COMPLETED'" class="verification">

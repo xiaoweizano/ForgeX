@@ -3,6 +3,51 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 85: Drift Analysis and Upgrade UI (V3.2, ADR-046)
+
+Read-only project drift analysis plus the history-page UI for drift and the Sprint 84 upgrade
+assistant.
+
+### Backend — read-only drift analysis
+
+- `ProjectDrift` (core, pure): compares a generation job's report checksums with the directory's
+  local checksums; reports `MODIFIED`, `DELETED` and `ADDED` files (sorted, with expected/local
+  SHA-256) and counts identical files in the summary; `inSync` is true when nothing differs.
+- `DriftService` (core): local-mode read-only analysis — validates the job and target directory,
+  walks the directory without following symbolic links, caps the file count, and ignores build,
+  VCS, cache and platform-backup directories (`.git`, `target`, `build`, `out`, `node_modules`,
+  `.venv`, `venv`, `.gradle`, `.idea`, `.vscode`, `__pycache__`, `.forgex-backup`) plus the
+  generation report file itself; reported paths inside those directories are still compared.
+  Nothing is written, deleted or executed.
+- `POST /api/v1/generations/{id}/drift` (local runtime mode): request `{directory}`; returns
+  `{jobId, planHash, directory, inSync, summary, files}`.
+
+### Frontend — history page upgrade and drift panels
+
+- `api/generation.ts` + `generation-types.ts`: typed `upgradeGeneration` and `analyzeDrift`
+  clients and result types (upgrade diff entries/summary, write outcome, drift report).
+- `GenerationHistoryView.vue`: an "Upgrade project" panel (directory input, preview with per-file
+  state labels and replace/keep/merge-later selects for locally modified files, confirmation
+  gated on complete decisions, outcome summary) and a read-only "Drift analysis" panel (directory
+  input, in-sync message or modified/deleted/added summary with the differing file list).
+
+### Tests
+
+- `ProjectDriftTest`: modified/deleted/added classification, checksum fields, summary counts,
+  in-sync baseline and all-deleted case.
+- `DriftAnalysisIntegrationTest`: in-sync directory right after writing, modified/deleted/added
+  detection, ignored build/dependency/backup directories and report file, read-only guarantee,
+  invalid targets and unknown job.
+- `GenerationHistoryView.spec.ts`: upgrade preview → decision gating → confirmed execution with
+  decisions; drift analysis rendering of summary and diff entries.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 436 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Frontend**: vitest 187 passed (38 files), `vue-tsc --noEmit`, ESLint and `vite build` clean
+  (changed files Prettier-formatted).
+
 ## Unreleased — Sprint 84: Upgrade Assistant Backend (V3.2, ADR-046)
 
 File-level upgrade path for projects already written from a generation job: compare the freshly

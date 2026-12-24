@@ -587,6 +587,13 @@ public class PlatformConfiguration {
     }
 
     @Bean
+    public dev.forgex.core.generation.DriftService driftService(
+            dev.forgex.core.generation.GenerationJobService generationJobService,
+            dev.forgex.core.generation.ports.PlanSnapshotRepository planSnapshotRepository) {
+        return new dev.forgex.core.generation.DriftService(generationJobService, planSnapshotRepository);
+    }
+
+    @Bean
     public dev.forgex.storage.FileSystemGeneratedArtifactStore generatedArtifactStore(
             dev.forgex.storage.StorageLayout storageLayout, dev.forgex.common.id.IdGenerator idGenerator) {
         return new dev.forgex.storage.FileSystemGeneratedArtifactStore(storageLayout, idGenerator);

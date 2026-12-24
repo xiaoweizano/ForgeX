@@ -49,6 +49,7 @@ public class GenerationJobController {
     private final ObjectMapper objectMapper;
     private final dev.forgex.core.generation.DirectoryWriteService directoryWriteService;
     private final dev.forgex.core.generation.UpgradeService upgradeService;
+    private final dev.forgex.core.generation.DriftService driftService;
     private final String runtimeMode;
 
     public GenerationJobController(
@@ -60,6 +61,7 @@ public class GenerationJobController {
             ObjectMapper objectMapper,
             dev.forgex.core.generation.DirectoryWriteService directoryWriteService,
             dev.forgex.core.generation.UpgradeService upgradeService,
+            dev.forgex.core.generation.DriftService driftService,
             @org.springframework.beans.factory.annotation.Value("${forgex.runtime.mode:local}") String runtimeMode) {
         this.jobService = jobService;
         this.specValidator = specValidator;
@@ -69,6 +71,7 @@ public class GenerationJobController {
         this.objectMapper = objectMapper;
         this.directoryWriteService = directoryWriteService;
         this.upgradeService = upgradeService;
+        this.driftService = driftService;
         this.runtimeMode = runtimeMode;
     }
 
@@ -84,6 +87,9 @@ public class GenerationJobController {
     public record WritePreviewRequestDto(String directory) {}
 
     public record WriteRequestDto(String directory, Map<String, String> decisions) {}
+
+    /** Read-only drift analysis request (V3.2). */
+    public record DriftRequestDto(String directory) {}
 
     /** Upgrade assistant request (V3.2): preview by default; confirmed=true executes. */
     public record UpgradeRequestDto(
@@ -313,6 +319,23 @@ public class GenerationJobController {
                         write,
                         diagnostics),
                 TraceContext.from(request));
+    }
+
+    @PostMapping("/{generationId}/drift")
+    @Operation(
+            summary = "Analyze drift between a generation job and a local project directory (local runtime mode)",
+            description = "Read-only comparison of the directory with the job's generation report checksums:"
+                    + " MODIFIED, DELETED and ADDED files are reported; identical files are only counted. Build,"
+                    + " VCS, cache and backup directories and the generation report file itself are ignored."
+                    + " Nothing is written or executed (V3.2).")
+    public ApiEnvelope<JsonNode> drift(
+            @PathVariable String generationId,
+            @RequestBody(required = false) DriftRequestDto body,
+            HttpServletRequest request) {
+        requireLocalMode();
+        requireValidJobId(generationId);
+        var report = driftService.analyze(generationId, body == null ? null : body.directory());
+        return ApiEnvelope.ok(objectMapper.valueToTree(report), TraceContext.from(request));
     }
 
     /** The acting account username from server-mode auth; local mode keeps the legacy operator. */
