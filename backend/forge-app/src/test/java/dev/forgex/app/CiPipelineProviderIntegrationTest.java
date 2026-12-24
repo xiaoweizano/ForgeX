@@ -86,8 +86,8 @@ class CiPipelineProviderIntegrationTest {
                         "python-pytest-service.yaml",
                         List.of("actions/setup-python@v5", "pytest==8.3.4", "python -m pytest")),
                 Arguments.of("go-http-service.yaml", List.of("actions/setup-go@v5", "go test ./...")),
-                Arguments.of(
-                        "node-ts-event-service.yaml", List.of("actions/setup-node@v4", "npm install", "npm test")));
+                Arguments.of("node-ts-event-service.yaml", List.of("actions/setup-node@v4", "npm install", "npm test")),
+                Arguments.of("web-typescript-app.yaml", List.of("actions/setup-node@v4", "npm install", "npm test")));
     }
 
     @ParameterizedTest(name = "{0}")

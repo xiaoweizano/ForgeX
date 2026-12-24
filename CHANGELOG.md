@@ -3,6 +3,47 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 99: Web TypeScript App Family (V3.4, ADR-048)
+
+The first browser application project family: `web-typescript-app` ships a built-in static
+TypeScript application template with zero runtime dependencies and a real npm build/test smoke.
+
+### Family, catalog and template
+
+- New project family `web-typescript-app` (14th family, catalog `verified` after a real npm
+  smoke): built-in template `org.forgex.template.web-typescript-app@1.0.0`, seeded with the other
+  official templates (now eight) and mirrored in `examples/packages/templates/`.
+- Template shape: `package.json` (`type: module`, build `tsc`, test `node --test` over compiled
+  tests, pinned TypeScript 5.8.3 / `@types/node` 22.15.3), `tsconfig.json` (ES2022 + DOM libs,
+  `dist/` output), `index.html` (minimal HTML shell loading `./dist/main.js`), `src/app.ts` (a
+  DOM-free immutable todo-state module: `createState`, `addItem`, `toggleItem`, `remaining`),
+  `src/main.ts` (DOM wiring for the task list) and `src/app.test.ts` (`node:test` suite covering
+  id assignment, toggle and immutability) plus a README.
+- Template slots: `source`, `documentation`, `ci`, `sdk` and `deploy` (`root-files`).
+- Wiring: `web-typescript-app` added to both compatibility catalogs, both template-manifest
+  schemas' `projectKind` enum, `PackageCatalogController` default kinds, the frontend templates
+  fallback kinds and the manifest validator hint; the CI provider's template/family compatibility
+  now includes the new family (npm workflow).
+- `examples/projects/web-typescript-app.yaml` fixture added to the compatibility harness.
+
+### Tests
+
+- `WebTypescriptAppTemplateIntegrationTest`: resolves to `valid`, asserts the npm plan build block,
+  the exact generated file set, package/tsconfig/HTML/app/main/test/README contents, determinism,
+  and writes the ZIP for the smoke.
+- `CiPipelineProviderIntegrationTest` gains the new family; seeded counts updated
+  (`PackageRegistryIntegrationTest` eight templates, `ProjectFamilyCatalogApiIntegrationTest` 14
+  families, `PolicyReportApiIntegrationTest` seven blocked templates).
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 479 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real npm smoke**: generated `web-typescript-app.zip` — `npm test` exit 0, 2 tests passed
+  (`tsc` compiled the DOM shell and the node:test suite, the built-in Node runner executed it).
+- **Frontend**: vitest 187 passed, `vue-tsc --noEmit`, ESLint and `vite build` clean (fallback
+  project-kind list updated).
+
 ## Unreleased — Sprint 98: Cross-Language SDK Clients (V3.4, ADR-048)
 
 The `api-sdk` provider now renders typed Python and Go clients alongside the TypeScript client

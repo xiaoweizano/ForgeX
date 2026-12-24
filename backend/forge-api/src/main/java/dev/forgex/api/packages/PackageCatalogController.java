@@ -46,7 +46,8 @@ public class PackageCatalogController {
             "node-ts-service",
             "python-pytest-service",
             "go-http-service",
-            "node-ts-event-service");
+            "node-ts-event-service",
+            "web-typescript-app");
     /** Families accepted before the active catalog loads; keeps validation available offline. */
     private static final Set<String> CATEGORIES = Set.of(
             "identity",

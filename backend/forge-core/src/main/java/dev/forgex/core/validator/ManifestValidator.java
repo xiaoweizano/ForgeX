@@ -196,7 +196,8 @@ public final class ManifestValidator {
                     "projectKind",
                     "Use one of: java-basic, java-multi-module, spring-boot-web, spring-boot-mybatis,"
                             + " spring-boot-web-jpa, spring-boot-jpa, spring-boot-enterprise, kotlin-gradle-service,"
-                            + " node-ts-service, python-pytest-service, go-http-service, node-ts-event-service."),
+                            + " node-ts-service, python-pytest-service, go-http-service, node-ts-event-service,"
+                            + " web-typescript-app."),
             Map.entry("buildSystems", "Use [maven] for V1; Gradle is blocked until verified."),
             Map.entry(
                     "parametersSchema",

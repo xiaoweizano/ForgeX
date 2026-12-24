@@ -1,0 +1,9 @@
+schemaVersion: "1"
+files:
+  - path: README.md
+  - path: package.json
+  - path: tsconfig.json
+  - path: index.html
+  - path: src/app.ts
+  - path: src/main.ts
+  - path: src/app.test.ts

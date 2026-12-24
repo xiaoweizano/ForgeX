@@ -1,0 +1,20 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: web-app
+  name: Web App
+  description: Static TypeScript browser application with a DOM-free app module.
+  packageName: com.acme.webapp
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.web-typescript-app
+  versionRange: 1.0.0
+build:
+  system: npm
+  toolVersion: "22.x"
+capabilities: []
+parameters: {}
+output:
+  fileName: web-app
+  includeGenerationReport: true

@@ -83,7 +83,7 @@ class PackageRegistryIntegrationTest {
                 .readTree(templates.getResponse().getContentAsString())
                 .path("data")
                 .path("items");
-        // Seven official templates are seeded; ordering within the same second is by id, so match by id.
+        // Eight official templates are seeded; ordering within the same second is by id, so match by id.
         org.assertj.core.api.Assertions.assertThat(templateItems)
                 .extracting(item -> item.path("id").asText())
                 .containsExactlyInAnyOrder(
@@ -93,7 +93,8 @@ class PackageRegistryIntegrationTest {
                         "org.forgex.template.node-ts-service",
                         "org.forgex.template.python-pytest-service",
                         "org.forgex.template.go-http-service",
-                        "org.forgex.template.node-ts-event-service");
+                        "org.forgex.template.node-ts-event-service",
+                        "org.forgex.template.web-typescript-app");
         for (com.fasterxml.jackson.databind.JsonNode item : templateItems) {
             org.assertj.core.api.Assertions.assertThat(
                             item.path("lifecycleStatus").asText())

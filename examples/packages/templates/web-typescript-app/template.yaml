@@ -1,0 +1,80 @@
+schemaVersion: "1"
+id: org.forgex.template.web-typescript-app
+name: Web TypeScript App
+version: 1.0.0
+description: >-
+  Static TypeScript browser application with zero runtime dependencies: a DOM-independent
+  application module (unit tested with node:test), a main module wiring it to a minimal HTML shell
+  and TypeScript 5.8.3 compiling everything to dist/. The first browser application project family
+  (V3.4, ADR-048); providers can contribute sources, documentation and CI workflows through the
+  standard slots.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/web-typescript-app
+projectKind: web-typescript-app
+buildSystems:
+  - npm
+providesCapabilities: []
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+files:
+  - source: files/package.json.ftl
+    target: package.json
+    strategy: create
+  - source: files/tsconfig.json
+    target: tsconfig.json
+    strategy: create
+  - source: files/index.html.ftl
+    target: index.html
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/src/app.ts.ftl
+    target: src/app.ts
+    strategy: create
+  - source: files/src/main.ts.ftl
+    target: src/main.ts
+    strategy: create
+  - source: files/src/app.test.ts.ftl
+    target: src/app.test.ts
+    strategy: create
+slots:
+  - id: source
+    kind: files
+    targetRoot: src
+    merge: create
+    description: TypeScript sources contributed by providers.
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the generated README.
+  - id: ci
+    kind: files
+    targetRoot: .github/workflows
+    merge: create
+    description: CI workflow files contributed by providers (opt-in).
+  - id: sdk
+    kind: files
+    targetRoot: sdk
+    merge: create
+    description: Generated API contracts and client SDKs contributed by providers (opt-in).
+  - id: deploy
+    kind: root-files
+    merge: create
+    description: Project-root deployment files contributed by providers (opt-in).
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: npm
+      versions:
+        - "22.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=2.8.0 <3.0.0"
