@@ -1,0 +1,4 @@
+# Author fixture: selecting the observability provider contributes the Go package and test.
+files:
+  - cmd/service/observability/observability.go
+  - cmd/service/observability/observability_test.go

@@ -3,6 +3,52 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 93: Observability Providers and Metrics Capability (V3.3, ADR-047)
+
+The `metrics` capability is active: opt-in, family-scoped health/metrics providers for the
+non-Java families, plus the documented Java Actuator path.
+
+### Catalog
+
+- `metrics` moves from `planned` to `active` in both capability catalogs (baseline
+  `health-metrics`, standard adds `custom-metrics`).
+
+### Provider packages
+
+- `org.forgex.observability.node@1.0.0`: implements `metrics` for `node-ts-service` and
+  `node-ts-event-service`; contributes `observability/observability.ts` (`ObservabilityRegistry`:
+  `increment`, `gauge`, `health()`, `metrics()`, Prometheus text `renderPrometheus()`) and a
+  `node:test` suite through the `source` slot (resolves under `src/observability/` or
+  `packages/service/src/observability/` respectively) plus a README section.
+- `org.forgex.observability.python@1.0.0`: implements `metrics` for `python-pytest-service`;
+  contributes `src/observability/` (`__init__.py`, `health.py` with `HealthReport`,
+  `MetricsSnapshot`, `ObservabilityRegistry` and `render_prometheus()`) and
+  `tests/observability/test_health.py` through the `source` and `tests` slots.
+- `org.forgex.observability.go@1.0.0`: implements `metrics` for `go-http-service`; contributes
+  `cmd/service/observability/observability.go` (`Registry` with mutex-protected counters/gauges,
+  `Health()`, deterministic sorted `RenderPrometheus()`) and its `go test` suite.
+- Harness fixtures `node-ts-service-observability.yaml`, `python-pytest-service-observability.yaml`
+  and `go-http-service-observability.yaml`; Java Actuator remains the template-provided metrics
+  path (documented in V3.3 discovery).
+
+### Tests
+
+- `ObservabilityProviderIntegrationTest`: opt-in absence for plain Node projects, Node service and
+  event-blueprint workspace slot placement, Python package/test generation, Go package/test
+  generation with content and determinism assertions.
+- Compatibility harness: three new observability fixtures generated end to end.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 466 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real toolchain smokes**: generated Node observability project `npm test` — 3 tests passed;
+  generated Python observability project `python -m pytest` — 3 tests passed. The Go toolchain in
+  this environment cannot compile its own standard library (`textflag.h`/cgo errors, the same
+  pre-existing Go distribution issue recorded in Sprint 77), so the generated Go observability
+  package was verified with `gofmt -e` (parses clean, formatting clean) rather than `go test`.
+- Frontend untouched.
+
 ## Unreleased — Sprint 92: Root-Files Slot and Docker Deployment Provider (V3.3, ADR-047)
 
 First V3.3 implementation sprint: project-root deployment files become opt-in provider output

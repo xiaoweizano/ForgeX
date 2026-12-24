@@ -1,0 +1,52 @@
+schemaVersion: "1"
+id: org.forgex.observability.go
+name: Go Observability
+version: 1.0.0
+description: >-
+  Opt-in health and metrics surface for the Go project family: contributes an observability
+  package (health report, counter/gauge registry and Prometheus text rendering) and a go test
+  suite through the template source slot.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/observability-go
+license: Apache-2.0
+capabilities:
+  - id: metrics
+    level: implementation
+    selection: primary
+    features:
+      - health-metrics
+      - custom-metrics
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: go
+      versions:
+        - "1.22.x"
+  templates:
+    - id: org.forgex.template.go-http-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - go-http-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/observability.go.ftl
+      target: observability/observability.go
+      strategy: create
+    - slot: source
+      source: templates/source/observability_test.go.ftl
+      target: observability/observability_test.go
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.7.0 <3.0.0"

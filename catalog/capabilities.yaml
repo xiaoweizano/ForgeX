@@ -457,7 +457,7 @@ capabilities:
     name: Metrics
     description: Application and business metrics exposition.
     domain: observability
-    status: planned
+    status: active
     satisfaction: provider-or-template
     selection:
       singlePrimary: true

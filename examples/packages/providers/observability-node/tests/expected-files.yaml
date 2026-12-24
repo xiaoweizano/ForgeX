@@ -1,0 +1,4 @@
+# Author fixture: selecting the observability provider contributes the health/metrics module and test.
+files:
+  - src/observability/observability.ts
+  - src/observability/observability.test.ts

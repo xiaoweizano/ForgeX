@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: node-observable
+  name: Node Observable Service
+  description: TypeScript service with an opt-in health/metrics module.
+  packageName: com.acme.nodeobs
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.node-ts-service
+  versionRange: 1.0.0
+build:
+  system: npm
+  toolVersion: "22.x"
+capabilities:
+  - capability: metrics
+    selection: primary
+    provider:
+      id: org.forgex.observability.node
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: node-observable
+  includeGenerationReport: true

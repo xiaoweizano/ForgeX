@@ -1,0 +1,57 @@
+schemaVersion: "1"
+id: org.forgex.observability.python
+name: Python Observability
+version: 1.0.0
+description: >-
+  Opt-in health and metrics surface for the Python project family: contributes an
+  observability package (health report, counter/gauge registry and Prometheus text rendering) and
+  a pytest suite through the template source/tests slots.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/observability-python
+license: Apache-2.0
+capabilities:
+  - id: metrics
+    level: implementation
+    selection: primary
+    features:
+      - health-metrics
+      - custom-metrics
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: pip
+      versions:
+        - "3.12.x"
+  templates:
+    - id: org.forgex.template.python-pytest-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - python-pytest-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - tests
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/__init__.py.ftl
+      target: observability/__init__.py
+      strategy: create
+    - slot: source
+      source: templates/source/health.py.ftl
+      target: observability/health.py
+      strategy: create
+    - slot: tests
+      source: templates/tests/test_health.py.ftl
+      target: observability/test_health.py
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.7.0 <3.0.0"

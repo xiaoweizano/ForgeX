@@ -242,9 +242,9 @@ Potential features:
 ## V3.3 — Operations bundles, template migrations and release drills
 
 **Status:** discovery & architecture review accepted (`specs/V3_3_DISCOVERY.md`, ADR-047);
-implemented: the `root-files` slot kind and the opt-in Docker deployment provider (Sprint 92);
-next: observability provider and metrics capability (Sprint 93), template migration recipes
-(Sprint 94) and release drills (Sprint 95).
+implemented: the `root-files` slot kind and the opt-in Docker deployment provider (Sprint 92),
+the observability providers and the activated `metrics` capability (Sprint 93); next: template
+migration recipes (Sprint 94) and release drills (Sprint 95).
 
 Goals: make generated projects deployable and observable through opt-in, family-scoped providers;
 make template evolution previewable through declarative migration recipes; close the remaining

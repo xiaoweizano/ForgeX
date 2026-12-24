@@ -65,7 +65,10 @@ class CompatibilityHarnessTest {
             Map.entry("org.forgex.ci.github-actions@1.0.0", "ci-github-actions"),
             Map.entry("org.forgex.sdk.api-client@1.0.0", "api-sdk"),
             Map.entry("org.forgex.scaffold.crud-python@1.0.0", "crud-python"),
-            Map.entry("org.forgex.deploy.docker@1.0.0", "deploy-docker"));
+            Map.entry("org.forgex.deploy.docker@1.0.0", "deploy-docker"),
+            Map.entry("org.forgex.observability.node@1.0.0", "observability-node"),
+            Map.entry("org.forgex.observability.python@1.0.0", "observability-python"),
+            Map.entry("org.forgex.observability.go@1.0.0", "observability-go"));
 
     @Autowired
     PackageImportService importService;

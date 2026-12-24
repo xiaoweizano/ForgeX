@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: python-observable
+  name: Python Observable Service
+  description: Python service with an opt-in health/metrics package.
+  packageName: com.acme.pyobs
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.python-pytest-service
+  versionRange: 1.0.0
+build:
+  system: pip
+  toolVersion: "3.12.x"
+capabilities:
+  - capability: metrics
+    selection: primary
+    provider:
+      id: org.forgex.observability.python
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: python-observable
+  includeGenerationReport: true

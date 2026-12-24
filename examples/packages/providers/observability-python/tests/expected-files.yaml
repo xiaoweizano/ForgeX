@@ -1,0 +1,5 @@
+# Author fixture: selecting the observability provider contributes the package and pytest suite.
+files:
+  - src/observability/__init__.py
+  - src/observability/health.py
+  - tests/observability/test_health.py

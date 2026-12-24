@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: go-observable
+  name: Go Observable Service
+  description: Go HTTP service with an opt-in health/metrics package.
+  packageName: com.acme.goobs
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.go-http-service
+  versionRange: 1.0.0
+build:
+  system: go
+  toolVersion: "1.22.x"
+capabilities:
+  - capability: metrics
+    selection: primary
+    provider:
+      id: org.forgex.observability.go
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: go-observable
+  includeGenerationReport: true

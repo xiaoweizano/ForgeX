@@ -1,0 +1,58 @@
+schemaVersion: "1"
+id: org.forgex.observability.node
+name: Node TypeScript Observability
+version: 1.0.0
+description: >-
+  Opt-in health and metrics surface for the Node/TypeScript project families: contributes an
+  ObservabilityRegistry module (health report, counter/gauge metrics snapshot and Prometheus text
+  rendering) plus a node:test suite through the template source slots. Works with both the
+  node-ts-service and node-ts-event-service templates; nothing runs until your HTTP layer exposes
+  the registry.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/observability-node
+license: Apache-2.0
+capabilities:
+  - id: metrics
+    level: implementation
+    selection: primary
+    features:
+      - health-metrics
+      - custom-metrics
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: npm
+      versions:
+        - "22.x"
+  templates:
+    - id: org.forgex.template.node-ts-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.node-ts-event-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - node-ts-service
+    - node-ts-event-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/observability.ts.ftl
+      target: observability/observability.ts
+      strategy: create
+    - slot: source
+      source: templates/source/observability.test.ts.ftl
+      target: observability/observability.test.ts
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.7.0 <3.0.0"
