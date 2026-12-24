@@ -1,0 +1,26 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: docker-web
+  name: Docker Web
+  description: Spring Boot web service with generated Docker deployment files.
+  packageName: com.acme.dockerweb
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.spring-boot-web
+  versionRange: 1.0.0
+build:
+  system: maven
+  toolVersion: "3.9.x"
+capabilities:
+  - capability: docker
+    selection: primary
+    provider:
+      id: org.forgex.deploy.docker
+      versionRange: "1.0.0"
+parameters:
+  serverPort: 8080
+output:
+  fileName: docker-web
+  includeGenerationReport: true

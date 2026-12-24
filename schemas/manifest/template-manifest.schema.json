@@ -340,7 +340,7 @@
         "id": { "$ref": "#/$defs/slotId" },
         "kind": {
           "type": "string",
-          "enum": ["maven-dependencies", "config-yaml", "config-properties", "files", "documentation"]
+          "enum": ["maven-dependencies", "config-yaml", "config-properties", "files", "root-files", "documentation"]
         },
         "target": {
           "$ref": "#/$defs/outputPath",
@@ -363,7 +363,14 @@
             "required": ["kind"]
           },
           "then": { "required": ["targetRoot"], "not": { "required": ["target"] } },
-          "else": { "required": ["target"], "not": { "required": ["targetRoot"] } }
+          "else": {
+            "if": {
+              "properties": { "kind": { "const": "root-files" } },
+              "required": ["kind"]
+            },
+            "then": { "not": { "anyOf": [{ "required": ["target"] }, { "required": ["targetRoot"] }] } },
+            "else": { "required": ["target"], "not": { "required": ["targetRoot"] } }
+          }
         },
         {
           "if": {
@@ -389,6 +396,13 @@
         {
           "if": {
             "properties": { "kind": { "const": "files" } },
+            "required": ["kind"]
+          },
+          "then": { "properties": { "merge": { "const": "create" } } }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "root-files" } },
             "required": ["kind"]
           },
           "then": { "properties": { "merge": { "const": "create" } } }

@@ -1474,7 +1474,7 @@ public class Resolver {
                             PlanDiagnostic.RelatedSelection.provider(null, provider.record.packageId())));
                     continue;
                 }
-                if ("files".equals(kind)) {
+                if ("files".equals(kind) || "root-files".equals(kind)) {
                     String target = contribution.path("target").asText(null);
                     if (target == null || target.isBlank()) {
                         diagnostics.add(PlanDiagnostic.blocked(
@@ -1487,7 +1487,9 @@ public class Resolver {
                         continue;
                     }
                     String root = expandPlaceholders(slot.path("targetRoot").asText(), spec);
-                    String path = expandPlaceholders(root + "/" + target, spec);
+                    String path = "root-files".equals(kind)
+                            ? expandPlaceholders(target, spec)
+                            : expandPlaceholders(root + "/" + target, spec);
                     String problem = pathProblem(path);
                     if (problem != null) {
                         diagnostics.add(PlanDiagnostic.blocked(
@@ -1564,7 +1566,7 @@ public class Resolver {
 
     private static boolean strategyAllowedForKind(String kind, String strategy) {
         return switch (kind) {
-            case "files" -> "create".equals(strategy) || "replace".equals(strategy);
+            case "files", "root-files" -> "create".equals(strategy) || "replace".equals(strategy);
             case "maven-dependencies", "config-yaml", "config-properties" -> "structured-merge".equals(strategy);
             case "documentation" -> "append-block".equals(strategy);
             default -> false;

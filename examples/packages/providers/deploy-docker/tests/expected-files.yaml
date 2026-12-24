@@ -1,0 +1,5 @@
+# Author fixture: selecting the Docker deployment provider contributes root-level deployment files.
+files:
+  - Dockerfile
+  - .dockerignore
+  - docker-compose.yml

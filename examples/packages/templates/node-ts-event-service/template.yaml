@@ -81,6 +81,10 @@ slots:
     targetRoot: .github/workflows
     merge: create
     description: CI workflow files contributed by providers (opt-in).
+  - id: deploy
+    kind: root-files
+    merge: create
+    description: Project-root deployment files contributed by providers (opt-in).
 compatibility:
   java:
     - "21"

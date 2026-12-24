@@ -3,6 +3,52 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 92: Root-Files Slot and Docker Deployment Provider (V3.3, ADR-047)
+
+First V3.3 implementation sprint: project-root deployment files become opt-in provider output
+rendered from the plan's build system.
+
+### Engine — `root-files` slot kind
+
+- Template manifest schema (both copies): new `root-files` slot kind — no `target`/`targetRoot` on
+  the slot, `merge: create`; provider contributions name a project-relative `target` validated by
+  the existing output-path guard (traversal, absolute paths, backslashes rejected).
+- Generation plan schema (both copies): the slot kind enum gains `root-files`.
+- Generated-project `project.buildSystem` is exposed to template/provider models (additive; no
+  existing template output changes), so providers branch on the build system requested by the
+  specification even when a template shares a project kind with another build system.
+- Resolver output planning and Generator contribution rendering handle `root-files` directly
+  (no `targetRoot` prefix); strategy rules match `files`.
+
+### Provider package — `examples/packages/providers/deploy-docker`
+
+- `org.forgex.deploy.docker@1.0.0`: implements the `docker` capability (primary, features
+  `dockerfile`, `compose`, `healthcheck`) for the Maven/Gradle Spring Boot and Go HTTP templates.
+- Contributes `Dockerfile`, `.dockerignore` and `docker-compose.yml` through the template `deploy`
+  (`root-files`) slot, all templates now declare it; a README section documents build/run:
+  - Maven Spring Boot: `maven:3.9-eclipse-temurin-21` build → `eclipse-temurin:21-jre` runtime,
+    non-root user, port from `parameters.serverPort`, TCP healthcheck;
+  - Gradle Spring Boot: `gradle:8.14-jdk21` build → slim JRE runtime, non-root user, healthcheck;
+  - Go HTTP service: `golang:1.22-alpine` build → `alpine:3.20` runtime, non-root user, HTTP
+    healthcheck against `/greet`.
+- `examples/projects/spring-boot-web-docker.yaml` fixture added to the compatibility harness.
+
+### Tests
+
+- `DockerDeployProviderIntegrationTest`: Maven (custom `serverPort` 9090), Gradle (opt-in: absent
+  without the capability) and Go Dockerfile/compose/dockerignore/README assertions plus
+  determinism; root-file targets escaping the project (`../`, `/`, backslashes) are rejected at
+  package import.
+- Compatibility harness: `spring-boot-web-docker.yaml` generated end to end.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 459 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- Docker image builds are not run in tests (no Docker host); the rendered commands remain the
+  documented runbook step.
+- Frontend untouched.
+
 ## Unreleased — Sprint 91: V3.3 Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.

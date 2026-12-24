@@ -1,0 +1,10 @@
+.git
+.github
+.forgex-backup
+.idea
+.vscode
+node_modules
+target
+build
+dist
+**/__pycache__

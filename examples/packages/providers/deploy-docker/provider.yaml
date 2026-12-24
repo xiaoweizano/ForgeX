@@ -1,0 +1,83 @@
+schemaVersion: "1"
+id: org.forgex.deploy.docker
+name: Docker Deployment
+version: 1.0.0
+description: >-
+  Opt-in container deployment output for server project families: contributes a multi-stage
+  Dockerfile, a .dockerignore and a docker-compose.yml at the project root. The Dockerfile is
+  rendered from the plan's resolved build system (Maven, Gradle or Go), runs as a non-root user and
+  carries a real health check; nothing contacts a Docker daemon during generation.
+category: deployment
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/deploy-docker
+license: Apache-2.0
+capabilities:
+  - id: docker
+    level: implementation
+    selection: primary
+    features:
+      - dockerfile
+      - compose
+      - healthcheck
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+    - id: gradle
+      versions:
+        - "8.14.x"
+    - id: go
+      versions:
+        - "1.22.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-web-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-web-gradle
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.go-http-service
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - spring-boot-web
+    - spring-boot-web-jpa
+    - spring-boot-mybatis
+    - spring-boot-jpa
+    - go-http-service
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - deploy
+    - documentation
+  contributions:
+    - slot: deploy
+      source: templates/deploy/Dockerfile.ftl
+      target: Dockerfile
+      strategy: create
+    - slot: deploy
+      source: templates/deploy/dockerignore.ftl
+      target: .dockerignore
+      strategy: create
+    - slot: deploy
+      source: templates/deploy/docker-compose.yml.ftl
+      target: docker-compose.yml
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.7.0 <3.0.0"

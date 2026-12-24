@@ -222,7 +222,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["maven-dependencies", "config-yaml", "config-properties", "files", "documentation"]
+            "enum": ["maven-dependencies", "config-yaml", "config-properties", "files", "root-files", "documentation"]
           },
           "target": { "$ref": "#/$defs/projectRelativePath" },
           "targetRoot": { "$ref": "#/$defs/projectRelativePath" },

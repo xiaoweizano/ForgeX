@@ -116,6 +116,10 @@ slots:
     targetRoot: sdk
     merge: create
     description: Generated API contracts and client SDKs contributed by providers (opt-in).
+  - id: deploy
+    kind: root-files
+    merge: create
+    description: Project-root deployment files contributed by providers (opt-in).
 compatibility:
   java:
     - "21"

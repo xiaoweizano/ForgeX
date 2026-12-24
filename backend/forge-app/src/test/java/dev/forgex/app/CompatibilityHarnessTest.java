@@ -64,7 +64,8 @@ class CompatibilityHarnessTest {
             Map.entry("org.forgex.scaffold.crud-node@1.0.0", "crud-node"),
             Map.entry("org.forgex.ci.github-actions@1.0.0", "ci-github-actions"),
             Map.entry("org.forgex.sdk.api-client@1.0.0", "api-sdk"),
-            Map.entry("org.forgex.scaffold.crud-python@1.0.0", "crud-python"));
+            Map.entry("org.forgex.scaffold.crud-python@1.0.0", "crud-python"),
+            Map.entry("org.forgex.deploy.docker@1.0.0", "deploy-docker"));
 
     @Autowired
     PackageImportService importService;

@@ -180,10 +180,20 @@ public class Generator {
                                 ? (Map<String, Object>) SimpleModel.toPlain(provider.configuration)
                                 : Map.of());
                 switch (kind) {
-                    case "files" -> {
-                        String targetRoot = expandPath(slot.path("targetRoot").asText(), plan.path("project"));
-                        String target = expandPath(
-                                targetRoot + "/" + contribution.path("target").asText(), plan.path("project"));
+                    case "files", "root-files" -> {
+                        // V3.3: root-files contributions target project-relative paths directly
+                        // (e.g. Dockerfile, docker-compose.yml); files slot targets sit under targetRoot.
+                        String target;
+                        if ("root-files".equals(kind)) {
+                            target = expandPath(contribution.path("target").asText(), plan.path("project"));
+                        } else {
+                            String targetRoot =
+                                    expandPath(slot.path("targetRoot").asText(), plan.path("project"));
+                            target = expandPath(
+                                    targetRoot + "/"
+                                            + contribution.path("target").asText(),
+                                    plan.path("project"));
+                        }
                         requireSafePath(target);
                         byte[] output = source.endsWith(".ftl") ? renderBytes(source, content, model) : content;
                         boolean replace = "replace".equals(strategy);
@@ -488,6 +498,10 @@ public class Generator {
         projectModel.put("packageName", project.path("packageName").asText());
         projectModel.put("version", project.path("version").asText());
         projectModel.put("javaVersion", project.path("javaVersion").asText());
+        // V3.3: the build system requested by the specification (validated against the template),
+        // so provider templates can branch per build tool even when a template's family shares a
+        // project kind with a different build system (e.g. the Spring Boot Gradle template).
+        projectModel.put("buildSystem", project.path("buildSystem").asText());
 
         Map<String, Object> model = new LinkedHashMap<>();
         model.put("project", projectModel);
@@ -602,7 +616,7 @@ public class Generator {
 
     private static boolean strategyAllowed(String kind, String strategy) {
         return switch (kind) {
-            case "files" -> "create".equals(strategy) || "replace".equals(strategy);
+            case "files", "root-files" -> "create".equals(strategy) || "replace".equals(strategy);
             case "maven-dependencies", "config-yaml", "config-properties" -> "structured-merge".equals(strategy);
             case "documentation" -> "append-block".equals(strategy);
             default -> false;

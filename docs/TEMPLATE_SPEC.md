@@ -65,6 +65,7 @@ Templates expose stable slots. Providers contribute to those slots. A template m
 - resource slot
 - test slot
 - documentation slot
+- project-root file slot (`root-files`, no `targetRoot`): providers name a project-relative target such as `Dockerfile` or `.dockerignore` (V3.3, ADR-047)
 
 Do not rely on fragile textual replacement of arbitrary files. Use structured merge adapters for
 Maven XML (`maven-dependencies`), YAML (`config-yaml`) and Java `.properties` files
