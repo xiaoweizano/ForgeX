@@ -3,6 +3,18 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 96: V3.4 Architecture Review (discovery)
+
+Documentation only — no runtime changes and no tests affected.
+
+- `specs/V3_4_DISCOVERY.md`: inventory (Go family lacks `scaffoldingTypes`/CRUD provider; SDK
+  clients are TypeScript-only; no browser application family; Go toolchain caveat), target
+  architecture (Go scaffolding as family data + `crud-go`; Python/Go SDK clients from the same plan
+  derivation; static TypeScript browser app as a project family; toolchain honesty as a gate),
+  invariants, risks and the Sprint 97–99 slices.
+- `specs/DECISIONS.md`: ADR-048 records the V3.4 direction.
+- `roadmap/ROADMAP.md`: new V3.4 section pointing at the review.
+
 ## 2.8.0 — 2026-12-24
 
 Operations and delivery release (V3.3, Sprints 91–95, ADR-047): an additive `root-files` slot kind

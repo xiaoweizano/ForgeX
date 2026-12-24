@@ -529,6 +529,22 @@ document: `specs/V3_3_DISCOVERY.md`)
   automated as a test; PostgreSQL and Docker clean-install drills remain documented runbooks whose
   checkboxes stay open until executed on a capable host.
 
+## ADR-048: Polyglot depth and browser-side generation (V3.4)
+**Status:** Accepted — architecture direction; implementation follows in Sprints 97+ (review
+document: `specs/V3_4_DISCOVERY.md`)  
+- **Scaffolding reaches the Go family as catalog data.** `go-http-service` declares
+  `scaffoldingTypes` (Go/SQL mapping) and an ordinary `crud-go` provider renders struct, store,
+  service and test per table from the same plan block; existing plans stay byte-identical.
+- **Client SDKs share one derivation across languages.** Python and Go clients join the
+  TypeScript client as outputs derived from the plan's normalized scaffolding/OpenAPI model; a
+  single `api-sdk` selection produces the contract and language clients, and cross-language
+  contract tests keep them aligned.
+- **The browser application is a project family.** A static TypeScript SPA (`web-typescript-app`)
+  ships as a template family with its own slots and a real npm smoke — no engine changes.
+- **Toolchain honesty is a gate.** Output for families whose toolchain cannot compile locally (Go)
+  is verified structurally (`gofmt -e`, content assertions) and the family stays `declared`; no
+  toolchain pass is claimed without execution.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

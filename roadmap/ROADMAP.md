@@ -263,6 +263,23 @@ Potential features:
 Non-goals: no bundle runtime concept (curation only), no package code execution, no new language
 family in this phase.
 
+## V3.4 — Polyglot depth and browser-side generation
+
+**Status:** discovery & architecture review accepted (`specs/V3_4_DISCOVERY.md`, ADR-048); first
+implementation sprint adds Go scaffolding (`scaffoldingTypes` + `crud-go`).
+
+Goals: complete the CRUD matrix for the Go family; extend generated client SDKs to Python and Go
+from the same resolved scaffolding model; add a static TypeScript browser application project
+family — keeping the honest toolchain boundary for unverified toolchains.
+
+Potential features:
+- `scaffoldingTypes` on the Go family and a `crud-go` provider (struct, store, service, tests).
+- Python and Go client SDK packages under `sdk/python/` and `sdk/go/` from the API SDK provider.
+- `web-typescript-app` project family with zero runtime dependencies and a real npm smoke.
+- Distributed-tracing provider and further blueprints as adoption requires.
+
+Non-goals: no new JVM/CLR toolchains, no new engine concepts, no package code execution.
+
 ## Long-term product direction
 
 ForgeX can evolve from a Java project builder into a governed project engineering platform. The stable foundation remains:
