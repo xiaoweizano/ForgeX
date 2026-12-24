@@ -1,0 +1,7 @@
+# Author fixture: a project with product and category tables receives the contract and SDK.
+files:
+  - sdk/openapi.yaml
+  - sdk/typescript/package.json
+  - sdk/typescript/tsconfig.json
+  - sdk/typescript/src/client.ts
+  - sdk/typescript/README.md

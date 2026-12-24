@@ -1,0 +1,90 @@
+schemaVersion: "1"
+id: org.forgex.sdk.api-client
+name: OpenAPI Contract and TypeScript SDK
+version: 1.0.0
+description: >-
+  Generates an OpenAPI 3 contract and a typed TypeScript client SDK from the resolved scaffolding
+  model for the scaffolded CRUD endpoints (/api/<table>s). Output lives under sdk/: openapi.yaml
+  plus a self-contained sdk/typescript package (package.json, tsconfig.json, src/client.ts). The
+  contract and SDK derive from the plan's normalized scaffolding block — no second source of truth.
+category: developer-productivity
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/api-client
+license: Apache-2.0
+capabilities:
+  - id: api-sdk
+    level: implementation
+    selection: primary
+    features:
+      - openapi-contract
+      - typed-client
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: maven
+      versions:
+        - "3.9.x"
+    - id: gradle
+      versions:
+        - "8.14.x"
+  templates:
+    - id: org.forgex.template.spring-boot-web
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-web-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-web-gradle
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-web-plus
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-mybatis
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-jpa
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.spring-boot-enterprise
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - spring-boot-web
+    - spring-boot-web-jpa
+    - spring-boot-mybatis
+    - spring-boot-jpa
+    - spring-boot-enterprise
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - sdk
+    - documentation
+  contributions:
+    - slot: sdk
+      source: templates/sdk/openapi.yaml.ftl
+      target: openapi.yaml
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/typescript/package.json.ftl
+      target: typescript/package.json
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/typescript/tsconfig.json
+      target: typescript/tsconfig.json
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/typescript/client.ts.ftl
+      target: typescript/src/client.ts
+      strategy: create
+    - slot: sdk
+      source: templates/sdk/typescript/README.md.ftl
+      target: typescript/README.md
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.6.0 <3.0.0"

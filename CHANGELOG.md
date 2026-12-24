@@ -3,6 +3,50 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 88: OpenAPI Contract and TypeScript SDK Provider (V3.2, ADR-046)
+
+SDK generation derived from the resolved model: an OpenAPI 3 contract and a typed TypeScript
+client are rendered from the same plan `scaffolding` block that drives the Java CRUD scaffolder —
+no second source of truth.
+
+### Catalog and templates
+
+- New `api-sdk` capability (`openapi-contract`, `typed-client`) in both capability catalogs.
+- Every built-in and example template now exposes an `sdk` files slot (`targetRoot: sdk`, `merge:
+  create`) for provider-contributed contracts and SDKs; existing generated output is unchanged.
+
+### Provider package — `examples/packages/providers/api-sdk`
+
+- `org.forgex.sdk.api-client@1.0.0`: implements `api-sdk` (primary), scoped to the seven Spring
+  Boot web templates and five web project families; needs the `sdk` and `documentation` slots.
+- Contributes `sdk/openapi.yaml` (OpenAPI 3.0.3): per scaffolding table the CRUD paths
+  `/api/<table>s` (list/create) and `/api/<table>s/{id}` (get/update/delete) matching `crud-jpa`'s
+  controllers, with per-table schemas derived from the plan's normalized `sqlType` (integer
+  int32/int64, number, boolean, string, date, date-time, `maxLength`, `nullable`, required list).
+- Contributes `sdk/typescript/`: `package.json` (pinned TypeScript 5.8.3 + `@types/node` 22.15.3,
+  `"type": "module"`), `tsconfig.json` (strict ES2022), `src/client.ts` (`ForgeXClient`, `ApiError`
+  and per-table `list/get/create/update/delete<Entity>` methods using `fetch`), and `README.md`;
+  plus a README section in the generated project.
+- `examples/projects/spring-boot-web-jpa-crud-sdk.yaml` fixture added to the compatibility harness.
+
+### Tests
+
+- `ApiSdkProviderIntegrationTest`: resolves the CRUD+SDK fixture, asserts the contract text and
+  parses it as YAML (paths, operation ids, schema types/formats/maxLength/nullable/required),
+  asserts the generated TypeScript client, package metadata and README section, determinism, and
+  that nothing is generated unless the capability is selected.
+- Compatibility harness: `spring-boot-web-jpa-crud-sdk.yaml` generated end to end.
+- `ResolverIntegrationTest` updated for the 36 seeded capabilities.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 448 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real TypeScript smoke**: the generated `sdk/typescript` package compiled with the pinned
+  TypeScript 5.8.3 (exit 0) and the compiled `client.js` ran against a stub `fetch`
+  (`listProduct`, `createProduct`, `deleteProduct`, `getCategory`, 404 `ApiError`) — exit 0.
+- Frontend untouched.
+
 ## Unreleased — Sprint 87: Opt-in GitHub Actions CI Provider (V3.2, ADR-046)
 
 CI pipeline definitions as plain, opt-in repository content: a provider wired through the normal

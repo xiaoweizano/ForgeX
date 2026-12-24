@@ -71,6 +71,11 @@ slots:
     targetRoot: .github/workflows
     merge: create
     description: CI workflow files contributed by providers (opt-in).
+  - id: sdk
+    kind: files
+    targetRoot: sdk
+    merge: create
+    description: Generated API contracts and client SDKs contributed by providers (opt-in).
 compatibility:
   java:
     - "21"

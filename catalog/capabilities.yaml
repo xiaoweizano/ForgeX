@@ -154,6 +154,19 @@ capabilities:
     baselineFeatures: [openapi-spec, interactive-ui]
     release: V1
 
+  - id: api-sdk
+    name: API Contract and Client SDK
+    description: Generated OpenAPI contract and typed client SDK derived from the resolved scaffolding model.
+    domain: developer-productivity
+    status: active
+    satisfaction: provider-only
+    selection:
+      singlePrimary: true
+      allowSupporting: false
+    standardFeatures: [openapi-contract, typed-client]
+    baselineFeatures: [openapi-contract, typed-client]
+    release: V1.2
+
   - id: validation
     name: Request Validation
     description: Declarative request and parameter validation with structured errors.
