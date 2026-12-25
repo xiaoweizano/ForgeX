@@ -3,7 +3,24 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 104: .NET CRUD Provider
+## 2.14.0 — 2026-12-24
+
+.NET CRUD release: the `dotnet-web-api` family declares catalog `scaffoldingTypes` (C#/SQL
+mapping) and the `crud-dotnet` provider renders the same plan `scaffolding` block as model,
+in-memory repository and validating service classes per table under `Crud/` — verified by a real
+`dotnet build` (0 warnings, 0 errors). Catalog stays 2026.12.3 (additive type-mapping
+declaration). Details in Sprint 104 below.
+
+### Release verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: 491 tests green** (0 failures, 0 errors, 2 skipped; spotless
+  applied and checked).
+- **Frontend**: unchanged (last green run: vitest 194, `vue-tsc --noEmit`, ESLint and `vite build`
+  clean from 2.12.0).
+- **Toolchain smokes**: generated `dotnet-web-api-crud.zip` — `dotnet build --nologo` with .NET
+  SDK 10.0.405 (0 warnings, 0 errors); prior .NET web API, C# SDK and V3.4 smokes remain green.
+
+## Sprint 104: .NET CRUD Provider
 
 The fifth scaffolding provider: the .NET family declares its own C# scaffolding type mapping and
 `crud-dotnet` renders the same plan `scaffolding` block as a model class, in-memory repository
