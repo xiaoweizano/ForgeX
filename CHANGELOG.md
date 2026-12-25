@@ -3,6 +3,39 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 103: C# Client SDK
+
+The `api-sdk` provider gains a fourth language client: a typed C# client for the scaffolded CRUD
+API, derived from the same resolved scaffolding model as the OpenAPI contract and the TypeScript,
+Python and Go clients.
+
+### Provider package — `examples/packages/providers/api-sdk`
+
+- Five new `sdk`-slot contributions under `sdk/csharp/`:
+  - `Client.csproj` — .NET 10 class library, nullable + implicit usings + warnings as errors,
+    explicit compile item for `ForgeXClient.cs` (excludes the self-check folder);
+  - `ForgeXClient.cs` — `ApiError` plus per-table model classes (types from the plan's normalized
+    `sqlType`: `long`/`int`/`decimal`/`bool`/`string`, nullable annotations, non-nullable
+    strings initialized) and `ForgeXClient` with `List/Get/Create/Update/Delete<Entity>Async`
+    methods on `HttpClient` + `System.Text.Json` (no external packages);
+  - `ClientCheck/` — a console self-check project (stub `HttpMessageHandler`, verifies request URLs
+    for every table and a 404 `ApiError`) runnable with `dotnet run`;
+  - `README.md` — usage, build and self-check commands.
+- Documentation block and provider README mention the C# client.
+
+### Tests
+
+- `CrossLanguageSdkIntegrationTest`: asserts the C# files, the shared endpoints/fields across all
+  four languages, C# client/model/self-check contents, and the updated README.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 489 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real .NET smoke**: generated `sdk/csharp` — `dotnet build Client.csproj` (0 warnings,
+  0 errors) and `dotnet run --project ClientCheck` printed `SDK check passed` (exit 0).
+- Frontend untouched.
+
 ## 2.12.0 — 2026-12-24
 
 .NET 10 family release: the fifth language family `dotnet-web-api` ships a built-in ASP.NET Core

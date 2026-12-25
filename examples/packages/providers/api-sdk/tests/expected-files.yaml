@@ -13,3 +13,8 @@ files:
   - sdk/go/client.go
   - sdk/go/client_test.go
   - sdk/go/README.md
+  - sdk/csharp/Client.csproj
+  - sdk/csharp/ForgeXClient.cs
+  - sdk/csharp/ClientCheck/ClientCheck.csproj
+  - sdk/csharp/ClientCheck/Program.cs
+  - sdk/csharp/README.md

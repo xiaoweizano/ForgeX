@@ -95,12 +95,18 @@ class CrossLanguageSdkIntegrationTest {
                         "sdk/go/go.mod",
                         "sdk/go/client.go",
                         "sdk/go/client_test.go",
-                        "sdk/go/README.md");
+                        "sdk/go/README.md",
+                        "sdk/csharp/Client.csproj",
+                        "sdk/csharp/ForgeXClient.cs",
+                        "sdk/csharp/ClientCheck/ClientCheck.csproj",
+                        "sdk/csharp/ClientCheck/Program.cs",
+                        "sdk/csharp/README.md");
 
         String openapi = text(files.get("sdk/openapi.yaml"));
         String typescript = text(files.get("sdk/typescript/src/client.ts"));
         String python = text(files.get("sdk/python/src/forgex_client.py"));
         String go = text(files.get("sdk/go/client.go")).replaceAll("\\s+", " ");
+        String csharp = text(files.get("sdk/csharp/ForgeXClient.cs")).replaceAll("\\s+", " ");
 
         // Cross-language contract: every client covers the same endpoints for both tables.
         for (String endpoint : new String[] {"/api/products", "/api/categorys"}) {
@@ -108,6 +114,7 @@ class CrossLanguageSdkIntegrationTest {
             assertThat(typescript).as("typescript %s", endpoint).contains("'" + endpoint + "'");
             assertThat(python).as("python %s", endpoint).contains("\"" + endpoint + "\"");
             assertThat(go).as("go %s", endpoint).contains("\"" + endpoint + "\"");
+            assertThat(csharp).as("csharp %s", endpoint).contains("\"" + endpoint + "\"");
         }
         // ... and the same entity fields.
         assertThat(typescript).contains("name: string", "price: number", "createdAt?: string | null");
@@ -116,6 +123,10 @@ class CrossLanguageSdkIntegrationTest {
                 .contains("Name string `json:\"name\"`")
                 .contains("Price float64 `json:\"price\"`")
                 .contains("CreatedAt *string `json:\"createdAt\"`");
+        assertThat(csharp)
+                .contains("public string Name { get; set; } = string.Empty;")
+                .contains("public decimal Price { get; set; }")
+                .contains("public string? CreatedAt { get; set; }");
 
         // Python client details.
         assertThat(python)
@@ -158,10 +169,34 @@ class CrossLanguageSdkIntegrationTest {
         assertThat(text(files.get("sdk/go/go.mod"))).contains("module example.com/crud-service-sdk");
         assertThat(text(files.get("sdk/go/README.md"))).contains("Go SDK").contains("ListProduct");
 
+        // C# client details.
+        assertThat(csharp)
+                .contains("namespace ForgeX.Sdk;")
+                .contains("public sealed class ApiError : Exception")
+                .contains("public sealed class Product")
+                .contains("public sealed class ForgeXClient")
+                .contains("ListProductAsync(")
+                .contains("GetProductAsync( long id, CancellationToken cancellationToken = default)")
+                .contains("CreateProductAsync( Product entity, CancellationToken cancellationToken = default)")
+                .contains("UpdateProductAsync( long id, Product entity, CancellationToken cancellationToken = default)")
+                .contains("DeleteCategoryAsync( long id, CancellationToken cancellationToken = default)");
+        assertThat(text(files.get("sdk/csharp/Client.csproj")))
+                .contains("<TargetFramework>net10.0</TargetFramework>")
+                .contains("<Compile Include=\"ForgeXClient.cs\" />");
+        assertThat(text(files.get("sdk/csharp/ClientCheck/ClientCheck.csproj")))
+                .contains("<OutputType>Exe</OutputType>")
+                .contains("<ProjectReference Include=\"../Client.csproj\" />");
+        assertThat(text(files.get("sdk/csharp/ClientCheck/Program.cs")).replaceAll("\\s+", " "))
+                .contains("DELETE /api/products/0")
+                .contains("await failingApi.ListProductAsync();")
+                .contains("SDK check passed");
+        assertThat(text(files.get("sdk/csharp/README.md"))).contains(".NET SDK").contains("ListProductAsync");
+
         assertThat(text(files.get("README.md")))
                 .contains("## API contract and client SDKs")
                 .contains("sdk/python/")
-                .contains("sdk/go/");
+                .contains("sdk/go/")
+                .contains("sdk/csharp/");
 
         // Deterministic: the same plan renders a byte-identical archive.
         assertThat(generator.generate(outcome.plan()).zip()).isEqualTo(generated.zip());
