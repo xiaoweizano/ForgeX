@@ -65,6 +65,17 @@ class CatalogParsersCompatibilityTest {
                 .containsEntry("decimal", "float64")
                 .containsEntry("boolean", "bool");
         assertThat(goTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
+        // V3.4: the .NET family declares its own C# mapping for the .NET CRUD scaffolder.
+        var csTypes = catalog.projectFamily("dotnet-web-api").orElseThrow().scaffoldingTypes();
+        assertThat(csTypes).isNotNull();
+        assertThat(csTypes.language()).isEqualTo("csharp");
+        assertThat(csTypes.types())
+                .containsEntry("string", "string")
+                .containsEntry("long", "long")
+                .containsEntry("decimal", "decimal")
+                .containsEntry("uuid", "Guid")
+                .containsEntry("timestamp", "DateTime");
+        assertThat(csTypes.sqlTypes()).containsEntry("string", "VARCHAR({length})");
         // Families without a scaffolder still declare no mapping.
         assertThat(catalog.projectFamily("kotlin-gradle-service").orElseThrow().scaffoldingTypes())
                 .isNull();

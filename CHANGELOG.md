@@ -3,6 +3,49 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 104: .NET CRUD Provider
+
+The fifth scaffolding provider: the .NET family declares its own C# scaffolding type mapping and
+`crud-dotnet` renders the same plan `scaffolding` block as a model class, in-memory repository
+and validating service per table.
+
+### Catalog
+
+- `catalog/compatibility.yaml` (and the bundled copy): the `dotnet-web-api` family declares
+  `scaffoldingTypes` (`language: csharp`; string → `string`, int → `int`, long → `long`,
+  decimal → `decimal`, boolean → `bool`, date → `DateOnly`, timestamp → `DateTime`,
+  uuid → `Guid`; generic SQL types). Java/Node/Python/Go plans are unchanged.
+
+### Provider package — `examples/packages/providers/crud-dotnet`
+
+- `org.forgex.scaffold.crud-dotnet@1.0.0`: implements `crud-scaffolding` (primary, features
+  `entity-generation`/`crud-api`), scoped via `compatibility.projectFamilies: [dotnet-web-api]`
+  and template `org.forgex.template.dotnet-web-api`; needs only the `documentation` slot.
+- Per table: `Crud/${className}.cs` (namespace `ForgeX.Crud`) holding the model class
+  (nullable annotations, non-nullable strings initialized), the in-memory repository (sorted
+  `List`, `Find/Create/Update/Delete`, numeric/string/Guid primary-key `NextId` branches) and
+  the validating service (required-string checks, `KeyNotFoundException` on missing records);
+  plus a README documentation block.
+- `examples/projects/dotnet-web-api-crud.yaml` fixture added to the compatibility harness.
+
+### Tests
+
+- `CatalogParsersCompatibilityTest`: the bundled catalog declares the C# mapping on the .NET
+  family.
+- `DotnetCrudProviderIntegrationTest`: resolves the fixture to `valid`, asserts the planned
+  C# types from the .NET mapping, the generated model/repository/service contents and README,
+  determinism, and writes the smoke ZIP.
+- Compatibility harness: `dotnet-web-api-crud.yaml` generated end to end.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 491 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real .NET smoke**: generated `dotnet-web-api-crud.zip` — `dotnet build --nologo` with .NET
+  SDK 10.0.405: 0 warnings, 0 errors (Crud/Product.cs and Crud/Category.cs compile with the web
+  app).
+- Frontend untouched.
+
 ## 2.13.0 — 2026-12-24
 
 C# client SDK release: the `api-sdk` provider gains a fourth typed client under `sdk/csharp/`

@@ -1,0 +1,57 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: dotnet-crud-service
+  name: Dotnet CRUD Service
+  description: ASP.NET Core minimal API with scaffolded C# CRUD modules from table metadata.
+  packageName: com.acme.dotnetcrud
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.dotnet-web-api
+  versionRange: 1.0.0
+build:
+  system: dotnet
+  toolVersion: "10.x"
+capabilities:
+  - capability: crud-scaffolding
+    selection: primary
+    provider:
+      id: org.forgex.scaffold.crud-dotnet
+      versionRange: "1.0.0"
+parameters: {}
+scaffolding:
+  tables:
+    - name: product
+      columns:
+        - name: id
+          type: long
+          primaryKey: true
+        - name: name
+          type: string
+          nullable: false
+          length: 120
+        - name: price
+          type: decimal
+          nullable: false
+        - name: active
+          type: boolean
+          nullable: false
+        - name: created_at
+          type: timestamp
+          nullable: true
+    - name: category
+      columns:
+        - name: id
+          type: uuid
+          primaryKey: true
+        - name: title
+          type: string
+          nullable: false
+          length: 80
+        - name: description
+          type: string
+          nullable: true
+output:
+  fileName: dotnet-crud-service
+  includeGenerationReport: true

@@ -902,6 +902,26 @@ projectFamilies:
     buildVerification:
       tool: dotnet
       args: ["build", "--nologo"]
+    scaffoldingTypes:
+      language: csharp
+      types:
+        string: string
+        int: int
+        long: long
+        decimal: decimal
+        boolean: bool
+        date: DateOnly
+        timestamp: DateTime
+        uuid: Guid
+      sqlTypes:
+        string: VARCHAR({length})
+        int: INTEGER
+        long: BIGINT
+        decimal: DECIMAL(19,4)
+        boolean: BOOLEAN
+        date: DATE
+        timestamp: TIMESTAMP
+        uuid: VARCHAR(36)
     javaVersion: "21"
     status: verified
     verifiedAt: 2026-12-24T00:00:00Z

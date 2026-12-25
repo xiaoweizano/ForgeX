@@ -1,0 +1,4 @@
+# Author fixture: a project with product and category tables receives these CRUD modules.
+files:
+  - Crud/Product.cs
+  - Crud/Category.cs
