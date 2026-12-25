@@ -198,6 +198,7 @@ public class PackageDtoMapper {
                 view.visibility().name(),
                 view.installedBy(),
                 view.compatibility(),
+                view.migrations(),
                 toDto(view.metadata()),
                 view.createdAt());
     }

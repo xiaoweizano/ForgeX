@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Download, Refresh } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import GenerationPreviewPanel from '@/components/GenerationPreviewPanel.vue'
+import TemplateMigrationNotes from '@/components/TemplateMigrationNotes.vue'
 import {
   agentOpen,
   agentWrite,
@@ -695,6 +696,7 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
                   file {{ change.kind }} · {{ change.path }}
                 </li>
               </ul>
+              <TemplateMigrationNotes :migrations="regeneration.migrations" />
               <el-button
                 v-if="regeneration.mode === 'preview' && regeneration.status !== 'blocked'"
                 type="primary"
@@ -877,34 +879,7 @@ const hasJobs = computed(() => (data.value?.items.length ?? 0) > 0)
                 {{ upgradePreview.diff.summary.upToDate }} up to date ·
                 {{ upgradePreview.diff.summary.removedFromPlan }} removed from plan
               </p>
-              <div v-if="upgradePreview.migrations.length" class="regenerate-note">
-                <p>
-                  <strong>Template migration notes</strong> (advisory, never applied automatically):
-                </p>
-                <ul>
-                  <li
-                    v-for="migration in upgradePreview.migrations"
-                    :key="migration.fromRange + '->' + migration.toRange"
-                  >
-                    <span class="fx-mono">{{ migration.fromRange }} → {{ migration.toRange }}</span
-                    >:
-                    {{ migration.notes }}
-                    <span v-if="migration.renamedFiles.length">
-                      · renamed:
-                      {{
-                        migration.renamedFiles.map((item) => item.from + ' → ' + item.to).join(', ')
-                      }}
-                    </span>
-                    <span v-if="migration.removedFiles.length">
-                      · removed: {{ migration.removedFiles.join(', ') }}
-                    </span>
-                    <span v-if="migration.newParameters.length">
-                      · new parameters:
-                      {{ migration.newParameters.map((item) => item.name).join(', ') }}
-                    </span>
-                  </li>
-                </ul>
-              </div>
+              <TemplateMigrationNotes :migrations="upgradePreview.migrations" />
               <ul v-if="upgradePreview.diff.entries.length" class="write-conflicts">
                 <li
                   v-for="entry in upgradePreview.diff.entries"

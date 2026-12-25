@@ -391,6 +391,9 @@ public class PackageCatalogService {
                 record.visibility(),
                 record.installedBy(),
                 manifest.path("compatibility"),
+                manifest.path("migrations").isArray()
+                        ? manifest.get("migrations")
+                        : Json.mapper().createArrayNode(),
                 PackageMetadata.from(record),
                 record.createdAt());
     }

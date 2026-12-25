@@ -4,7 +4,12 @@ import ElementPlus from 'element-plus'
 import { createPinia } from 'pinia'
 import * as generationApi from '@/api/generation'
 import * as agentApi from '@/api/agent'
-import type { GenerationJob, GenerationPreview, UpgradeResult } from '@/api/generation-types'
+import type {
+  GenerationJob,
+  GenerationPreview,
+  RegenerateResult,
+  UpgradeResult,
+} from '@/api/generation-types'
 import GenerationHistoryView from '@/features/generation-history/GenerationHistoryView.vue'
 
 vi.mock('@/api/agent', () => ({
@@ -27,6 +32,7 @@ vi.mock('@/api/generation', () => ({
   downloadGeneration: vi.fn((id: string) => `/api/v1/generations/${id}/download`),
   previewDirectoryWrite: vi.fn(),
   writeGenerationToDirectory: vi.fn(),
+  regenerateGeneration: vi.fn(),
   upgradeGeneration: vi.fn(),
   analyzeDrift: vi.fn(),
 }))
@@ -405,6 +411,65 @@ describe('GenerationHistoryView', () => {
       'D:/workspace/project',
     )
     expect(wrapper.text()).toContain('Opened D:/workspace/project (code)')
+  })
+
+  it('renders advisory migration recipes in the regenerate preview', async () => {
+    api.listGenerations.mockResolvedValue({
+      items: [completedJob],
+      page: { number: 1, size: 20, totalItems: 1, totalPages: 1 },
+    })
+    api.getGenerationPreview.mockResolvedValue(preview)
+    const regeneratePreview: RegenerateResult = {
+      mode: 'preview',
+      status: 'warning',
+      diff: {
+        identical: false,
+        template: {
+          kind: 'changed',
+          leftId: 'org.forgex.template.spring-boot-web',
+          leftVersion: '1.0.0',
+          rightId: 'org.forgex.template.spring-boot-web',
+          rightVersion: '2.0.0',
+        },
+        capabilities: [],
+        dependencies: [],
+        files: [],
+      },
+      migrations: [
+        {
+          fromRange: '>=1.0.0 <2.0.0',
+          toRange: '>=2.0.0 <3.0.0',
+          notes: 'Configuration moved into config/.',
+          renamedFiles: [
+            { from: 'src/main/resources/application.yml', to: 'config/application.yml' },
+          ],
+          removedFiles: ['config/legacy.properties'],
+          newParameters: [{ name: 'serverPort', description: 'HTTP port.' }],
+        },
+      ],
+      job: null,
+      diagnostics: [],
+    }
+    api.regenerateGeneration.mockResolvedValue(regeneratePreview)
+
+    const wrapper = mountHistory()
+    await flushPromises()
+    await wrapper.find('tbody tr').trigger('click')
+    await flushPromises()
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Preview regeneration')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(api.regenerateGeneration).toHaveBeenCalledWith(completedJob.id, false)
+    const text = wrapper.text()
+    expect(text).toContain('Template migration notes')
+    expect(text).toContain('Configuration moved into config/.')
+    expect(text).toContain('config/application.yml')
+    expect(text).toContain('removed: config/legacy.properties')
+    expect(text).toContain('new parameters: serverPort')
   })
 
   it('previews an upgrade, requires decisions for modified files and executes it', async () => {

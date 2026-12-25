@@ -291,7 +291,10 @@ Non-goals: no new JVM/CLR toolchains, no new engine concepts, no package code ex
 107 implemented (wizard, profiles and golden-path stacks are template-derived across all catalog
 build systems; catalog exposes `platform.dotnet` and `platform.buildSystemPins`); Sprint 108
 implemented (`deploy-docker` covers the long-lived .NET minimal API and static TypeScript web app
-with harness fixtures and content/determinism tests). Remaining: migration surfacing (Sprint 109).
+with harness fixtures and content/determinism tests); Sprint 109 implemented (template version
+catalog API exposes manifest `migrations`; the history regenerate preview renders the advisory
+recipe block). V3.5 implementation slices are complete; host-only drills and adoption-driven
+Node/Python HTTP service templates remain open.
 
 Goals: make the wizard, profiles and stacks faithful to every catalog build system; complete
 catalog toolchain metadata; extend opt-in deployment output to the long-lived .NET and static web

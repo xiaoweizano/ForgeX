@@ -70,6 +70,16 @@ export interface ProviderSummary {
 
 export type PackageVisibility = 'SHARED' | 'PRIVATE'
 
+/** Declarative, advisory template migration recipe declared on a template manifest (V3.5). */
+export interface TemplateMigrationRecipe {
+  from: string
+  to: string
+  notes?: string
+  renamedFiles?: Array<{ from: string; to: string }>
+  removedFiles?: string[]
+  newParameters?: Array<{ name: string; description?: string }>
+}
+
 export interface PackageVersion {
   instanceId: string
   version: string
@@ -80,8 +90,10 @@ export interface PackageVersion {
   visibility?: PackageVisibility
   installedBy?: string | null
   compatibility?: Record<string, unknown>
+  /** Manifest migration recipes; advisory data only (empty for provider versions). */
+  migrations?: TemplateMigrationRecipe[]
   metadata?: PackageMetadata | null
-  createdAt: string
+  createdAt?: string
 }
 
 export interface PackageDiagnostic {

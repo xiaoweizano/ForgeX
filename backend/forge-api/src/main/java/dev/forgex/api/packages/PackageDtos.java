@@ -95,6 +95,7 @@ public final class PackageDtos {
             String visibility,
             String installedBy,
             Object compatibility,
+            Object migrations,
             PackageMetadataDto metadata,
             Instant createdAt) {}
 

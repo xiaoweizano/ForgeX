@@ -13,12 +13,16 @@ public record PackageVersionView(
         PackageVisibility visibility,
         String installedBy,
         JsonNode compatibility,
+        JsonNode migrations,
         PackageMetadata metadata,
         Instant createdAt) {
 
     public PackageVersionView {
         if (metadata == null) {
             metadata = new PackageMetadata(null, null, null, null, null);
+        }
+        if (migrations == null || !migrations.isArray()) {
+            migrations = Json.mapper().createArrayNode();
         }
     }
 }

@@ -3,6 +3,38 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 109: Migration surfacing completion (V3.5)
+
+Template migration recipes are now part of the template version catalog API and the history
+regenerate preview renders the same advisory block as the upgrade panel.
+
+### Backend
+
+- `PackageVersionView` / `PackageVersionDto` carry `migrations`: the template manifest's
+  declarative `migrations` array exposed per installed version by
+  `GET /api/v1/templates/{templateId}/versions` (empty array for provider versions or templates
+  without recipes). Recipes stay data only and are never executed.
+
+### Frontend
+
+- New `TemplateMigrationNotes` component renders the advisory recipe block (ranges, notes,
+  renamed/removed files, new parameters) and is shared by the history upgrade and regenerate
+  panels; the regenerate preview now shows the same notes as the upgrade preview.
+- `PackageVersion` types expose the manifest migration recipe shape.
+
+### Tests
+
+- `TemplateMigrationIntegrationTest`: the versions endpoint returns the `2.0.0` recipe fields and
+  an empty `migrations` array for `1.0.0`.
+- `GenerationHistoryView.spec`: regenerate preview renders the advisory migration notes.
+
+### Verification (2026-12-25)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (exit code 0), 500 tests, 0 failures, 0 errors,
+  2 skipped**; spotless check clean.
+- **Frontend: vitest 202 tests passed (39 files)**, `vue-tsc --noEmit` and ESLint clean; changed
+  files pass Prettier.
+
 ## Unreleased — Sprint 108: Deployment provider breadth (V3.5)
 
 The opt-in Docker deployment provider now covers the remaining long-lived process families: the

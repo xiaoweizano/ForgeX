@@ -3082,6 +3082,14 @@ components:
         compatibility:
           type: object
           additionalProperties: true
+        migrations:
+          type: array
+          description: >-
+            Declarative, advisory template migration recipes from the manifest (V3.5, ADR-049);
+            data only, never executed.
+          items:
+            type: object
+            additionalProperties: true
         createdAt:
           type: string
           format: date-time
@@ -3190,6 +3198,12 @@ components:
         compatibility:
           type: object
           additionalProperties: true
+        migrations:
+          type: array
+          description: Always empty for provider versions; template versions carry manifest recipes.
+          items:
+            type: object
+            additionalProperties: true
         createdAt:
           type: string
           format: date-time

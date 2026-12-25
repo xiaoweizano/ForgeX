@@ -2,6 +2,7 @@ package dev.forgex.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -104,6 +105,24 @@ class TemplateMigrationIntegrationTest {
 
         // A newer template version (2.0.0) with a migration recipe is published and enabled.
         importAndEnableTemplate("2.0.0", MIGRATION_RECIPE);
+
+        // The template version catalog exposes each version's manifest recipes (advisory data).
+        mockMvc.perform(get("/api/v1/templates/" + TEMPLATE_ID + "/versions"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].version").value("2.0.0"))
+                .andExpect(jsonPath("$.data.items[0].migrations.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].migrations[0].from").value(">=1.0.0 <2.0.0"))
+                .andExpect(jsonPath("$.data.items[0].migrations[0].to").value(">=2.0.0 <3.0.0"))
+                .andExpect(jsonPath("$.data.items[0].migrations[0].notes")
+                        .value("Configuration moved into a dedicated config directory."))
+                .andExpect(jsonPath("$.data.items[0].migrations[0].renamedFiles[0].to")
+                        .value("config/application.yml"))
+                .andExpect(jsonPath("$.data.items[0].migrations[0].removedFiles[0]")
+                        .value("config/legacy.properties"))
+                .andExpect(jsonPath("$.data.items[0].migrations[0].newParameters[0].name")
+                        .value("serverPort"))
+                .andExpect(jsonPath("$.data.items[1].version").value("1.0.0"))
+                .andExpect(jsonPath("$.data.items[1].migrations").isEmpty());
 
         // Regenerate preview surfaces the recipe as advisory data.
         mockMvc.perform(post("/api/v1/generations/" + jobId + "/regenerate")
