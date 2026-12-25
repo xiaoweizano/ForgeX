@@ -74,6 +74,7 @@ public final class CompatibilityCatalogOverrides {
                 catalog.mavenTested(),
                 catalog.nodeTested(),
                 artifacts,
-                catalog.projectFamilies());
+                catalog.projectFamilies(),
+                catalog.buildSystemPins());
     }
 }

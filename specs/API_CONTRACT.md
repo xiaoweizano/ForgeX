@@ -178,7 +178,9 @@ Previews and reports never contain secrets. Environment requirements are listed 
 
 `GET /compatibility` returns the active catalog version, platform pins, artifact coordinates,
 versions and licenses, and project-family verification status. It never returns filesystem paths or
-credentials. Verification status distinguishes `declared` from `verified`.
+credentials. Verification status distinguishes `declared` from `verified`. Since V3.5 (ADR-049)
+`platform` also carries the `dotnet` pin and the server-derived `platform.buildSystemPins` lookup
+keyed by build system (`maven`, `gradle`, `npm`, `pip`, `go`, `dotnet`) for wizard hints.
 
 ## 10. Change policy
 

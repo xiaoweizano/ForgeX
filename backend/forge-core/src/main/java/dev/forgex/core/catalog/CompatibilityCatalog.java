@@ -21,7 +21,8 @@ public record CompatibilityCatalog(
         List<String> mavenTested,
         List<String> nodeTested,
         Map<String, ArtifactPin> artifacts,
-        Map<String, ProjectFamily> projectFamilies) {
+        Map<String, ProjectFamily> projectFamilies,
+        Map<String, BuildSystemPin> buildSystemPins) {
 
     public CompatibilityCatalog {
         Objects.requireNonNull(catalogVersion, "catalogVersion");
@@ -29,6 +30,7 @@ public record CompatibilityCatalog(
         Objects.requireNonNull(projectFamilies, "projectFamilies");
         artifacts = Map.copyOf(artifacts);
         projectFamilies = Map.copyOf(projectFamilies);
+        buildSystemPins = Map.copyOf(buildSystemPins == null ? Map.of() : buildSystemPins);
         javaTested = List.copyOf(javaTested == null ? List.of() : javaTested);
         mavenSupported = List.copyOf(mavenSupported == null ? List.of() : mavenSupported);
         mavenTested = List.copyOf(mavenTested == null ? List.of() : mavenTested);
@@ -41,6 +43,31 @@ public record CompatibilityCatalog(
 
     public Optional<ProjectFamily> projectFamily(String id) {
         return Optional.ofNullable(projectFamilies.get(id));
+    }
+
+    /** Platform toolchain pin keyed by build system (V3.5, ADR-049). */
+    public Optional<BuildSystemPin> buildSystemPin(String buildSystem) {
+        return buildSystem == null
+                ? Optional.empty()
+                : Optional.ofNullable(buildSystemPins.get(buildSystem.trim().toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    /**
+     * Platform toolchain pin for one build system (V3.5, ADR-049): the supported version range and
+     * the exact versions verified on the platform. Pins are catalog data; the resolver stays
+     * authoritative for what a generated project may request.
+     */
+    public record BuildSystemPin(List<String> supported, List<String> tested) {
+
+        public BuildSystemPin {
+            supported = List.copyOf(supported == null ? List.of() : supported);
+            tested = List.copyOf(tested == null ? List.of() : tested);
+        }
+
+        /** Default tool version offered by the wizard: the first supported range, if any. */
+        public Optional<String> defaultToolVersion() {
+            return supported.stream().filter(value -> !value.isBlank()).findFirst();
+        }
     }
 
     public record ArtifactPin(

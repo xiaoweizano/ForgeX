@@ -3276,6 +3276,7 @@ components:
         platform:
           type: object
           additionalProperties: true
+          description: Platform pins from the active catalog; since V3.5 includes the dotnet pin and the server-derived buildSystemPins lookup keyed by build system.
         artifacts:
           type: array
           items:

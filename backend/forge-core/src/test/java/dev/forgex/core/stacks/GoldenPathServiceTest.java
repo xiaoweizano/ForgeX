@@ -160,6 +160,36 @@ class GoldenPathServiceTest {
     }
 
     @Test
+    void acceptsEveryCatalogBuildSystem() {
+        for (String system : List.of("gradle", "npm", "pip", "go", "dotnet")) {
+            GoldenPath.Definition definition = new GoldenPath.Definition(
+                    stackDefinition().name(),
+                    stackDefinition().description(),
+                    stackDefinition().template(),
+                    new GoldenPath.BuildRef(system),
+                    stackDefinition().capabilities(),
+                    stackDefinition().parameters());
+
+            GoldenPath saved = service.save("stack-" + system, definition, "admin", null);
+
+            assertThat(saved.build().system()).isEqualTo(system);
+        }
+        assertThatThrownBy(() -> service.save(
+                        "stack-bad",
+                        new GoldenPath.Definition(
+                                stackDefinition().name(),
+                                stackDefinition().description(),
+                                stackDefinition().template(),
+                                new GoldenPath.BuildRef("bazel"),
+                                stackDefinition().capabilities(),
+                                stackDefinition().parameters()),
+                        "admin",
+                        null))
+                .isInstanceOf(ForgeXException.class)
+                .hasMessageContaining("Stack build system");
+    }
+
+    @Test
     void deleteRemovesTheStackAndAuditsIt() {
         service.save("spring-web-auth", stackDefinition(), "admin", "trace-1");
         audit.clear();

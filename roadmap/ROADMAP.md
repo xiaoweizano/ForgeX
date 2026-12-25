@@ -287,9 +287,10 @@ Non-goals: no new JVM/CLR toolchains, no new engine concepts, no package code ex
 
 ## V3.5 — Polyglot delivery polish
 
-**Status:** discovery & architecture review accepted (`specs/V3_5_DISCOVERY.md`, ADR-049); first
-implementation sprint brings build-system fidelity to the wizard (template-derived build system
-and toolchain pins).
+**Status:** discovery & architecture review accepted (`specs/V3_5_DISCOVERY.md`, ADR-049); Sprint
+107 implemented (wizard, profiles and golden-path stacks are template-derived across all catalog
+build systems; catalog exposes `platform.dotnet` and `platform.buildSystemPins`). Remaining:
+deployment provider breadth (Sprint 108) and migration surfacing (Sprint 109).
 
 Goals: make the wizard, profiles and stacks faithful to every catalog build system; complete
 catalog toolchain metadata; extend opt-in deployment output to the long-lived .NET and static web

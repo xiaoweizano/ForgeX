@@ -91,6 +91,20 @@ class ResolverIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.catalogVersion").value("2026.12.3"))
                 .andExpect(jsonPath("$.data.platform.java.required").value("21"))
+                .andExpect(jsonPath("$.data.platform.dotnet.supported[0]").value("10.x"))
+                .andExpect(jsonPath("$.data.platform.dotnet.tested[0]").value("10.0.405"))
+                .andExpect(jsonPath("$.data.platform.buildSystemPins.maven.supported[0]")
+                        .value("3.9.x"))
+                .andExpect(jsonPath("$.data.platform.buildSystemPins.gradle.tested[0]")
+                        .value("8.14.2"))
+                .andExpect(jsonPath("$.data.platform.buildSystemPins.npm.tested[0]")
+                        .value("22.14.0"))
+                .andExpect(jsonPath("$.data.platform.buildSystemPins.pip.supported[0]")
+                        .value("3.12.x"))
+                .andExpect(jsonPath("$.data.platform.buildSystemPins.go.supported[0]")
+                        .value("1.22.x"))
+                .andExpect(jsonPath("$.data.platform.buildSystemPins.dotnet.tested[0]")
+                        .value("10.0.405"))
                 .andExpect(jsonPath("$.data.artifacts.length()").isNumber());
     }
 

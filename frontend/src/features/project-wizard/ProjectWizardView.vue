@@ -14,11 +14,16 @@ import {
   WIZARD_STEPS,
   applySchemaDefaults,
   buildSpec,
+  defaultToolVersion,
   derivePackageName,
   emptyDraft,
   INFRASTRUCTURE_DOMAINS,
+  isBuildSystem,
   scaffoldingFromSpec,
+  templateBuildSystem,
+  toolchainLabel,
   validateStep,
+  type BuildSystem,
   type CapabilityChoice,
   type CapabilityOption,
   type WizardDraft,
@@ -87,6 +92,63 @@ const visited = ref<WizardStepId[]>(['template'])
 const templateProvides = computed(
   () => templates.value.find((t) => t.id === draft.templateId)?.providesCapabilities ?? [],
 )
+
+const selectedTemplate = computed(
+  () => templates.value.find((template) => template.id === draft.templateId) ?? null,
+)
+const templateBuildSystems = computed<BuildSystem[]>(() =>
+  (selectedTemplate.value?.buildSystems ?? []).filter(isBuildSystem),
+)
+const buildSystemPins = computed(() => compatibility.value?.platform?.buildSystemPins ?? null)
+const currentPin = computed(() => {
+  const lookup = buildSystemPins.value?.[draft.buildSystem]
+  if (lookup) {
+    return lookup
+  }
+  const platform = compatibility.value?.platform
+  switch (draft.buildSystem) {
+    case 'maven':
+      return platform?.build?.maven ?? null
+    case 'gradle':
+      return platform?.build?.gradle ?? null
+    case 'npm':
+      return platform?.node ?? null
+    case 'pip':
+      return platform?.python ?? null
+    case 'go':
+      return platform?.go ?? null
+    case 'dotnet':
+      return platform?.dotnet ?? null
+    default:
+      return null
+  }
+})
+const toolchainName = computed(() => toolchainLabel(draft.buildSystem))
+const kotlinPin = computed(() => compatibility.value?.platform?.kotlin ?? null)
+const showKotlinPin = computed(
+  () =>
+    (selectedTemplate.value?.projectKind ?? '').startsWith('kotlin') && Boolean(kotlinPin.value),
+)
+
+/** Template-derived build system: keep the current system when the template offers it. */
+function syncBuildSystemToTemplate(template: TemplateSummary | null): void {
+  if (!template) {
+    return
+  }
+  const nextSystem = templateBuildSystem(template.buildSystems ?? [], draft.buildSystem)
+  if (nextSystem !== draft.buildSystem || !draft.toolVersion.trim()) {
+    draft.buildSystem = nextSystem
+    draft.toolVersion = defaultToolVersion(nextSystem, buildSystemPins.value)
+  }
+}
+
+function onBuildSystemChange(value: string): void {
+  if (!isBuildSystem(value)) {
+    return
+  }
+  draft.buildSystem = value
+  draft.toolVersion = defaultToolVersion(value, buildSystemPins.value)
+}
 
 const resolveResult = ref<ResolutionResult | null>(null)
 const resolving = ref(false)
@@ -173,6 +235,7 @@ function applyAiSuggestion(payload: {
 }): void {
   draft.templateId = payload.templateId
   draft.templateVersion = payload.templateVersion
+  syncBuildSystemToTemplate(templates.value.find((t) => t.id === payload.templateId) ?? null)
   if (!draft.groupId) {
     draft.groupId = 'com.acme'
   }
@@ -551,8 +614,11 @@ function applyProfile(summary: ProfileSummary, spec: Record<string, unknown>): v
   nextDraft.packageName = (project?.['packageName'] as string) ?? ''
   nextDraft.projectVersion = (project?.['version'] as string) ?? '0.1.0-SNAPSHOT'
   nextDraft.javaVersion = '21'
-  nextDraft.buildSystem = 'maven'
-  nextDraft.toolVersion = ((build?.['toolVersion'] as string) ?? '3.9.x').trim() || '3.9.x'
+  const savedSystem = build?.['system']
+  const buildSystem: BuildSystem = isBuildSystem(savedSystem) ? savedSystem : 'maven'
+  nextDraft.buildSystem = buildSystem
+  const savedToolVersion = ((build?.['toolVersion'] as string) ?? '').trim()
+  nextDraft.toolVersion = savedToolVersion || defaultToolVersion(buildSystem, buildSystemPins.value)
   nextDraft.parameters = { ...parameters }
   nextDraft.scaffolding = scaffoldingFromSpec(spec)
   nextDraft.capabilities = specCapabilities.map((entry) => {
@@ -686,6 +752,7 @@ function chooseTemplate(template: TemplateSummary): void {
   if (!draft.packageName) {
     draft.packageName = derivePackageName(draft.groupId, draft.artifactId)
   }
+  syncBuildSystemToTemplate(template)
 }
 
 function onArtifactInput(): void {
@@ -697,7 +764,6 @@ function onArtifactInput(): void {
   }
 }
 
-const mavenPins = computed(() => compatibility.value?.platform?.build?.maven ?? null)
 const javaPin = computed(() => compatibility.value?.platform?.java ?? null)
 
 const artifactDownloadUrl = computed(() =>
@@ -718,9 +784,11 @@ async function applyStackFromQuery(): Promise<void> {
     const stack = await getStack(stackId)
     draft.templateId = stack.template.id
     draft.templateVersion = stack.template.versionRange
-    if (stack.build.system === 'maven') {
-      draft.buildSystem = 'maven'
-    }
+    const stackSystem: BuildSystem = isBuildSystem(stack.build.system)
+      ? stack.build.system
+      : 'maven'
+    draft.buildSystem = stackSystem
+    draft.toolVersion = defaultToolVersion(stackSystem, buildSystemPins.value)
     draft.capabilities = stack.capabilities.map((entry) => ({
       capability: entry.capability,
       selection: entry.selection,
@@ -956,7 +1024,8 @@ watch(
         <div v-else-if="currentStep.id === 'runtime'" class="step-body">
           <h2 class="step-title">Runtime &amp; build</h2>
           <p class="step-note">
-            V1 verifies Maven combinations only; Gradle templates are blocked by the resolver.
+            The build system comes from the selected template and tool versions come from the
+            compatibility catalog; the resolver remains authoritative.
           </p>
           <div class="pin-grid">
             <div class="pin">
@@ -966,18 +1035,34 @@ watch(
             </div>
             <div class="pin">
               <p class="fx-eyebrow">Build system</p>
-              <p class="pin-value fx-mono">maven</p>
-              <p class="pin-meta">supported {{ mavenPins?.supported?.join(', ') ?? '—' }}</p>
+              <select
+                v-if="templateBuildSystems.length > 1"
+                class="pin-input fx-mono"
+                aria-label="Build system"
+                :value="draft.buildSystem"
+                @change="onBuildSystemChange(($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="system in templateBuildSystems" :key="system" :value="system">
+                  {{ system }}
+                </option>
+              </select>
+              <p v-else class="pin-value fx-mono">{{ draft.buildSystem }}</p>
+              <p class="pin-meta">supported {{ currentPin?.supported?.join(', ') ?? '—' }}</p>
             </div>
             <div class="pin">
-              <p class="fx-eyebrow">Maven tool version</p>
+              <p class="fx-eyebrow">{{ toolchainName }} tool version</p>
               <input
                 v-model="draft.toolVersion"
                 class="pin-input fx-mono"
                 type="text"
-                aria-label="Maven tool version"
+                :aria-label="`${toolchainName} tool version`"
               />
-              <p class="pin-meta">tested {{ mavenPins?.tested?.join(', ') ?? '—' }}</p>
+              <p class="pin-meta">tested {{ currentPin?.tested?.join(', ') ?? '—' }}</p>
+            </div>
+            <div v-if="showKotlinPin" class="pin">
+              <p class="fx-eyebrow">Kotlin</p>
+              <p class="pin-value fx-mono">{{ kotlinPin?.supported?.join(', ') ?? '—' }}</p>
+              <p class="pin-meta">tested {{ kotlinPin?.tested?.join(', ') ?? '—' }}</p>
             </div>
           </div>
         </div>

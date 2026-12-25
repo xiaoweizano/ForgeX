@@ -39,6 +39,7 @@ class CompatibilityCatalogOverridesTest {
                 java.util.List.of(),
                 java.util.List.of(),
                 Map.of("spring-boot-starter-web", web),
+                Map.of(),
                 Map.of());
 
         CompatibilityCatalog overridden = CompatibilityCatalogOverrides.apply(
@@ -74,6 +75,7 @@ class CompatibilityCatalogOverridesTest {
                 java.util.List.of(),
                 java.util.List.of(),
                 Map.of("spring-boot-starter-web", web),
+                Map.of(),
                 Map.of());
 
         assertThat(CompatibilityCatalogOverrides.apply(catalog, Map.of())).isSameAs(catalog);

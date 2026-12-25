@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   applySchemaDefaults,
   buildSpec,
+  defaultToolVersion,
   derivePackageName,
   emptyDraft,
   INFRASTRUCTURE_DOMAINS,
+  isBuildSystem,
   scaffoldingFromSpec,
   scaffoldingHints,
   schemaFields,
+  templateBuildSystem,
   validateStep,
   WIZARD_STEPS,
 } from './wizard-spec'
@@ -74,6 +77,13 @@ describe('validateStep', () => {
     expect(validateStep('runtime', draft)).not.toHaveLength(0)
   })
 
+  it('names the selected toolchain in the runtime hint', () => {
+    const draft = validDraft()
+    draft.buildSystem = 'dotnet'
+    draft.toolVersion = ' '
+    expect(validateStep('runtime', draft)).toEqual(['A .NET tool version is required.'])
+  })
+
   it('never blocks capability or provider steps on the client', () => {
     expect(validateStep('capabilities', emptyDraft())).toHaveLength(0)
     expect(validateStep('providers', emptyDraft())).toHaveLength(0)
@@ -127,6 +137,36 @@ describe('buildSpec', () => {
 
   it('returns null while the template is missing', () => {
     expect(buildSpec(emptyDraft())).toBeNull()
+  })
+
+  it('emits the template-derived build system and tool version for non-Maven drafts', () => {
+    const draft = validDraft()
+    draft.buildSystem = 'dotnet'
+    draft.toolVersion = '10.x'
+    const spec = buildSpec(draft) as Record<string, unknown>
+    expect(spec.build).toEqual({ system: 'dotnet', toolVersion: '10.x' })
+  })
+})
+
+describe('build system helpers', () => {
+  it('recognizes the catalog build-system union', () => {
+    expect(isBuildSystem('dotnet')).toBe(true)
+    expect(isBuildSystem('gradle')).toBe(true)
+    expect(isBuildSystem('bazel')).toBe(false)
+    expect(isBuildSystem(undefined)).toBe(false)
+  })
+
+  it('reads the default tool version from the catalog pin with a static fallback', () => {
+    const pins = { dotnet: { supported: ['10.x'], tested: ['10.0.405'] } }
+    expect(defaultToolVersion('dotnet', pins)).toBe('10.x')
+    expect(defaultToolVersion('go', pins)).toBe('1.22.x')
+    expect(defaultToolVersion('gradle')).toBe('8.14.x')
+  })
+
+  it('keeps the current build system when the template offers it', () => {
+    expect(templateBuildSystem(['npm'], 'maven')).toBe('npm')
+    expect(templateBuildSystem(['maven', 'gradle'], 'gradle')).toBe('gradle')
+    expect(templateBuildSystem([], 'dotnet')).toBe('dotnet')
   })
 })
 

@@ -83,14 +83,25 @@ export function getTemplateParametersSchema(templateId: string): Promise<Package
   )
 }
 
+export interface ToolchainPin {
+  supported?: string[]
+  tested?: string[]
+}
+
 export interface CompatibilityCatalog {
   catalogVersion: string
   updatedAt: string
   platform: {
     forgeXVersion?: string
     java?: { required?: string; tested?: string[] }
-    build?: { maven?: { supported?: string[]; tested?: string[] } }
-    kotlin?: { supported?: string[]; tested?: string[] }
+    build?: { maven?: ToolchainPin; gradle?: ToolchainPin }
+    node?: ToolchainPin
+    python?: ToolchainPin
+    go?: ToolchainPin
+    kotlin?: ToolchainPin
+    dotnet?: ToolchainPin
+    /** Server-derived lookup keyed by build system (V3.5, ADR-049). */
+    buildSystemPins?: Record<string, ToolchainPin>
   }
   artifacts: Array<{
     key: string

@@ -69,6 +69,24 @@
                   "items": { "$ref": "#/$defs/exactVersion" }
                 }
               }
+            },
+            "gradle": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["supported", "tested"],
+              "description": "Gradle toolchain pin for catalog-verified Gradle families (ADR-010).",
+              "properties": {
+                "supported": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "#/$defs/versionRange" }
+                },
+                "tested": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "#/$defs/exactVersion" }
+                }
+              }
             }
           }
         },
@@ -130,6 +148,24 @@
           "additionalProperties": false,
           "required": ["supported", "tested"],
           "description": "Go toolchain pin for go-* project families (V3.0, ADR-044).",
+          "properties": {
+            "supported": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/versionRange" }
+            },
+            "tested": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/exactVersion" }
+            }
+          }
+        },
+        "dotnet": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["supported", "tested"],
+          "description": ".NET SDK toolchain pin for dotnet-* project families (V3.5, ADR-049).",
           "properties": {
             "supported": {
               "type": "array",

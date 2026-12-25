@@ -3,6 +3,49 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 107: Wizard build-system fidelity (V3.5)
+
+The wizard, saved drafts and golden-path stacks now carry the selected template's build system and
+toolchain version instead of assuming Maven, and the compatibility catalog exposes platform pins
+keyed by build system.
+
+### Catalog and compatibility API
+
+- `catalog/compatibility.yaml` (authoring and classpath copies, schema updated) adds
+  `platform.dotnet` (supported `10.x`, tested `10.0.405`) and `platform.build.gradle` (supported
+  `8.14.x`, tested `8.14.2`); `updatedAt` moves to `2026-12-25`. `catalogVersion` stays `2026.12.3`
+  (additive metadata, no breaking change).
+- `CompatibilityCatalog` parses platform pins keyed by build system (`maven`, `gradle`, `npm`
+  from `platform.node`, `pip` from `platform.python`, `go`, `dotnet`).
+- `GET /api/v1/compatibility` includes the server-derived `platform.buildSystemPins` lookup so
+  wizard hints come from catalog data; no client-side resolver rules were added.
+
+### Frontend
+
+- `WizardDraft.buildSystem` is the catalog build-system union (`maven`, `gradle`, `npm`, `pip`,
+  `go`, `dotnet`). Choosing a template selects its declared build system (a select appears when a
+  template declares several) and sets the tool version from the catalog pin; Maven flows keep their
+  existing defaults and output.
+- The runtime step shows the selected build system, its toolchain pin (tested versions) and the
+  Kotlin pin for Kotlin templates, replacing the Maven-only hint.
+- Saved profiles and golden-path stacks round-trip `build.system` / `toolVersion` without forcing
+  Maven; the stacks editor offers all six catalog build systems.
+- `GoldenPathService` accepts every catalog build system for approved stacks.
+
+### Tests
+
+- Backend: catalog build-system pin parsing, compatibility endpoint `platform.buildSystemPins`
+  assertions, golden-path acceptance of all six build systems, override tests updated.
+- Frontend: wizard helpers for build-system detection/default tool versions/template selection, a
+  non-Maven template flow ending in a `dotnet` resolve spec, and a golden path carrying `dotnet`.
+
+### Verification (2026-12-25)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (exit code 0), 496 tests, 0 failures, 0 errors,
+  2 skipped**; spotless check clean.
+- **Frontend: vitest 201 tests passed (39 files)**, `vue-tsc --noEmit` and ESLint clean; changed
+  files pass Prettier.
+
 ## Unreleased — Sprint 106: V3.5 Architecture Review (discovery)
 
 Documentation only — no runtime changes and no tests affected.

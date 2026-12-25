@@ -86,6 +86,14 @@ public final class CatalogParsers {
                     scaffoldingTypes);
             families.put(family.id(), family);
         }
+        Map<String, CompatibilityCatalog.BuildSystemPin> buildSystemPins = new LinkedHashMap<>();
+        JsonNode platform = root.path("platform");
+        putBuildSystemPin(buildSystemPins, "maven", platform.path("build").path("maven"));
+        putBuildSystemPin(buildSystemPins, "gradle", platform.path("build").path("gradle"));
+        putBuildSystemPin(buildSystemPins, "npm", platform.path("node"));
+        putBuildSystemPin(buildSystemPins, "pip", platform.path("python"));
+        putBuildSystemPin(buildSystemPins, "go", platform.path("go"));
+        putBuildSystemPin(buildSystemPins, "dotnet", platform.path("dotnet"));
         return new CompatibilityCatalog(
                 root.path("catalogVersion").asText(),
                 root.path("updatedAt").asText(),
@@ -97,7 +105,17 @@ public final class CatalogParsers {
                 stringList(root.path("platform").path("build").path("maven").path("tested")),
                 stringList(root.path("platform").path("node").path("tested")),
                 artifacts,
-                families);
+                families,
+                buildSystemPins);
+    }
+
+    private static void putBuildSystemPin(
+            Map<String, CompatibilityCatalog.BuildSystemPin> pins, String buildSystem, JsonNode node) {
+        List<String> supported = stringList(node.path("supported"));
+        List<String> tested = stringList(node.path("tested"));
+        if (!supported.isEmpty() || !tested.isEmpty()) {
+            pins.put(buildSystem, new CompatibilityCatalog.BuildSystemPin(supported, tested));
+        }
     }
 
     public static JsonNode parseYaml(byte[] content) {

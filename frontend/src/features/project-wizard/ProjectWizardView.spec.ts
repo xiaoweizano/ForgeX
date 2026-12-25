@@ -61,6 +61,20 @@ const template = {
   updateAvailable: false,
 }
 
+const dotnetTemplate = {
+  id: 'org.forgex.template.dotnet-web-api',
+  name: '.NET Web API',
+  version: '1.0.0',
+  description: 'ASP.NET Core minimal API with JSON endpoints.',
+  projectKind: 'dotnet-web-api',
+  buildSystems: ['dotnet'],
+  providesCapabilities: [],
+  lifecycleStatus: 'ENABLED' as const,
+  trustLevel: 'OFFICIAL' as const,
+  installedVersions: 1,
+  updateAvailable: false,
+}
+
 const capability = (overrides: Record<string, unknown>) => ({
   id: 'authentication',
   name: 'Authentication',
@@ -107,12 +121,22 @@ const provider = {
 }
 
 const compatibility = {
-  catalogVersion: '2026.12.1',
-  updatedAt: '2026-12-05',
+  catalogVersion: '2026.12.3',
+  updatedAt: '2026-12-25',
   platform: {
     forgeXVersion: '0.1.0-SNAPSHOT',
     java: { required: '21', tested: ['21.0.7'] },
-    build: { maven: { supported: ['3.9.x'], tested: ['3.9.16'] } },
+    build: {
+      maven: { supported: ['3.9.x'], tested: ['3.9.16'] },
+      gradle: { supported: ['8.14.x'], tested: ['8.14.2'] },
+    },
+    kotlin: { supported: ['2.1.x'], tested: ['2.1.21'] },
+    dotnet: { supported: ['10.x'], tested: ['10.0.405'] },
+    buildSystemPins: {
+      maven: { supported: ['3.9.x'], tested: ['3.9.16'] },
+      gradle: { supported: ['8.14.x'], tested: ['8.14.2'] },
+      dotnet: { supported: ['10.x'], tested: ['10.0.405'] },
+    },
   },
   artifacts: [],
 }
@@ -215,8 +239,8 @@ describe('ProjectWizardView', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     api.listTemplates.mockResolvedValue({
-      items: [template],
-      page: { number: 1, size: 50, totalItems: 1, totalPages: 1 },
+      items: [template, dotnetTemplate],
+      page: { number: 1, size: 50, totalItems: 2, totalPages: 1 },
     })
     api.listCapabilities.mockResolvedValue({
       items: capabilities as never[],
@@ -288,6 +312,57 @@ describe('ProjectWizardView', () => {
     expect(wrapper.text()).toContain('3.9.16')
     expect(wrapper.text()).toContain('21')
     wrapper.unmount()
+  })
+
+  it('derives the build system and tool version from a non-Maven template', async () => {
+    genApi.resolveGeneration.mockResolvedValue({ ...warningResolution, buildSystem: 'dotnet' })
+    const wrapper = await mountWizard()
+    const dotnetCard = wrapper
+      .findAll('.template-card')
+      .find((card) => card.text().includes('.NET Web API'))
+    expect(dotnetCard).toBeDefined()
+    await dotnetCard!.trigger('click')
+    await continueStep(wrapper, 2) // metadata → runtime
+
+    expect(wrapper.text()).toContain('dotnet')
+    expect(wrapper.text()).toContain('10.x')
+    expect(wrapper.text()).toContain('10.0.405')
+    const toolVersion = wrapper.find('input[aria-label=".NET tool version"]')
+    expect((toolVersion.element as HTMLInputElement).value).toBe('10.x')
+
+    await continueStep(wrapper, 5) // runtime → review
+    expect(genApi.resolveGeneration).toHaveBeenCalledTimes(1)
+    const call = genApi.resolveGeneration.mock.calls[0][0]
+    expect(call.spec.build).toEqual({ system: 'dotnet', toolVersion: '10.x' })
+    wrapper.unmount()
+  })
+
+  it('carries a non-Maven golden path build system into the draft', async () => {
+    window.history.replaceState({}, '', '/create?stack=dotnet-web')
+    stackApi.getStack.mockResolvedValue({
+      id: 'dotnet-web',
+      name: '.NET Web API baseline',
+      description: 'Approved .NET baseline',
+      template: { id: dotnetTemplate.id, versionRange: '1.0.0' },
+      build: { system: 'dotnet' },
+      capabilities: [],
+      parameters: {},
+      updatedAt: '2026-12-25T10:00:00Z',
+      updatedBy: 'admin',
+    })
+    try {
+      const wrapper = await mountWizard()
+      await continueStep(wrapper) // template → metadata
+      await wrapper.find('input[placeholder="demo-service"]').setValue('dotnet-service')
+      await wrapper.find('input[placeholder="Demo Service"]').setValue('Dotnet Service')
+      await continueStep(wrapper) // metadata → runtime
+      const toolVersion = wrapper.find('input[aria-label=".NET tool version"]')
+      expect((toolVersion.element as HTMLInputElement).value).toBe('10.x')
+      expect(wrapper.text()).toContain('dotnet')
+      wrapper.unmount()
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
   })
 
   it('walks to the resolver review and shows warning acknowledgement', async () => {

@@ -1,4 +1,5 @@
 import type { JsonSchemaLike, JsonSchemaProperty } from '@/api/catalog-types'
+import type { ToolchainPin } from '@/api/catalog'
 
 /**
  * Wizard-side draft state and pure helpers. The frontend never decides compatibility or
@@ -7,6 +8,59 @@ import type { JsonSchemaLike, JsonSchemaProperty } from '@/api/catalog-types'
  */
 
 export type CapabilitySelectionKind = 'primary' | 'supporting'
+
+/** Catalog build-system union (V3.5, ADR-049); the resolver remains authoritative. */
+export type BuildSystem = 'maven' | 'gradle' | 'npm' | 'pip' | 'go' | 'dotnet'
+
+export const BUILD_SYSTEMS: BuildSystem[] = ['maven', 'gradle', 'npm', 'pip', 'go', 'dotnet']
+
+const TOOLCHAIN_LABELS: Record<BuildSystem, string> = {
+  maven: 'Maven',
+  gradle: 'Gradle',
+  npm: 'Node',
+  pip: 'Python',
+  go: 'Go',
+  dotnet: '.NET',
+}
+
+const FALLBACK_TOOL_VERSIONS: Record<BuildSystem, string> = {
+  maven: '3.9.x',
+  gradle: '8.14.x',
+  npm: '22.x',
+  pip: '3.12.x',
+  go: '1.22.x',
+  dotnet: '10.x',
+}
+
+export function isBuildSystem(value: unknown): value is BuildSystem {
+  return typeof value === 'string' && (BUILD_SYSTEMS as string[]).includes(value)
+}
+
+export function toolchainLabel(buildSystem: BuildSystem): string {
+  return TOOLCHAIN_LABELS[buildSystem]
+}
+
+/**
+ * Default tool version for a build system: the catalog pin's first supported range when
+ * available, otherwise a static fallback matching the published catalog.
+ */
+export function defaultToolVersion(
+  buildSystem: BuildSystem,
+  pins?: Record<string, ToolchainPin> | null,
+): string {
+  const supported = pins?.[buildSystem]?.supported
+  const match = supported?.find((value) => value.trim().length > 0)
+  return match?.trim() || FALLBACK_TOOL_VERSIONS[buildSystem]
+}
+
+/** Chooses a template-declared build system, keeping the current choice when it is offered. */
+export function templateBuildSystem(declared: string[], current: BuildSystem): BuildSystem {
+  const offered = declared.filter(isBuildSystem)
+  if (offered.length === 0) {
+    return current
+  }
+  return offered.includes(current) ? current : offered[0]
+}
 
 export type ScaffoldColumnType =
   'string' | 'int' | 'long' | 'decimal' | 'boolean' | 'date' | 'timestamp' | 'uuid'
@@ -53,7 +107,7 @@ export interface WizardDraft {
   packageName: string
   projectVersion: string
   javaVersion: '21'
-  buildSystem: 'maven'
+  buildSystem: BuildSystem
   toolVersion: string
   capabilities: CapabilityChoice[]
   parameters: Record<string, string | number | boolean>
@@ -151,7 +205,9 @@ export function validateStep(step: WizardStepId, draft: WizardDraft): string[] {
     case 'metadata':
       return metadataHints(draft)
     case 'runtime':
-      return draft.toolVersion.trim() ? [] : ['A Maven tool version is required.']
+      return draft.toolVersion.trim()
+        ? []
+        : [`A ${toolchainLabel(draft.buildSystem)} tool version is required.`]
     case 'configuration':
       return scaffoldingHints(draft.scaffolding)
     default:

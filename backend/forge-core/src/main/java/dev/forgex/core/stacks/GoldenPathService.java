@@ -36,7 +36,7 @@ public class GoldenPathService {
     private static final String PREFIX = "golden-path.";
     private static final Pattern ID_PATTERN = Pattern.compile("^[a-z0-9][a-z0-9-]{0,63}$");
     private static final Pattern PACKAGE_ID_PATTERN = Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$");
-    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle");
+    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle", "npm", "pip", "go", "dotnet");
     private static final Set<String> SELECTIONS = Set.of("primary", "supporting");
     private static final int MAX_CAPABILITIES = 32;
 

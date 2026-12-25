@@ -58,6 +58,7 @@ Use UUID/ULID identifiers. Include created/updated timestamps and optimistic ver
 
 ### Project families (V3.0)
 - `GET /api/v1/compatibility/project-families` (authoritative family list from the active catalog: id, build system, status, catalog-driven build command; UI kind lists are non-binding hints)
+- `GET /api/v1/compatibility` `platform.buildSystemPins` (V3.5): platform toolchain pins keyed by build system (`maven`, `gradle`, `npm`, `pip`, `go`, `dotnet`) plus `platform.dotnet`, derived server-side from the active catalog for wizard hints
 
 ### AI assistant (V3.1)
 - `GET /api/v1/settings/ai-endpoints` (all members, metadata only; PUT/DELETE administrator-only, audited `settings.ai-endpoints`)

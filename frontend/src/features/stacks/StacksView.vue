@@ -240,6 +240,10 @@ onMounted(load)
           <select v-model="form.buildSystem" class="field-input" aria-label="Build system">
             <option value="maven">maven</option>
             <option value="gradle">gradle</option>
+            <option value="npm">npm</option>
+            <option value="pip">pip</option>
+            <option value="go">go</option>
+            <option value="dotnet">dotnet</option>
           </select>
         </label>
         <label class="field field-wide">

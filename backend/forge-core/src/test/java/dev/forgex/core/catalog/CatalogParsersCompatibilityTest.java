@@ -23,6 +23,25 @@ class CatalogParsersCompatibilityTest {
     }
 
     @Test
+    void bundledCatalogExposesPlatformPinsKeyedByBuildSystem() {
+        CompatibilityCatalog catalog = parseResource();
+
+        assertThat(catalog.buildSystemPin("maven").orElseThrow().supported()).containsExactly("3.9.x");
+        assertThat(catalog.buildSystemPin("maven").orElseThrow().tested()).containsExactly("3.9.16");
+        assertThat(catalog.buildSystemPin("gradle").orElseThrow().supported()).containsExactly("8.14.x");
+        assertThat(catalog.buildSystemPin("gradle").orElseThrow().tested()).containsExactly("8.14.2");
+        assertThat(catalog.buildSystemPin("npm").orElseThrow().supported()).containsExactly("22.x");
+        assertThat(catalog.buildSystemPin("pip").orElseThrow().tested()).contains("3.12.13");
+        assertThat(catalog.buildSystemPin("go").orElseThrow().tested()).contains("1.27.5");
+        assertThat(catalog.buildSystemPin("dotnet").orElseThrow().supported()).containsExactly("10.x");
+        assertThat(catalog.buildSystemPin("dotnet").orElseThrow().tested()).containsExactly("10.0.405");
+        assertThat(catalog.buildSystemPin("unknown")).isEmpty();
+        // Legacy fields stay populated for resolver code.
+        assertThat(catalog.mavenSupported()).containsExactly("3.9.x");
+        assertThat(catalog.nodeTested()).contains("22.14.0");
+    }
+
+    @Test
     void javaFamiliesDeclareTheScaffoldingTypeMapping() {
         CompatibilityCatalog catalog = parseResource();
 
