@@ -307,6 +307,32 @@ describe('ProjectWizardView', () => {
     wrapper.unmount()
   })
 
+  it('collects scaffolding tables in the configuration step and sends them on resolve', async () => {
+    genApi.resolveGeneration.mockResolvedValue(warningResolution)
+    const wrapper = await mountWizard()
+    await wrapper.find('.template-card').trigger('click')
+    await continueStep(wrapper, 6) // → configuration
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Add table')!
+      .trigger('click')
+    await wrapper.find('input[aria-label="Table 1 name"]').setValue('product')
+    await continueStep(wrapper) // → review
+
+    expect(genApi.resolveGeneration).toHaveBeenCalledTimes(1)
+    const call = genApi.resolveGeneration.mock.calls[0][0]
+    expect(call.spec.scaffolding).toEqual({
+      tables: [
+        {
+          name: 'product',
+          columns: [{ name: 'id', type: 'long', nullable: false, primaryKey: true }],
+        },
+      ],
+    })
+    wrapper.unmount()
+  })
+
   it('blocks generation while resolver diagnostics are blocked', async () => {
     genApi.resolveGeneration.mockResolvedValue({
       ...warningResolution,

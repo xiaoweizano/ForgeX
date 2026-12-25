@@ -3,7 +3,22 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 101: Wizard Scaffolding Table Editor
+## 2.11.0 — 2026-12-24
+
+Wizard scaffolding editor release: the project wizard can now declare CRUD scaffolding tables
+directly on the Configuration step (tables/columns with logical types, single primary key radio,
+nullable, string length, advisory validation hints matching the spec schema), with profile
+round-trips and `buildSpec` emitting `spec.scaffolding` only when tables exist. Closes the
+wizard-side gap left since Sprint 32. Details in Sprint 101 below.
+
+### Release verification (2026-12-24)
+
+- **Frontend**: vitest 194 tests passed (38 files), `vue-tsc --noEmit`, ESLint and `vite build`
+  clean.
+- **Backend**: unchanged since 2.10.0 (last green run: `./mvnw clean verify`, 486 tests, 0
+  failures, 2 skipped).
+
+## Sprint 101: Wizard Scaffolding Table Editor
 
 Closes the wizard-side gap left since CRUD scaffolding (Sprint 32): table metadata can now be
 declared in the project wizard instead of only through API/CLI specs.

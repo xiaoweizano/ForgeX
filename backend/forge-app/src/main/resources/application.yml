@@ -45,7 +45,7 @@ forgex:
   storage:
     root: ${FORGEX_DATA_DIR:./data}
   platform:
-    version: 2.10.0
+    version: 2.11.0
     manifest-schema-version: "1"
     catalog-version: "2026.12.3"
     generator-version: "0.1.0-SNAPSHOT"
