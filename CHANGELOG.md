@@ -3,7 +3,24 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 105: .NET Observability and Tracing Providers
+## 2.15.0 — 2026-12-24
+
+.NET observability and tracing release: the `dotnet-web-api` template exposes a `source` slot
+(`Services/`) and two opt-in providers implement `metrics` (`observability-dotnet`) and
+`distributed-tracing` (`tracing-dotnet`) with C# modules — verified by real `dotnet build`
+runs (0 warnings each). Details in Sprint 105 below.
+
+### Release verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: 494 tests green** (0 failures, 0 errors, 2 skipped; spotless
+  applied and checked).
+- **Frontend**: unchanged (last green run: vitest 194, `vue-tsc --noEmit`, ESLint and `vite build`
+  clean from 2.12.0).
+- **Toolchain smokes**: generated .NET observability and tracing projects — `dotnet build --nologo`
+  with .NET SDK 10.0.405 (0 warnings, 0 errors each); prior .NET web API / CRUD / C# SDK and V3.4
+  smokes remain green.
+
+## Sprint 105: .NET Observability and Tracing Providers
 
 The .NET family gains the opt-in observability surface already available to the Node, Python and
 Go families: a template `source` slot plus two providers implementing `metrics` and
