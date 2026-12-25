@@ -3,7 +3,25 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 103: C# Client SDK
+## 2.13.0 — 2026-12-24
+
+C# client SDK release: the `api-sdk` provider gains a fourth typed client under `sdk/csharp/`
+(net10.0 class library with `ForgeXClient` on HttpClient + System.Text.Json and a `ClientCheck`
+self-check console) derived from the same scaffolding model as the OpenAPI contract and the
+TypeScript, Python and Go clients — verified by a real `dotnet build` (0 warnings) and
+`dotnet run` self-check. Details in Sprint 103 below.
+
+### Release verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: 489 tests green** (0 failures, 0 errors, 2 skipped; spotless
+  applied and checked).
+- **Frontend**: unchanged (last green run: vitest 194, `vue-tsc --noEmit`, ESLint and `vite build`
+  clean from 2.12.0).
+- **Toolchain smokes**: generated C# SDK `dotnet build Client.csproj` 0 warnings / 0 errors and
+  `dotnet run --project ClientCheck` printed `SDK check passed`; prior .NET web API and V3.4
+  smokes remain green.
+
+## Sprint 103: C# Client SDK
 
 The `api-sdk` provider gains a fourth language client: a typed C# client for the scaffolded CRUD
 API, derived from the same resolved scaffolding model as the OpenAPI contract and the TypeScript,
