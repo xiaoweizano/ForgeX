@@ -285,6 +285,25 @@ Potential features:
 
 Non-goals: no new JVM/CLR toolchains, no new engine concepts, no package code execution.
 
+## V3.5 — Polyglot delivery polish
+
+**Status:** discovery & architecture review accepted (`specs/V3_5_DISCOVERY.md`, ADR-049); first
+implementation sprint brings build-system fidelity to the wizard (template-derived build system
+and toolchain pins).
+
+Goals: make the wizard, profiles and stacks faithful to every catalog build system; complete
+catalog toolchain metadata; extend opt-in deployment output to the long-lived .NET and static web
+families; finish surfacing template migration recipes in the catalog API and regenerate UI.
+
+Potential features:
+- Template-derived build system and tool versions across the wizard, profiles and stacks.
+- `platform.dotnet` catalog pin and build-system pin lookup for UI hints.
+- `deploy-docker` recipes for `dotnet-web-api` and `web-typescript-app`.
+- Template migrations exposed in the catalog API and rendered in the regenerate panel.
+
+Non-goals: no new families or engine plan changes, no client-side resolver rules, no host-drill
+claims.
+
 ## Long-term product direction
 
 ForgeX can evolve from a Java project builder into a governed project engineering platform. The stable foundation remains:

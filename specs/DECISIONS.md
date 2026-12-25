@@ -545,6 +545,21 @@ document: `specs/V3_4_DISCOVERY.md`)
   is verified structurally (`gofmt -e`, content assertions) and the family stays `declared`; no
   toolchain pass is claimed without execution.
 
+## ADR-049: Polyglot delivery polish (V3.5)
+**Status:** Accepted — architecture direction; implementation follows in Sprints 107+ (review
+document: `specs/V3_5_DISCOVERY.md`)  
+- **Build system is template-derived draft data.** The wizard draft, runtime step, saved profiles
+  and stacks carry the selected template's declared build system and the catalog's tool-version
+  pin instead of assuming Maven; the resolver remains authoritative for mismatch diagnostics.
+- **Toolchain pins live in catalog data.** The compatibility catalog gains the `platform.dotnet`
+  pin and exposes platform pins keyed by build system for wizard hints; no client-side rules.
+- **Deployment providers cover long-lived processes only.** `deploy-docker` extends to the .NET
+  minimal API and the static TypeScript web app; CLI-style scaffolds stay out rather than
+  shipping fake long-running containers, and Docker builds remain host runbook steps.
+- **Migration recipes are exposed, not executed.** The template catalog API carries each
+  template version's manifest `migrations`, and the history regenerate panel renders the same
+  advisory recipe block as the upgrade panel.
+
 ## Resolved Sprint 0 open decisions
 
 | Decision | Resolution |

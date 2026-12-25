@@ -3,6 +3,19 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 106: V3.5 Architecture Review (discovery)
+
+Documentation only — no runtime changes and no tests affected.
+
+- `specs/V3_5_DISCOVERY.md`: inventory (wizard hard-codes Maven build system so non-Maven
+  families cannot be generated end to end in the UI; catalog lacks `platform.dotnet` and a
+  build-system pin lookup; `deploy-docker` covers only Spring Boot and Go; migration recipes are
+  absent from the templates catalog API and regenerate panel), target architecture (template-
+  derived build system + toolchain pins, honest deployment scope for long-lived processes only,
+  advisory migration surfacing), invariants, risks and the Sprint 107–109 slices.
+- `specs/DECISIONS.md`: ADR-049 records the V3.5 direction.
+- `roadmap/ROADMAP.md`: new V3.5 section pointing at the review.
+
 ## 2.15.0 — 2026-12-24
 
 .NET observability and tracing release: the `dotnet-web-api` template exposes a `source` slot
