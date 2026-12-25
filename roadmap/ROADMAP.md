@@ -289,8 +289,9 @@ Non-goals: no new JVM/CLR toolchains, no new engine concepts, no package code ex
 
 **Status:** discovery & architecture review accepted (`specs/V3_5_DISCOVERY.md`, ADR-049); Sprint
 107 implemented (wizard, profiles and golden-path stacks are template-derived across all catalog
-build systems; catalog exposes `platform.dotnet` and `platform.buildSystemPins`). Remaining:
-deployment provider breadth (Sprint 108) and migration surfacing (Sprint 109).
+build systems; catalog exposes `platform.dotnet` and `platform.buildSystemPins`); Sprint 108
+implemented (`deploy-docker` covers the long-lived .NET minimal API and static TypeScript web app
+with harness fixtures and content/determinism tests). Remaining: migration surfacing (Sprint 109).
 
 Goals: make the wizard, profiles and stacks faithful to every catalog build system; complete
 catalog toolchain metadata; extend opt-in deployment output to the long-lived .NET and static web

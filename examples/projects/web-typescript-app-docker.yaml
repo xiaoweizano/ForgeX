@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: web-docker
+  name: Web Docker
+  description: Static TypeScript browser application with generated Docker deployment files.
+  packageName: com.acme.webdocker
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.web-typescript-app
+  versionRange: 1.0.0
+build:
+  system: npm
+  toolVersion: "22.x"
+capabilities:
+  - capability: docker
+    selection: primary
+    provider:
+      id: org.forgex.deploy.docker
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: web-docker
+  includeGenerationReport: true

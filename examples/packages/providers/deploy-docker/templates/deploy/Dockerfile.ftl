@@ -49,4 +49,35 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/greet || exit 1
 ENTRYPOINT ["/app/service"]
+<#elseif project.buildSystem == "dotnet">
+# Multi-stage build: publish the .NET app, run on the ASP.NET runtime as a non-root user.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish -c Release -o /out --nologo
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /out .
+ENV ASPNETCORE_URLS=http://0.0.0.0:${serverPort}
+USER $APP_UID
+EXPOSE ${serverPort}
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${serverPort}"]
+ENTRYPOINT ["dotnet", "${project.artifactId}.dll"]
+<#elseif project.buildSystem == "npm">
+# Multi-stage build: compile TypeScript with the pinned compiler, serve the static site with nginx.
+FROM node:22-alpine AS build
+WORKDIR /workspace
+COPY package.json tsconfig.json index.html ./
+COPY src ./src
+RUN npm install --no-audit --no-fund --no-progress && npm run build
+
+FROM nginxinc/nginx-unprivileged:1.27-alpine
+WORKDIR /usr/share/nginx/html
+COPY --from=build /workspace/index.html ./index.html
+COPY --from=build /workspace/dist ./dist
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
 </#if>

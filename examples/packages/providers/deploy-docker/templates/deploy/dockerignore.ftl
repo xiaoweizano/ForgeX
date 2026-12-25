@@ -7,4 +7,6 @@ node_modules
 target
 build
 dist
+bin
+obj
 **/__pycache__

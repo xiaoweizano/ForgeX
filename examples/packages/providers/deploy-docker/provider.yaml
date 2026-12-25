@@ -3,9 +3,10 @@ id: org.forgex.deploy.docker
 name: Docker Deployment
 version: 1.0.0
 description: >-
-  Opt-in container deployment output for server project families: contributes a multi-stage
-  Dockerfile, a .dockerignore and a docker-compose.yml at the project root. The Dockerfile is
-  rendered from the plan's resolved build system (Maven, Gradle or Go), runs as a non-root user and
+  Opt-in container deployment output for long-lived server project families: contributes a
+  multi-stage Dockerfile, a .dockerignore and a docker-compose.yml at the project root. The
+  Dockerfile is rendered from the plan's resolved build system (Maven and Gradle Spring Boot, Go,
+  .NET minimal API and the static TypeScript web app via nginx), runs as a non-root user and
   carries a real health check; nothing contacts a Docker daemon during generation.
 category: deployment
 maintainers:
@@ -34,6 +35,12 @@ compatibility:
     - id: go
       versions:
         - "1.22.x"
+    - id: dotnet
+      versions:
+        - "10.x"
+    - id: npm
+      versions:
+        - "22.x"
   templates:
     - id: org.forgex.template.spring-boot-web
       versions:
@@ -53,12 +60,20 @@ compatibility:
     - id: org.forgex.template.go-http-service
       versions:
         - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.dotnet-web-api
+      versions:
+        - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.web-typescript-app
+      versions:
+        - ">=1.0.0 <2.0.0"
   projectFamilies:
     - spring-boot-web
     - spring-boot-web-jpa
     - spring-boot-mybatis
     - spring-boot-jpa
     - go-http-service
+    - dotnet-web-api
+    - web-typescript-app
 generation:
   templateRoot: templates
   requiresSlots:

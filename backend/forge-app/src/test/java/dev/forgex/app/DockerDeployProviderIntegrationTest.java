@@ -179,6 +179,82 @@ class DockerDeployProviderIntegrationTest {
     }
 
     @Test
+    void rendersDotnetPublishDockerfileForTheMinimalApiFamily() throws Exception {
+        importAndEnable(PackageType.TEMPLATE, "examples/packages/templates/dotnet-web-api");
+        importAndEnable(PackageType.PROVIDER, "examples/packages/providers/deploy-docker");
+
+        ObjectNode spec = (ObjectNode) loadSpec("dotnet-web-api.yaml");
+        addDockerCapability(spec);
+        var outcome = resolver.resolve(ProjectSpec.parse(spec), false);
+        assertThat(outcome.status())
+                .as("diagnostics: %s", outcome.diagnostics())
+                .isIn("valid", "warning");
+        assertThat(outcome.plan()).isNotNull();
+
+        GeneratedProject generated = generator.generate(outcome.plan());
+        Map<String, byte[]> files = generated.files();
+        assertThat(files.keySet()).contains("Dockerfile", ".dockerignore", "docker-compose.yml", "README.md");
+        String dockerfile = text(files.get("Dockerfile"));
+        assertThat(dockerfile)
+                .contains("FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build")
+                .contains("RUN dotnet publish -c Release -o /out --nologo")
+                .contains("FROM mcr.microsoft.com/dotnet/aspnet:10.0")
+                .contains("COPY --from=build /out .")
+                .contains("ENV ASPNETCORE_URLS=http://0.0.0.0:8080")
+                .contains("USER $APP_UID")
+                .contains("EXPOSE 8080")
+                .contains("HEALTHCHECK")
+                .contains("exec 3<>/dev/tcp/127.0.0.1/8080")
+                .contains("ENTRYPOINT [\"dotnet\", \"dotnet-service.dll\"]");
+        assertThat(text(files.get("docker-compose.yml")))
+                .contains("- \"8080:8080\"")
+                .contains("ASPNETCORE_URLS: \"http://0.0.0.0:8080\"")
+                .doesNotContain("JAVA_OPTS");
+        assertThat(text(files.get(".dockerignore"))).contains("bin").contains("obj");
+        assertThat(text(files.get("README.md")))
+                .contains("docker build -t dotnet-service .")
+                .contains("docker run --rm -p 8080:8080 dotnet-service");
+        assertThat(generator.generate(outcome.plan()).zip()).isEqualTo(generated.zip());
+    }
+
+    @Test
+    void rendersNginxStaticSiteDockerfileForTheWebTypescriptFamily() throws Exception {
+        importAndEnable(PackageType.TEMPLATE, "examples/packages/templates/web-typescript-app");
+        importAndEnable(PackageType.PROVIDER, "examples/packages/providers/deploy-docker");
+
+        ObjectNode spec = (ObjectNode) loadSpec("web-typescript-app.yaml");
+        addDockerCapability(spec);
+        var outcome = resolver.resolve(ProjectSpec.parse(spec), false);
+        assertThat(outcome.status())
+                .as("diagnostics: %s", outcome.diagnostics())
+                .isIn("valid", "warning");
+        assertThat(outcome.plan()).isNotNull();
+
+        GeneratedProject generated = generator.generate(outcome.plan());
+        Map<String, byte[]> files = generated.files();
+        assertThat(files.keySet()).contains("Dockerfile", ".dockerignore", "docker-compose.yml", "README.md");
+        String dockerfile = text(files.get("Dockerfile"));
+        assertThat(dockerfile)
+                .contains("FROM node:22-alpine AS build")
+                .contains("COPY package.json tsconfig.json index.html ./")
+                .contains("RUN npm install --no-audit --no-fund --no-progress && npm run build")
+                .contains("FROM nginxinc/nginx-unprivileged:1.27-alpine")
+                .contains("COPY --from=build /workspace/index.html ./index.html")
+                .contains("COPY --from=build /workspace/dist ./dist")
+                .contains("EXPOSE 8080")
+                .contains("HEALTHCHECK")
+                .contains("http://127.0.0.1:8080/")
+                .doesNotContain("ENTRYPOINT");
+        assertThat(text(files.get("docker-compose.yml")))
+                .contains("- \"8080:8080\"")
+                .doesNotContain("JAVA_OPTS");
+        assertThat(text(files.get("README.md")))
+                .contains("docker build -t web-app .")
+                .contains("docker run --rm -p 8080:8080 web-app");
+        assertThat(generator.generate(outcome.plan()).zip()).isEqualTo(generated.zip());
+    }
+
+    @Test
     void rejectsRootFileTargetsThatEscapeTheProject() {
         for (String target : List.of("../Dockerfile", "/Dockerfile", "deploy\\\\..\\\\Dockerfile")) {
             Map<String, byte[]> files = new HashMap<>();

@@ -3,6 +3,41 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 108: Deployment provider breadth (V3.5)
+
+The opt-in Docker deployment provider now covers the remaining long-lived process families: the
+.NET minimal API and the static TypeScript web app.
+
+### Provider
+
+- `deploy-docker` (`org.forgex.deploy.docker@1.0.0`) adds two build-system branches rendered through
+  the existing `root-files` `deploy` slot:
+  - `dotnet`: multi-stage `mcr.microsoft.com/dotnet/sdk:10.0` (`dotnet publish -c Release -o /out`)
+    → `mcr.microsoft.com/dotnet/aspnet:10.0`, non-root (`USER $APP_UID`), `ASPNETCORE_URLS` on the
+    configured port, `/dev/tcp` health check and `ENTRYPOINT ["dotnet", "<artifact>.dll"]`.
+  - `npm`: `node:22-alpine` build (`npm install && npm run build`) → `nginxinc/nginx-unprivileged`
+    serving `index.html` and `dist/` on port 8080 with an HTTP health check; Compose maps the
+    configured host port to 8080 and the README run command matches.
+- Provider compatibility lists `dotnet` (10.x) and `npm` (22.x) build tools, the
+  `dotnet-web-api` and `web-typescript-app` templates and project families. CLI-style scaffolds
+  (`node-ts-service`, `node-ts-event-service`, `python-pytest-service`) stay out because they exit
+  after startup; no Docker daemon is contacted and Docker builds remain host runbook steps.
+- `.dockerignore` additionally excludes `bin` and `obj`.
+
+### Tests
+
+- `DockerDeployProviderIntegrationTest`: .NET publish/runtime Dockerfile, Compose and README
+  renderings plus determinism; nginx static-site Dockerfile, Compose and README renderings plus
+  determinism.
+- Harness fixtures `dotnet-web-api-docker.yaml` and `web-typescript-app-docker.yaml` generate end to
+  end through `CompatibilityHarnessTest`.
+
+### Verification (2026-12-25)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (exit code 0), 500 tests, 0 failures, 0 errors,
+  2 skipped**; spotless check clean.
+- Docker image builds are not claimed: they remain host runbook steps (no Docker daemon used).
+
 ## Unreleased — Sprint 107: Wizard build-system fidelity (V3.5)
 
 The wizard, saved drafts and golden-path stacks now carry the selected template's build system and

@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: dotnet-docker
+  name: Dotnet Docker
+  description: ASP.NET Core minimal API service with generated Docker deployment files.
+  packageName: com.acme.dotnetdocker
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.dotnet-web-api
+  versionRange: 1.0.0
+build:
+  system: dotnet
+  toolVersion: "10.x"
+capabilities:
+  - capability: docker
+    selection: primary
+    provider:
+      id: org.forgex.deploy.docker
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: dotnet-docker
+  includeGenerationReport: true
