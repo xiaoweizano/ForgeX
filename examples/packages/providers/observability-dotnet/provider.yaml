@@ -1,0 +1,48 @@
+schemaVersion: "1"
+id: org.forgex.observability.dotnet
+name: .NET Observability
+version: 1.0.0
+description: >-
+  Opt-in health and metrics surface for the .NET project family: contributes an
+  ObservabilityRegistry class (health report, counter/gauge registry and Prometheus text rendering)
+  through the template source slot.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/observability-dotnet
+license: Apache-2.0
+capabilities:
+  - id: metrics
+    level: implementation
+    selection: primary
+    features:
+      - health-metrics
+      - custom-metrics
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: dotnet
+      versions:
+        - "10.x"
+  templates:
+    - id: org.forgex.template.dotnet-web-api
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - dotnet-web-api
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/Observability.cs.ftl
+      target: Observability/Observability.cs
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.14.0 <3.0.0"

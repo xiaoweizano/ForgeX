@@ -33,6 +33,11 @@ files:
     target: .gitignore
     strategy: create
 slots:
+  - id: source
+    kind: files
+    targetRoot: Services
+    merge: create
+    description: C# sources contributed by providers.
   - id: documentation
     kind: documentation
     target: README.md

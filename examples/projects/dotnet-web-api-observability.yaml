@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: dotnet-observable
+  name: Dotnet Observable Service
+  description: ASP.NET Core minimal API with an opt-in observability registry.
+  packageName: com.acme.dotnetobs
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.dotnet-web-api
+  versionRange: 1.0.0
+build:
+  system: dotnet
+  toolVersion: "10.x"
+capabilities:
+  - capability: metrics
+    selection: primary
+    provider:
+      id: org.forgex.observability.dotnet
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: dotnet-observable
+  includeGenerationReport: true

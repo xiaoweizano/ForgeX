@@ -73,7 +73,9 @@ class CompatibilityHarnessTest {
             Map.entry("org.forgex.tracing.node@1.0.0", "tracing-node"),
             Map.entry("org.forgex.tracing.python@1.0.0", "tracing-python"),
             Map.entry("org.forgex.tracing.go@1.0.0", "tracing-go"),
-            Map.entry("org.forgex.scaffold.crud-dotnet@1.0.0", "crud-dotnet"));
+            Map.entry("org.forgex.scaffold.crud-dotnet@1.0.0", "crud-dotnet"),
+            Map.entry("org.forgex.observability.dotnet@1.0.0", "observability-dotnet"),
+            Map.entry("org.forgex.tracing.dotnet@1.0.0", "tracing-dotnet"));
 
     @Autowired
     PackageImportService importService;

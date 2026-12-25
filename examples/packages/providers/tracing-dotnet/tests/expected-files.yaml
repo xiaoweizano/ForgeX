@@ -1,0 +1,3 @@
+# Author fixture: selecting the .NET tracing provider contributes the tracing module.
+files:
+  - Services/Tracing/Tracing.cs

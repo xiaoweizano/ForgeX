@@ -1,0 +1,3 @@
+# Author fixture: selecting the .NET observability provider contributes the registry class.
+files:
+  - Services/Observability/Observability.cs

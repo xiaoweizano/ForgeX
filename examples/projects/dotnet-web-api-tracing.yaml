@@ -1,0 +1,25 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: dotnet-traced
+  name: Dotnet Traced Service
+  description: ASP.NET Core minimal API with an opt-in tracing module.
+  packageName: com.acme.dotnettrace
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.dotnet-web-api
+  versionRange: 1.0.0
+build:
+  system: dotnet
+  toolVersion: "10.x"
+capabilities:
+  - capability: distributed-tracing
+    selection: primary
+    provider:
+      id: org.forgex.tracing.dotnet
+      versionRange: "1.0.0"
+parameters: {}
+output:
+  fileName: dotnet-traced
+  includeGenerationReport: true

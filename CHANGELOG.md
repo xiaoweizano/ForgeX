@@ -3,6 +3,42 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 105: .NET Observability and Tracing Providers
+
+The .NET family gains the opt-in observability surface already available to the Node, Python and
+Go families: a template `source` slot plus two providers implementing `metrics` and
+`distributed-tracing` with C# modules.
+
+### Template
+
+- `dotnet-web-api` template (builtin and examples copies) exposes a `source` files slot
+  (`targetRoot: Services`) for provider-contributed C# sources; existing output is unchanged.
+
+### Provider packages
+
+- `org.forgex.observability.dotnet@1.0.0` implements `metrics` (primary, `health-metrics` +
+  `custom-metrics`): contributes `Services/Observability/Observability.cs`
+  (`ObservabilityRegistry`: `Increment`, `Gauge`, `Health()`, ordered Prometheus text
+  `RenderPrometheus()`) and a README section.
+- `org.forgex.tracing.dotnet@1.0.0` implements `distributed-tracing` (primary, `otel-export` +
+  `trace-propagation`): contributes `Services/Tracing/Tracing.cs` (W3C `traceparent`
+  parsing/formatting via `TraceContext`, parent-linking `Tracer`, OTLP payload builder and
+  `OtlpHttpExporter` posting JSON to `/v1/traces` via `HttpClient`) and a README section.
+- Harness fixtures `dotnet-web-api-observability.yaml` and `dotnet-web-api-tracing.yaml`.
+
+### Tests
+
+- `DotnetObservabilityTracingIntegrationTest`: opt-in absence for the plain .NET project, both
+  modules' generated paths, content assertions and determinism.
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 494 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real .NET smoke**: generated observability and tracing projects — `dotnet build --nologo`
+  with .NET SDK 10.0.405: 0 warnings, 0 errors each.
+- Frontend untouched.
+
 ## 2.14.0 — 2026-12-24
 
 .NET CRUD release: the `dotnet-web-api` family declares catalog `scaffoldingTypes` (C#/SQL

@@ -1,0 +1,48 @@
+schemaVersion: "1"
+id: org.forgex.tracing.dotnet
+name: .NET Distributed Tracing
+version: 1.0.0
+description: >-
+  Opt-in distributed tracing for the .NET project family: contributes a C# tracing module (W3C
+  traceparent parsing/formatting, span creation with parent links and an OTLP/HTTP JSON exporter)
+  through the template source slot.
+category: observability
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/providers/tracing-dotnet
+license: Apache-2.0
+capabilities:
+  - id: distributed-tracing
+    level: implementation
+    selection: primary
+    features:
+      - otel-export
+      - trace-propagation
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: dotnet
+      versions:
+        - "10.x"
+  templates:
+    - id: org.forgex.template.dotnet-web-api
+      versions:
+        - ">=1.0.0 <2.0.0"
+  projectFamilies:
+    - dotnet-web-api
+generation:
+  templateRoot: templates
+  requiresSlots:
+    - source
+    - documentation
+  contributions:
+    - slot: source
+      source: templates/source/Tracing.cs.ftl
+      target: Tracing/Tracing.cs
+      strategy: create
+    - slot: documentation
+      source: templates/documentation/README.snippet.md.ftl
+      strategy: append-block
+minimumForgeXVersion: ">=2.14.0 <3.0.0"
