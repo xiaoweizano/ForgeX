@@ -665,6 +665,15 @@ public class Resolver {
                         "Use a recorded Go template family, or select Maven/Gradle/npm/pip.",
                         templateRef));
             }
+        } else if ("dotnet".equals(spec.buildSystem())) {
+            if (!catalogHasBuildSystemFamily(catalog, "dotnet")) {
+                diagnostics.add(PlanDiagnostic.blocked(
+                        "DOTNET_UNSUPPORTED",
+                        "dotnet is declared but no .NET combination is recorded in the compatibility catalog.",
+                        null,
+                        "Use a recorded .NET template family, or select a recorded build system.",
+                        templateRef));
+            }
         } else if (!"maven".equals(spec.buildSystem())) {
             diagnostics.add(PlanDiagnostic.blocked(
                     "BUILD_SYSTEM_UNSUPPORTED",

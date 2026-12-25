@@ -3,6 +3,53 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
+## Unreleased — Sprint 102: .NET 10 Web API Family
+
+The fifth language family (V3.0 target, ADR-044): `dotnet-web-api` — an ASP.NET Core minimal Web
+API on the .NET 10 SDK with zero NuGet dependencies, verified by a real `dotnet build` and live
+endpoint smoke.
+
+### Build system and catalog
+
+- New additive `dotnet` build system across both schema copies (project spec, generation plan,
+  template manifest build systems/projectKind, provider buildTools, compatibility catalog schema),
+  `CompatibilityMatrix`, `PackageCatalogController`, `CompatibilityMatrixController` and the
+  templates page filter; the resolver gates it with `DOTNET_UNSUPPORTED` when no .NET family is
+  recorded, mirroring npm/pip/go.
+- New project family `dotnet-web-api` (15th family, catalog `verified` after a real dotnet smoke):
+  built-in template `org.forgex.template.dotnet-web-api@1.0.0` (nine official templates), mirrored
+  in `examples/packages/templates/`; CI provider compatibility extended with the family
+  (`actions/setup-dotnet@v4` + `dotnet build --nologo`).
+- `examples/projects/dotnet-web-api.yaml` fixture added to the compatibility harness.
+
+### Template shape
+
+- `${artifactId}.csproj` (`Microsoft.NET.Sdk.Web`, `net10.0`, nullable + implicit usings +
+  warnings as errors, root namespace from the package name, assembly name from the artifact id),
+  `Program.cs` (minimal API with `GET /health` and `GET /greet?name=...` JSON endpoints),
+  `.gitignore` (`bin/`, `obj/`) and a README with commands/endpoints.
+- Slots: `documentation`, `ci`, `sdk` and `deploy` (`root-files`).
+
+### Tests
+
+- `DotnetTemplateIntegrationTest`: resolves to `valid`, asserts the dotnet plan build block
+  (`dotnet build --nologo`), the exact generated file set, csproj/Program.cs/README/.gitignore
+  contents, determinism, and writes the smoke ZIP.
+- `CiPipelineProviderIntegrationTest` gains the dotnet family; seeded counts updated
+  (`PackageRegistryIntegrationTest` nine templates, `ProjectFamilyCatalogApiIntegrationTest` 15
+  families, `PolicyReportApiIntegrationTest` eight blocked templates).
+
+### Verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: BUILD SUCCESS (real Maven exit code 0), 489 tests, 0 failures,
+  0 errors, 2 skipped** (spotless applied and checked).
+- **Real .NET smoke**: generated `dotnet-web-api.zip` — `dotnet build --nologo` with .NET SDK
+  10.0.405: 0 warnings, 0 errors; running the built DLL answered `/health` with
+  `{"status":"ok","service":"dotnet-service"}` and `/greet?name=ForgeX` with
+  `{"message":"Hello, ForgeX"}`.
+- **Frontend**: vitest 194 passed, `vue-tsc --noEmit`, ESLint and `vite build` clean (templates
+  filter now lists all supported build systems).
+
 ## 2.11.0 — 2026-12-24
 
 Wizard scaffolding editor release: the project wizard can now declare CRUD scaffolding tables

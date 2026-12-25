@@ -62,7 +62,8 @@
         "python-pytest-service",
         "go-http-service",
         "node-ts-event-service",
-        "web-typescript-app"
+        "web-typescript-app",
+        "dotnet-web-api"
       ],
       "description": "Known project families. Adding a kind is an additive schema revision (manifest schema version 1 stays compatible)."
     },
@@ -71,7 +72,7 @@
       "minItems": 1,
       "maxItems": 2,
       "uniqueItems": true,
-      "items": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go"] }
+      "items": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go", "dotnet"] }
     },
     "providesCapabilities": {
       "type": "array",
@@ -358,7 +359,7 @@
             "additionalProperties": false,
             "required": ["id", "versions"],
             "properties": {
-              "id": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go"] },
+              "id": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go", "dotnet"] },
               "versions": {
                 "type": "array",
                 "minItems": 1,

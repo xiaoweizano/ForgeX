@@ -85,6 +85,9 @@ compatibility:
     - id: org.forgex.template.web-typescript-app
       versions:
         - ">=1.0.0 <2.0.0"
+    - id: org.forgex.template.dotnet-web-api
+      versions:
+        - ">=1.0.0 <2.0.0"
   projectFamilies:
     - java-basic
     - java-multi-module
@@ -99,6 +102,7 @@ compatibility:
     - go-http-service
     - node-ts-event-service
     - web-typescript-app
+    - dotnet-web-api
 generation:
   templateRoot: templates
   requiresSlots:

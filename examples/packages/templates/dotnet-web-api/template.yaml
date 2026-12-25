@@ -1,0 +1,65 @@
+schemaVersion: "1"
+id: org.forgex.template.dotnet-web-api
+name: .NET Web API
+version: 1.0.0
+description: >-
+  ASP.NET Core minimal Web API built with the .NET 10 SDK and zero NuGet dependencies. The fifth
+  language family (V3.0 target, ADR-044): a minimal Program.cs with JSON endpoints, a csproj
+  pinned to net10.0, and the standard slots for provider-contributed documentation, CI, SDK and
+  deployment files.
+license: Apache-2.0
+maintainers:
+  - name: ForgeX Team
+links:
+  documentation: https://forgex.dev/docs/templates/dotnet-web-api
+projectKind: dotnet-web-api
+buildSystems:
+  - dotnet
+providesCapabilities: []
+requiredCapabilities: []
+optionalCapabilities: []
+parametersSchema: schemas/parameters.schema.json
+files:
+  - source: files/App.csproj.ftl
+    target: ${artifactId}.csproj
+    strategy: create
+  - source: files/Program.cs.ftl
+    target: Program.cs
+    strategy: create
+  - source: files/README.md.ftl
+    target: README.md
+    strategy: create
+  - source: files/gitignore
+    target: .gitignore
+    strategy: create
+slots:
+  - id: documentation
+    kind: documentation
+    target: README.md
+    merge: append-block
+    description: Provider documentation blocks appended to the generated README.
+  - id: ci
+    kind: files
+    targetRoot: .github/workflows
+    merge: create
+    description: CI workflow files contributed by providers (opt-in).
+  - id: sdk
+    kind: files
+    targetRoot: sdk
+    merge: create
+    description: Generated API contracts and client SDKs contributed by providers (opt-in).
+  - id: deploy
+    kind: root-files
+    merge: create
+    description: Project-root deployment files contributed by providers (opt-in).
+compatibility:
+  java:
+    - "21"
+  buildTools:
+    - id: dotnet
+      versions:
+        - "10.x"
+tests:
+  fixtureParameters: tests/fixture-parameters.yaml
+  expectedTree: tests/expected-tree.yaml
+minimumForgeXVersion: ">=2.11.0 <3.0.0"

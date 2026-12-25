@@ -41,7 +41,7 @@ class ProjectFamilyCatalogApiIntegrationTest {
         // The directory lists every catalog family with its catalog-driven build command.
         mockMvc.perform(get("/api/v1/compatibility/project-families"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(14))
+                .andExpect(jsonPath("$.data.length()").value(15))
                 .andExpect(jsonPath("$.data[?(@.id == 'kotlin-gradle-service')].buildSystem")
                         .value("gradle"))
                 .andExpect(jsonPath("$.data[?(@.id == 'kotlin-gradle-service')].status")
@@ -58,6 +58,10 @@ class ProjectFamilyCatalogApiIntegrationTest {
                         .value("npm"))
                 .andExpect(jsonPath("$.data[?(@.id == 'web-typescript-app')].status")
                         .value("verified"))
+                .andExpect(jsonPath("$.data[?(@.id == 'dotnet-web-api')].buildSystem")
+                        .value("dotnet"))
+                .andExpect(
+                        jsonPath("$.data[?(@.id == 'dotnet-web-api')].status").value("verified"))
                 .andExpect(jsonPath("$.data[?(@.id == 'python-pytest-service')].buildSystem")
                         .value("pip"))
                 .andExpect(jsonPath("$.data[?(@.id == 'python-pytest-service')].buildCommand[0]")

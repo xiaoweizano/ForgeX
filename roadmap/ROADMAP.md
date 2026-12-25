@@ -179,7 +179,8 @@ Marketplace monetization, payments and commercial licensing are separate busines
 **Status:** discovery & architecture review accepted (`specs/V3_DISCOVERY.md`, ADR-044); first
 implementation sprint is catalog-driven build verification, then a first non-JVM project family.
 
-Potential targets:
+Potential targets (implemented so far: Kotlin/JVM, Node.js/TypeScript, Python, Go, a static TypeScript
+frontend family and .NET 10):
 - Kotlin/JVM.
 - Quarkus.
 - Micronaut.

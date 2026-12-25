@@ -1,0 +1,6 @@
+schemaVersion: "1"
+files:
+  - path: .gitignore
+  - path: README.md
+  - path: Program.cs
+  - path: dotnet-service.csproj

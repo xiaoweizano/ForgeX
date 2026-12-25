@@ -1,0 +1,12 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: dotnet-service
+  name: Dotnet Service
+  packageName: com.acme.dotnetservice
+  version: 0.1.0-SNAPSHOT
+  javaVersion: "21"
+parameters: {}
+build:
+  system: dotnet
+javaVersion: "21"

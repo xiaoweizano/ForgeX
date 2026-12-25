@@ -1,0 +1,20 @@
+schemaVersion: "1"
+project:
+  groupId: com.acme
+  artifactId: dotnet-service
+  name: Dotnet Service
+  description: ASP.NET Core minimal API service built with the .NET SDK.
+  packageName: com.acme.dotnetservice
+  version: 0.1.0
+  javaVersion: "21"
+template:
+  id: org.forgex.template.dotnet-web-api
+  versionRange: 1.0.0
+build:
+  system: dotnet
+  toolVersion: "10.x"
+capabilities: []
+parameters: {}
+output:
+  fileName: dotnet-service
+  includeGenerationReport: true

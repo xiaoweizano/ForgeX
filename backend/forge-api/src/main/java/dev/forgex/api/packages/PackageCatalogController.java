@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Catalog")
 public class PackageCatalogController {
 
-    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle", "npm", "pip", "go");
+    private static final Set<String> BUILD_SYSTEMS = Set.of("maven", "gradle", "npm", "pip", "go", "dotnet");
     /**
      * Fallback kinds when no compatibility catalog is active; the authoritative list comes from
      * the catalog's project families (V3.0, ADR-044).
@@ -47,7 +47,8 @@ public class PackageCatalogController {
             "python-pytest-service",
             "go-http-service",
             "node-ts-event-service",
-            "web-typescript-app");
+            "web-typescript-app",
+            "dotnet-web-api");
     /** Families accepted before the active catalog loads; keeps validation available offline. */
     private static final Set<String> CATEGORIES = Set.of(
             "identity",

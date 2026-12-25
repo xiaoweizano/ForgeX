@@ -58,6 +58,13 @@ jobs:
           go-version: "1.22.x"
       - name: Test
         run: go test ./...
+<#elseif build.system == "dotnet">
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.x"
+      - name: Build
+        run: dotnet build --nologo
 <#else>
       - name: Unsupported build system
         run: |

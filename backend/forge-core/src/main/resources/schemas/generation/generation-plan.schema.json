@@ -57,7 +57,7 @@
         "packageName": { "type": "string", "minLength": 3, "maxLength": 200 },
         "version": { "type": "string", "minLength": 1, "maxLength": 64 },
         "javaVersion": { "type": "string", "const": "21" },
-        "buildSystem": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go"] },
+        "buildSystem": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go", "dotnet"] },
         "buildToolVersion": { "$ref": "#/$defs/exactVersion" }
       }
     },
@@ -275,7 +275,7 @@
       "additionalProperties": false,
       "required": ["system", "command"],
       "properties": {
-        "system": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go"] },
+        "system": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go", "dotnet"] },
         "javaVersion": { "type": "string", "const": "21" },
         "mavenVersion": { "$ref": "#/$defs/exactVersion" },
         "springBootVersion": { "$ref": "#/$defs/exactVersion" },

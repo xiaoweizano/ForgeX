@@ -211,7 +211,7 @@
             "version": { "$ref": "#/$defs/semver" }
           }
         },
-        "buildSystem": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go"] },
+        "buildSystem": { "type": "string", "enum": ["maven", "gradle", "npm", "pip", "go", "dotnet"] },
         "buildVerification": {
           "type": "object",
           "additionalProperties": false,

@@ -27,8 +27,9 @@ const FALLBACK_PROJECT_KINDS = [
   'go-http-service',
   'node-ts-event-service',
   'web-typescript-app',
+  'dotnet-web-api',
 ]
-const BUILD_SYSTEMS = ['maven', 'gradle']
+const BUILD_SYSTEMS = ['maven', 'gradle', 'npm', 'pip', 'go', 'dotnet']
 
 const data = ref<Page<TemplateSummary> | null>(null)
 const loading = ref(false)
