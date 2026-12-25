@@ -3,7 +3,25 @@
 All notable changes to ForgeX are recorded here. Versions follow SemVer. Provider and template
 packages have independent versions.
 
-## Unreleased — Sprint 102: .NET 10 Web API Family
+## 2.12.0 — 2026-12-24
+
+.NET 10 family release: the fifth language family `dotnet-web-api` ships a built-in ASP.NET Core
+minimal Web API template (net10.0 csproj, `/health` and `/greet` JSON endpoints, zero NuGet
+dependencies) with the new `dotnet` build system wired through schemas, resolver gating, the
+compatibility matrix, catalog controllers, the frontend filter and the CI provider — verified by a
+real `dotnet build` (0 warnings) and live endpoint smoke. Catalog stays 2026.12.3 (additive family,
+build-system and project-kind declarations). Details in Sprint 102 below.
+
+### Release verification (2026-12-24)
+
+- **Backend `./mvnw clean verify`: 489 tests green** (0 failures, 0 errors, 2 skipped; spotless
+  applied and checked).
+- **Frontend**: vitest 194 tests, `vue-tsc --noEmit`, ESLint and `vite build` clean.
+- **Toolchain smokes**: generated `dotnet-web-api.zip` — `dotnet build --nologo` with .NET SDK
+  10.0.405 (0 warnings, 0 errors) and live `/health` / `/greet` endpoint responses verified;
+  V3.4 smokes (web app, Python/Go SDK clients, tracing providers) remain green.
+
+## Sprint 102: .NET 10 Web API Family
 
 The fifth language family (V3.0 target, ADR-044): `dotnet-web-api` — an ASP.NET Core minimal Web
 API on the .NET 10 SDK with zero NuGet dependencies, verified by a real `dotnet build` and live
